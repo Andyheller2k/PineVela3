@@ -1,0 +1,88 @@
+/* One material for titlebars, side rails and the shaped mobile bar. Detailed
+   desktop navigation retains its navy palette; compact rails follow the theme. */
+html[data-theme][data-appearance="product"] :is(
+  [data-portal-navigation="sidebar"][data-sidebar-collapsed],
+  [data-portal-navigation="header"]:not([data-support-header]),
+  [data-product-tabs]
+) {
+  --pv-navigation-material: var(--pv-chrome-dark);
+  --pv-navigation-solid: #001d3d;
+  background: var(--pv-navigation-solid) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html[data-theme][data-appearance="product"] :is(
+  [data-portal-navigation="sidebar"][data-sidebar-collapsed="true"],
+  [data-product-tabs]
+) {
+  --pv-navigation-material: var(--pv-chrome-surface);
+  --pv-navigation-solid: var(--pv-chrome-solid);
+}
+@media (max-width: 1023px) {
+  html[data-theme="light"][data-appearance="product"] [data-portal-navigation="header"]:not([data-support-header]) {
+    --pv-navigation-material: var(--pv-chrome-light);
+    --pv-navigation-solid: #ffffff;
+  }
+}
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  html[data-theme][data-appearance="product"] :is(
+    [data-portal-navigation="sidebar"][data-sidebar-collapsed],
+    [data-portal-navigation="header"]:not([data-support-header]),
+    [data-product-tabs]
+  ) {
+    background: var(--pv-navigation-material) !important;
+    -webkit-backdrop-filter: var(--pv-chrome-filter) !important;
+    backdrop-filter: var(--pv-chrome-filter) !important;
+  }
+}
+
+/* Blur only the SVG bar's silhouette, including its moving notch. A rectangular
+   backdrop on nav itself would blur the clear space around the raised icon. */
+html[data-theme][data-appearance="product"] nav.pv-bottom-navigation[data-curved-navigation] {
+  --pv-nav-background: var(--pv-chrome-solid);
+  --pv-nav-glass-filter: none;
+  background: transparent !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+.pv-bottom-navigation .pv-nav-glass {
+  display: none;
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: 100%;
+  pointer-events: none;
+  -webkit-backdrop-filter: var(--pv-nav-glass-filter);
+  backdrop-filter: var(--pv-nav-glass-filter);
+  transition: transform var(--pv-nav-motion);
+  will-change: transform;
+}
+@supports (((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) and (clip-path: path("M0 0H1V1H0Z"))) {
+  html[data-theme][data-appearance="product"] nav.pv-bottom-navigation[data-curved-navigation] {
+    --pv-nav-background: var(--pv-chrome-surface);
+    --pv-nav-glass-filter: var(--pv-chrome-filter);
+  }
+  .pv-bottom-navigation .pv-nav-glass { display: block; }
+}
+
+/* Native preferences and browser accessibility settings update every surface
+   through the same tokens, without changing navigation or selected accents. */
+:root[data-theme]:is([data-native-transparency="reduced"], [data-native-contrast="increased"]) {
+  --pv-chrome-light: #ffffff;
+  --pv-chrome-dark: #001d3d;
+  --pv-chrome-filter: none;
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  :root[data-theme] { --pv-chrome-light: #ffffff; --pv-chrome-dark: #001d3d; --pv-chrome-filter: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pv-bottom-navigation .pv-nav-glass { will-change: auto; }
+}
+@media (forced-colors: active) {
+  :root[data-theme] { --pv-chrome-light: Canvas; --pv-chrome-dark: Canvas; --pv-chrome-solid: Canvas; --pv-chrome-filter: none; }
+  html[data-theme][data-appearance="product"] :is([data-portal-navigation="sidebar"][data-sidebar-collapsed], [data-portal-navigation="header"]:not([data-support-header]), [data-product-tabs]) {
+    background: Canvas !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+}

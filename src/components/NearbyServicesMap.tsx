@@ -10,15 +10,17 @@ import type {PublicMapStore,StoreMapLocation} from '../../nearbyStores';
 import {nearbyPlaces,storeLocationKey,type NearbyPlace} from '../lib/nearbyPlaces';
 import { fetchMapRoute, routeProgress, formatRouteDistance, formatRouteDuration, type MapRoute, type RouteMode } from '../lib/mapRoute';
 import type { MarketProductItem } from './MarketItemCard';
+import { usePublicMarket } from '../hooks/usePublicCatalog';
 import DashboardOverlay from './DashboardOverlay';
+import CatalogLoadMore from './CatalogLoadMore';
 import '../nearby-map.css';
 
-type Props = { products: MarketProductItem[]; onClose: () => void; onInspect: (product: MarketProductItem, directions: string) => void };
+type Props = { onClose: () => void; onInspect: (product: MarketProductItem, directions: string) => void; onViewStore?: (storeId: string) => void };
 type Position = { point: MapPoint; source: 'device' | 'manual'; accuracy?: number; heading?: number; measuredAt?: number };
 type Placement = 'origin' | 'waypoint' | null;
 const noStores:PublicMapStore[]=[];
 
-export default function NearbyServicesMap({ products, onClose, onInspect }: Props) {
+export default function NearbyServicesMap({ onClose, onInspect, onViewStore }: Props) {
   const navigate=useNavigate();
   const element = useRef<HTMLDivElement>(null), map = useRef<L.Map | null>(null);
   const markers = useRef<L.LayerGroup | null>(null), positionLayer = useRef<L.LayerGroup | null>(null), routeLayer = useRef<L.LayerGroup | null>(null);
@@ -31,6 +33,7 @@ export default function NearbyServicesMap({ products, onClose, onInspect }: Prop
   const directory=useQuery<{stores:PublicMapStore[];hasMore:boolean}>({queryKey:['public-map-stores',storeSearch],staleTime:60000,retry:false,refetchOnWindowFocus:false,placeholderData:previous=>previous,
     queryFn:async({signal})=>{const response=await fetch('/api/digital-market/stores?q='+encodeURIComponent(storeSearch),{signal});if(!response.ok)throw Error('Shops could not be loaded.');const data=await response.json();if(!Array.isArray(data.stores))throw Error('Shops could not be loaded.');return data;}});
   const stores=directory.data?.stores||noStores;
+  const { items: products, query: servicesQuery } = usePublicMarket({ map: true, search: query.trim().length >= 2 ? query : '' });
   const [waypoint, setWaypoint] = useState<MapPoint>(), [destinationName, setDestinationName] = useState('Your waypoint'), [placement, setPlacement] = useState<Placement>(null);
   const [mode, setMode] = useState<RouteMode>('walking'), [route, setRoute] = useState<MapRoute>();
   const [routeState, setRouteState] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle'), [routeError, setRouteError] = useState('');
@@ -265,7 +268,9 @@ export default function NearbyServicesMap({ products, onClose, onInspect }: Prop
         {locationError && <p role="alert" className="text-xs leading-5 text-rose-700">{locationError}</p>}
         <p role="status" data-map-summary="" className="text-xs text-slate-600">{directory.isPending?'Loading shops…':search.length>=2?`${shown.length} matching shops and services across all locations`:origin?`${shown.filter(p=>p.point).length} mapped places within ${radius} km`:`${shown.length} shops and services · search a name or choose your location`}{resolving.length>0?' · Finding shop areas…':''}{directory.data?.hasMore?' · Search by name to find more shops.':''}</p>
         {directory.isError&&<p role="alert" className="text-xs text-rose-700">Shops could not be loaded. <button type="button" className="font-bold underline" onClick={()=>{void directory.refetch();}}>Retry shops</button></p>}
-        {!directory.isPending&&!directory.isError&&!shown.length&&<p className="text-xs text-slate-600">{search.length>=2?'No matching shops or services. Try another name.':'No mapped places in this area. Search a shop name or increase the distance.'}</p>}
+        {servicesQuery.isError && !servicesQuery.data && <p role="alert" className="text-xs text-rose-700">Services could not be loaded. <button type="button" onClick={() => void servicesQuery.refetch()} className="font-bold underline">Retry services</button></p>}
+        {!directory.isPending&&!directory.isError&&!servicesQuery.isPending&&!shown.length&&<p className="text-xs text-slate-600">{search.length>=2?'No matching shops or services. Try another name.':'No mapped places in this area. Search a shop name or increase the distance.'}</p>}
+        <CatalogLoadMore label="Load more mapped services" query={servicesQuery} />
       </header>
       <div className="relative min-h-0 flex-1"><div ref={element} role="region" aria-label="Waypoint map" className="nearby-map h-full w-full" data-placement={placement || ''} />
         {(shown.length>0||focused)&&<aside aria-label="Mapped shops and services" className="nearby-map-results absolute left-3 top-3 z-[500] max-h-[40%] w-64 max-w-[calc(100%_-_5rem)] space-y-2 overflow-y-auto rounded-2xl border border-blue-200 bg-white/95 p-3 shadow-lg">
@@ -274,7 +279,7 @@ export default function NearbyServicesMap({ products, onClose, onInspect }: Prop
             <span className="block text-[11px] text-slate-500">{place.kind==='store'?'Shop':place.storeName}{place.precision==='approximate'?' · Approximate area':place.point?' · Exact pin':place.store&&resolving.includes(storeLocationKey(place.store))?' · Finding area…':' · Map pin not provided'}{origin&&place.point?` · ${distanceKm(origin,place.point).toFixed(1)} km${place.precision==='approximate'?' to area':' away'}`:''}</span>
           </button>)}
           {focused?.product&&focused.point&&<button type="button" onClick={()=>onInspect(focused.product!,directionsTo(focused.point!))} className="w-full rounded-xl bg-blue-600 px-3 py-2 text-xs font-semibold text-white">View service details</button>}
-          {focused?.store&&<button type="button" onClick={()=>{onClose();navigate(`/pinemarket/stores/${encodeURIComponent(focused.storeId)}`);}} className="w-full rounded-xl bg-blue-600 px-3 py-2 text-xs font-semibold text-white">View shop</button>}
+          {focused?.store&&<button type="button" onClick={()=>{onClose();if(onViewStore)onViewStore(focused.storeId);else navigate(`/pinemarket/stores/${encodeURIComponent(focused.storeId)}`);}} className="w-full rounded-xl bg-blue-600 px-3 py-2 text-xs font-semibold text-white">View shop</button>}
         </aside>}
         {following && <button type="button" onClick={recenter} aria-pressed={followCamera} className="absolute bottom-4 left-3 z-[500] inline-flex items-center gap-2 rounded-full border border-yellow-400 bg-blue-950 px-4 py-3 text-xs font-bold text-yellow-300 shadow-lg"><LocateFixed size={16} />{followCamera ? 'Following you' : 'Recenter'}</button>}
         {placement && <div className="nearby-placement-hint absolute inset-x-3 bottom-4 z-[500] mx-auto flex max-w-md items-center justify-between gap-3 rounded-2xl border border-yellow-400/60 bg-blue-950 p-3 text-xs font-semibold text-yellow-100 shadow-lg"><p>Tap the map to set {placement === 'origin' ? 'your starting point' : 'your waypoint'}.</p><button type="button" onClick={() => { const center = map.current?.getCenter(); if (center) placePoint({ lat: center.lat, lng: center.lng }, placement); }} className="shrink-0 rounded-xl bg-yellow-400 px-3 py-2 font-bold text-blue-950">Use map center</button></div>}

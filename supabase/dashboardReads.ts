@@ -11,7 +11,7 @@ export function issueRow(r:any) {
     assignedStaffEmail:r.staff_email,assignedStaffPhone:r.staff_phone,assignedAt:r.assigned_at,staffAccepted:Boolean(r.accepted_at),staffAcceptedAt:r.accepted_at,
     staffDeclined:Boolean(r.declined_at),staffDeclineRequested:Boolean(r.declined_at),staffDeclineReason:r.decline_reason,
     status:r.withdrawn_by_wipe_id?'Withdrawn':issueStatuses[r.status],workflowState:r.withdrawn_by_wipe_id?'withdrawn':r.status,withdrawn:Boolean(r.withdrawn_by_wipe_id),
-    reportedAt:r.created_at,createdAt:r.created_at,updatedAt:r.updated_at,closedAt:r.closed_at,closedByManager:r.status === 'closed',
+    date:r.created_at,reportedAt:r.created_at,createdAt:r.created_at,updatedAt:r.updated_at,closedAt:r.closed_at,closedByManager:r.status === 'closed',
     staffCompleted:['staff_completed','resident_confirmed','closed'].includes(r.status),staffCompletedAt:r.completed_at,
     staffCompletionNotes:r.completion_notes,staffCompletionPhoto:r.completion_paths?.[0] || '',staffCompletionPhotos:r.completion_paths || [],
     requiresResidentSignoff:Boolean(r.allocation_id),residentVerified:Boolean(r.confirmed_at),studentConfirmed:Boolean(r.confirmed_at),studentAcceptedResolved:Boolean(r.confirmed_at),

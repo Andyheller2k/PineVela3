@@ -2,10 +2,12 @@ import { useEffect, useRef, useState, type ReactNode, type FormEvent } from 'rea
 import { Link, useLocation } from 'react-router-dom';
 import { PLATFORM_TERMS } from '../../legalPolicy';
 import { useAuth, type AuthenticatedUser } from '../context/AuthContext';
+import { NotificationProvider } from '../context/NotificationContext';
 import { legalRequest } from '../lib/legalRequest';
 import { AppLaunchReady } from './AppLaunchLoader';
 import TermsAcceptanceControl from './TermsAcceptanceControl';
 import PineLogo from './PineLogo';
+import MaintenanceReturnNotice from './MaintenanceReturnNotice';
 
 type Status = {accepted:boolean;document:{version:string;href:string;privacyHref:string}};
 function TermsReview({ user, onAccepted }: {user:AuthenticatedUser;onAccepted:()=>void}) {
@@ -70,6 +72,10 @@ export default function LegalTermsBoundary({children}:{children:ReactNode}) {
   useEffect(()=>setForced(false),[user?.id]);
   // Match the server's existing support exemption. Product routes still require
   // current acceptance, including after returning from Help or FAQ.
-  if(!user || ['/help','/faq'].includes(pathname.replace(/\/+$/, '')) || (!forced&&user.legal?.accepted===true&&user.legal?.document?.version===PLATFORM_TERMS.version))return children;
-  return <TermsReview key={user.id} user={user} onAccepted={()=>setForced(false)}/>;
+  const inboxEnabled = !forced && user?.legal?.accepted === true && user.legal.document?.version === PLATFORM_TERMS.version;
+  const canEnter = !user || inboxEnabled || ['/help','/faq'].includes(pathname.replace(/\/+$/, ''));
+  return <NotificationProvider inboxEnabled={inboxEnabled}>
+    {canEnter ? children : <TermsReview key={user.id} user={user} onAccepted={()=>setForced(false)} />}
+    <MaintenanceReturnNotice />
+  </NotificationProvider>;
 }

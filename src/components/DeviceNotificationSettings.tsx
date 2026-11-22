@@ -17,7 +17,7 @@ export default function DeviceNotificationSettings(){
   return <section className="pv-device-settings" aria-labelledby={headingId}>
     <div className="pv-device-heading"><Bell aria-hidden="true"/><div><h3 id={headingId}>Device notifications</h3><p>Account alerts on your phone or computer, even when PineVela is closed.</p></div></div>
     {!user?<p><Link to="/login?mode=login&next=%2Fnotification-settings">Sign in to enable notifications</Link>.</p>:<>
-      <p className="pv-device-status" role="status"><Smartphone aria-hidden="true"/>{push.loading?'Checking notification delivery…':!supported?'Push notifications are unavailable in this browser.':push.registered?'Notifications are connected on this device.':push.permission==='denied'?'Notifications are blocked in device or browser settings.':configured?'Choose which alerts you want on this device.':'Device notification delivery is being configured.'}</p>
+      <p className="pv-device-status" role="status"><Smartphone aria-hidden="true"/>{push.loading?'Checking notification delivery…':!supported?'Push notifications are unavailable on this device.':push.registered?'Notifications are connected on this device.':push.permission==='denied'?'Notifications are blocked in device or browser settings.':configured?'Choose which alerts you want on this device.':'Device notification delivery is being configured.'}</p>
       <div className="pv-device-options">
         <label><input type="checkbox" checked={accountAlerts} onChange={e=>setAccountAlerts(e.target.checked)}/><span><strong>Account & maintenance alerts</strong><small>Updates already addressed to this account’s notification centre.</small></span></label>
         <label><input type="checkbox" checked={marketplace} onChange={e=>setMarketplace(e.target.checked)}/><span><strong>New marketplace listings</strong><small>Optional item and service updates, with a picture where supported.</small></span></label>
@@ -29,7 +29,6 @@ export default function DeviceNotificationSettings(){
       {push.error&&<p className="pv-device-error" role="alert">{push.error}</p>}
       <div className="pv-device-actions"><button type="button" className="pv-device-primary" disabled={!configured||!supported||push.busy||push.loading} onClick={()=>{void push.enable({accountAlerts,marketplace,residences,keepExistingAccounts:push.otherAccounts?keepExistingAccounts:true});}}>{push.busy?'Saving…':push.registered?'Save notification preferences':'Enable device notifications'}</button>
       </div>
-      <p className="pv-device-note">Private alerts show a short summary. Passwords, approval keys, room keys, payment codes and encrypted messages stay inside the app. Pictures depend on device support.</p>
     </>}
   </section>;
 }

@@ -1,3 +1,4 @@
+import { anySignal, timeoutSignal } from '../lib/abortSignals';
 import { useEffect, useRef, useState } from 'react';
 import { LoaderCircle } from 'lucide-react';
 import { sessionFetch } from '../lib/session';
@@ -45,14 +46,14 @@ export default function GoogleAuthButton({ mode, onError, returnTo, acceptedTerm
     try {
       if (NATIVE_APP) {
         const result = await NativeTransport.beginAuth({ mode, provider: 'google', ...(mode === 'signup' ? { termsAcceptance: { accepted: true as const, version: PLATFORM_TERMS.version } } : {}) });
-        if (!nativeGoogleCompleted(result)) throw new Error('Google sign-in did not finish in the app. Install the latest PineVela Android update and try again.');
+        if (!nativeGoogleCompleted(result)) throw new Error('Google sign-in did not finish in the app. Install the latest PineVela app update and try again.');
         // Native emits authComplete only after committing the private cookie jar.
         // The shared bootstrap verifies /auth/me and opens the selected portal.
         if (pending.current === attempt) attempt.redirected = true;
         return;
       }
       const response = await sessionFetch('/api/auth/google/start', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode, returnTo, ...(mode==='signup'?{termsAcceptance:termsAcceptance(acceptedTerms)}:{}) }),
-        signal: AbortSignal.any([attempt.controller.signal, AbortSignal.timeout(15000)]) });
+        signal: anySignal([attempt.controller.signal, timeoutSignal(15000)]) });
       const data = await response.json();
       if (pending.current !== attempt) return;
       if (!response.ok) throw new Error(data.error || 'Google sign-in is temporarily unavailable.');

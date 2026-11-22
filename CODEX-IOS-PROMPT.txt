@@ -1,0 +1,93 @@
+Continue PineVela's iOS conversion on this Mac using this full source handoff.
+The app already runs as a React/Vite/TypeScript website and Capacitor Android app.
+Preserve the existing app and Android behavior. The first target is a genuine
+iPhone Simulator app with working native startup, PineVela welcome/login/signup
+and secure existing API transport, followed by native Google sign-in when its
+external iOS OAuth configuration is available. Do not stop at a plan or an empty
+Capacitor shell. Work through the locally available steps, one milestone at a time.
+
+First read, in order:
+1. AGENTS.md, MAC-START-HERE.md and docs/mac-ios-handoff-2026-11-06.md.
+2. SOURCE-PROVENANCE.json and HANDOFF-VERIFICATION.json (Linux evidence only).
+3. ARCHITECTURE.md, docs/auth.md, docs/security.md, docs/product-rules.md,
+   docs/ui-ux-rules.md and docs/android-auth-handoff.md.
+4. The applicable bundled .agents/skills entries, beginning with
+   webapp-to-capacitor, framework-to-capacitor and capacitor-best-practices.
+   Use iOS safe-area, keyboard, deep-linking/UIScene, security, testing and
+   App Store guidance when each becomes relevant. Use the Supabase skill if
+   changing authentication/backend/database behavior. Read relevant source
+   before editing; this brief does not replace the implementation.
+
+Inspect Git status/current source. Git history is excluded; SOURCE-PROVENANCE
+records the Linux checkpoint. Do not overwrite a newer Mac working tree. If
+there is no Git repo, initialize local Git and verify ignore rules for private
+files and generated Xcode output; never include credentials in a checkpoint.
+
+Run node scripts/mac-ios-preflight.mjs. Resolve or explain actual missing tools.
+Use Node 22 and full Xcode 26+ with an installed iOS runtime. Run npm ci if needed,
+npm run lint, npm run build and npm run build:mobile. Keep Capacitor core/cli/
+android at 8.5.3 and add @capacitor/ios@8.5.3 exactly; do not perform an unrelated
+major upgrade. Create ios with Swift Package Manager only if it is absent.
+Do not install the Android SDK or CocoaPods for an SPM-only iOS milestone.
+
+Important: there is no ios folder or Swift bridge in the original snapshot.
+The native React entrypoint requires PineVelaTransport and PineVelaAppearance.
+Port the existing Android native behavior into registered Swift Capacitor 8.5
+plugins. Read src/native/{transport,bootstrap,startup,policy,main} and the Java
+sources listed in the handoff. Preserve the fixed HTTPS origin, strict API path/
+header policy, native-only secure session storage, response cookie filtering,
+CSRF/CAPTCHA, cancellations, account/session generations and logout revocation.
+Implement iOS session storage using Keychain and private native networking, not
+JavaScript/WebView cookie or token storage. Do not fake readiness or remove the
+startup protection. Bundle dist-mobile; do not set server.url to the website.
+
+Port native Google sign-in using an appropriate current official iOS Google
+SDK and this project's server nonce/S256/one-use flow. The server validators
+currently accept android/android-debug only; add deliberate tested iOS support,
+never spoof Android. Tokens must stay in native code and reach only the fixed
+server. A Google button should show Google's account sign-in and return into
+the app, never PineVela's web login/signup page. Handle cancellation, replay,
+stale callbacks and existing sessions. Preserve explicit Terms acceptance for
+signup. Ask for the iOS OAuth client/reversed scheme registration only when
+needed; ask the user to configure it locally, never paste secrets into chat.
+Account for Capacitor 8.5's UIScene lifecycle for cold and warm returns.
+
+Preserve PineVela light white/blue and dark navy/yellow themes, system default,
+brand/logo consistency, native welcome image and glass card, compact animated
+login/signup cards, OTP boxes and compact legal acceptance. Preserve the mobile
+navigation animations and selected-circle alignment; handle the iPhone notch,
+home indicator, keyboard, text scaling and short screens without overlap.
+Keep merchant acquisition buttons gold/yellow. Preserve image caching and
+compression, nearby map/icon behavior and existing authorization boundaries.
+
+Do not silently call Android-only push ready on iOS. The push frontend, provider
+and server validators need an actual iOS transport and APNs setup; the handoff
+lists these gaps. Keep permissions contextual and record unavailable external
+configuration explicitly. Avoid presenting Android FCM tokens as APNs tokens.
+
+Do not deploy to pinevela.app, apply production migrations, reset Supabase,
+change paid services or submit to TestFlight/App Store during this milestone.
+Native code can use the existing hosted backend, but any required server change
+must be prepared/tested as a separate reviewable update before deployment.
+Never weaken server authorization/RLS or expose service-role, sender, encryption
+or signing keys. Keep Android and web compatible. Do not reintroduce retired
+manager/staff/resident chat or public staff creation/reviews.
+
+Validate an actual Xcode simulator build and launch. Exercise appearance,
+welcome-to-form navigation, keyboard/safe areas, OTP layout and account restore/
+logout. Test successful login and rejected invalid credentials, cancellation,
+foreign API paths, cookie/token leakage and replay where the implemented flow
+allows. Ask the user to sign in privately for real accounts; use isolated local
+fixtures for destructive tests. Do not run scripts that mutate hosted data as
+generic checks. Capture useful screenshots in light and dark on a small and a
+notched iPhone; report actual verification and anything not tested.
+
+Keep a concise docs/ios-progress.md with completed steps, commands, changed files,
+verified results, external blockers and the exact next action so the next Codex
+session can resume. After the first working simulator milestone, explain the
+remaining device/Google/APNs/privacy/account-deletion/Sign-in-with-Apple/billing/
+TestFlight steps. Digital seller subscriptions require App Store policy review
+before shipping; preserve the existing web business model while planning this.
+
+Start by inspecting the handoff and source, explain the concrete iOS gaps briefly,
+then execute the first simulator milestone without asking routine confirmations.

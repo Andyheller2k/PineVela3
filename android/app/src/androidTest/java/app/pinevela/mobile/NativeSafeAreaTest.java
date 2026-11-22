@@ -132,6 +132,19 @@ public class NativeSafeAreaTest {
         report(result.get());
     }
 
+    @Test public void sellerCheckoutIsRejectedByTheActualNativeBridge() throws Exception {
+        assertEquals("true", javascript("(() => { window.__pvSellerCheckout = 'pending'; Capacitor.Plugins.PineVelaTransport.request({path:'/api/payments/paystack/initialize',method:'POST',bodyBase64:'e30=',headers:{},requestId:'seller-billing-policy-test'}).then(() => window.__pvSellerCheckout='unexpected-success',error => window.__pvSellerCheckout=error.code); return true; })()"));
+        for (int i = 0; i < 50; i++) {
+            String value = javascript("window.__pvSellerCheckout");
+            if (!"\"pending\"".equals(value)) {
+                assertEquals("\"ANDROID_SELLER_BILLING_UNAVAILABLE\"", value);
+                return;
+            }
+            Thread.sleep(100);
+        }
+        fail("Native seller checkout restriction did not settle.");
+    }
+
     @Test public void everyBundledDocumentPreservesContainAfterResizeAndPageShow() throws Exception {
         for (String url : new String[] {
             "https://localhost/", "https://localhost/#/login?mode=login", "https://localhost/#/login?mode=register",
@@ -212,6 +225,7 @@ public class NativeSafeAreaTest {
                 "; root.dataset.themePreference=" + JSONObject.quote(theme) +
                 "; root.dataset.mobileNavigation=" + JSONObject.quote(Boolean.toString(navigationVisible)) + "; })()");
             boolean matched = false;
+            String observed = "no screenshot";
             for (int attempt = 0; attempt < 30; attempt++) {
                 instrumentation.waitForIdleSync();
                 Bitmap screenshot = instrumentation.getUiAutomation().takeScreenshot();
@@ -224,8 +238,10 @@ public class NativeSafeAreaTest {
                 assertTrue("Portrait emulator has a native bottom navigation inset", navigation.bottom > 0);
                 assertNotNull("Physical Android screenshot is available", screenshot);
                 int x = screenshot.getWidth() / 8;
-                matched = screenshot.getPixel(x, Math.max(0, bars.top / 4)) == topColor &&
-                    screenshot.getPixel(x, screenshot.getHeight() - navigation.bottom / 2) == bottomColor;
+                int actualTop = screenshot.getPixel(x, Math.max(0, bars.top / 4));
+                int actualBottom = screenshot.getPixel(x, screenshot.getHeight() - navigation.bottom / 2);
+                observed = "top=" + Integer.toHexString(actualTop) + ", bottom=" + Integer.toHexString(actualBottom);
+                matched = actualTop == topColor && actualBottom == bottomColor;
                 screenshot.recycle();
                 if (matched) {
                     measure("navigation-tint-" + theme + "-" + navigationVisible, bars,
@@ -234,7 +250,15 @@ public class NativeSafeAreaTest {
                 }
                 Thread.sleep(100);
             }
-            assertTrue(theme + "/" + navigationVisible + ": status and navigation colors match without changing safe bounds", matched);
+            if (!matched) {
+                // The runner uninstalls its APK after failure. Keep this test-only
+                // capture on the owned emulator long enough for the host to read it.
+                try (android.os.ParcelFileDescriptor shell = instrumentation.getUiAutomation().executeShellCommand("screencap -p /sdcard/pinevela-native-color-diagnostic.png");
+                     java.io.InputStream result = new android.os.ParcelFileDescriptor.AutoCloseInputStream(shell)) {
+                    while (result.read() != -1) { /* Await the actual shell capture. */ }
+                }
+            }
+            assertTrue(theme + "/" + navigationVisible + ": status and navigation colors match without changing safe bounds: " + observed + "; focus=" + activity.hasWindowFocus() + "; " + javascript("JSON.stringify({theme:document.documentElement.dataset.theme,preference:document.documentElement.dataset.themePreference,navigation:document.documentElement.dataset.mobileNavigation,loader:!!document.getElementById('pv-app-launch')})"), matched);
         }
     }
 }

@@ -1,0 +1,11 @@
+{
+  "passed": true,
+  "file": "releases/web/pinevela-web-android-hardening-20261107.zip",
+  "bytes": 6597621,
+  "sha256": "3f0f3d530cde641591bef85978b3f7f7aa14dac030461ca5586c143d18fdc14b",
+  "files": 201,
+  "privateCredentialMatches": 0,
+  "sqlRequired": false,
+  "dependencyInstallationRequired": true,
+  "appDeployedToHosting": false
+}

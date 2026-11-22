@@ -1,0 +1,47 @@
+{
+  "scanner": "Capgo client-scoped baseline; heuristic findings require manual review",
+  "baseline": {
+    "total": 321,
+    "critical": 0,
+    "high": 90,
+    "medium": 189,
+    "low": 42
+  },
+  "fixedFinding": "Notification deduplication persisted message text, potentially including room keys. The implementation now persists only account/notification IDs and removes the retired text cache.",
+  "reviewedCategories": [
+    {
+      "rule": "CAP010",
+      "evidence": "Both GoogleManagerEnrollment and NativeCaptcha validate exact origin and source; CAPTCHA additionally validates the per-instance channel. The latter check is delegated to readNativeCaptchaMessage."
+    },
+    {
+      "rule": "SEC001",
+      "evidence": "Matched password/API field-label strings are UI copy, not embedded credentials. Packaged artifacts receive a separate actual-private-value scan."
+    },
+    {
+      "rule": "NET008",
+      "evidence": "Most matches are JSX attributes and normal data fields. Enrollment/invitation proofs are scoped, expiring continuation tokens in SPA fragments; backend verification and nonce checks remain required."
+    },
+    {
+      "rule": "STO006/STO002",
+      "evidence": "Other matched localStorage values are welcome/read markers, timestamps, device enrollment identifiers, or removal of retired credential keys. Actual Android session transport uses native Keystore-backed storage."
+    },
+    {
+      "rule": "WEB006",
+      "evidence": "Matched React data-loading functions are not WebView script/HTML evaluation."
+    },
+    {
+      "rule": "NET001",
+      "evidence": "The matched http://www.w3.org SVG namespace is not a cleartext network request."
+    },
+    {
+      "rule": "LOG001",
+      "evidence": "The matched room-key fetch error logs the request error object, not successful room-key response data."
+    }
+  ],
+  "limits": [
+    "This is manual triage, not a zero-finding rescan or proof of no remaining vulnerabilities.",
+    "Generic pinning/root-detection suggestions were not implemented without a demonstrated requirement.",
+    "iOS-specific findings remain part of the separate Mac release review."
+  ],
+  "rawReportPubliclyIncluded": false
+}

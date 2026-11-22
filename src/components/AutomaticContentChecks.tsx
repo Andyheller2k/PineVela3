@@ -1,3 +1,4 @@
+import { anySignal, timeoutSignal } from '../lib/abortSignals';
 import { useEffect, useRef, useState } from 'react';
 import { RefreshCw, ShieldCheck } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -15,7 +16,7 @@ function ReviewImage({ id, accountId }: { id: string; accountId: string }) {
     setUrl(''); setError('');
     void (async () => {
       try {
-        const response = await sessionFetch(`/api/customer-service/content-checks/${id}/image`, { headers: { 'X-PineVela-Profile-Context': accountId }, signal: AbortSignal.any([controller.signal, AbortSignal.timeout(30000)]) });
+        const response = await sessionFetch(`/api/customer-service/content-checks/${id}/image`, { headers: { 'X-PineVela-Profile-Context': accountId }, signal: anySignal([controller.signal, timeoutSignal(30000)]) });
         if (!response.ok) throw new Error('This review photo could not be opened. Refresh your account and retry.');
         const blob = await response.blob(); if (controller.signal.aborted) return;
         objectUrl = URL.createObjectURL(blob); setUrl(objectUrl);

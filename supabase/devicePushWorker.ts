@@ -60,8 +60,8 @@ export async function claimPushJobs(c:PoolClient,limit=12){
     from due where j.id=due.id returning j.id,j.lease_id`,[Math.min(20,Math.max(1,limit))])).rows;
 }
 
-export async function pushJobMessage(c:PoolClient,id:string,lease:string):Promise<{platform:string;endpoint:any;message:PushMessage}|null>{
-  const row=(await c.query(`select n.id,n.title,n.category,n.link,b.context_id,c.kind,i.platform,i.endpoint,
+export async function pushJobMessage(c:PoolClient,id:string,lease:string):Promise<{platform:string;endpoint:any;endpointHash:string;message:PushMessage}|null>{
+  const row=(await c.query(`select n.id,n.title,n.category,n.link,b.context_id,c.kind,i.platform,i.endpoint,i.endpoint_sha256,
     p.kind as discovery,p.subject_id,
     exists(select 1 from private.support_memberships m where m.context_id=c.id and m.status='active') as support_operator
     from private.device_push_jobs j join private.device_push_bindings b on b.id=j.binding_id and b.installation_id=j.installation_id
@@ -98,15 +98,19 @@ export async function pushJobMessage(c:PoolClient,id:string,lease:string):Promis
     body=row.discovery==='listing'?`${item.title} · ${item.currency} ${Number(item.price).toFixed(2)}`:`Explore ${item.title}.`;
     image=`https://pinevela.app/api/device-push/images/${row.discovery}/${row.subject_id}.jpg`;
   }
-  return {platform:row.platform,endpoint:row.endpoint,message:{title:pushTitle(kind,row.title),body:body.slice(0,220),
+  return {platform:row.platform,endpoint:row.endpoint,endpointHash:row.endpoint_sha256,message:{title:pushTitle(kind,row.title),body:body.slice(0,220),
     tag:'pv:'+row.id+':'+row.context_id,path:pushOpenPath(row.id,row.context_id,kind),
     image,accountKind:kind,notificationId:row.id,contextId:row.context_id,discovery:Boolean(row.discovery)}};
 }
 
-export async function finishPushJob(c:PoolClient,id:string,lease:string,result:DeliveryResult){
+export async function finishPushJob(c:PoolClient,id:string,lease:string,result:DeliveryResult,endpointHash?:string){
   const row=(await c.query(`select installation_id,attempts from private.device_push_jobs where id=$1 and lease_id=$2 and state='processing' for update`,[id,lease])).rows[0];
   if(!row)return;
-  if(result.state==='invalid')await c.query('update private.device_push_installations set enabled=false where id=$1',[row.installation_id]);
+  // An expired result for an old token must not disable a rotated/re-registered
+  // installation. APNs also supplies the time it invalidated the old token.
+  if(result.state==='invalid'&&endpointHash)await c.query(`update private.device_push_installations set enabled=false
+    where id=$1 and endpoint_sha256=$2 and ($3::timestamptz is null or updated_at<=$3)`,
+    [row.installation_id,endpointHash,result.invalidatedAt===undefined?null:new Date(result.invalidatedAt)]);
   const state=result.state==='sent'?'sent':result.state==='invalid'?'cancelled':result.state==='retry'&&row.attempts<6?'pending':'failed';
   const delay=Math.min(3600,30*2**row.attempts)+crypto.randomInt(0,15);
   await c.query(`update private.device_push_jobs set state=$3,lease_id=null,lease_until=null,failure_code=$4,
@@ -121,7 +125,7 @@ export async function processPushBatch(db:SupabaseDatabase,send=sendDevicePush){
       const prepared=await db.system(c=>pushJobMessage(c,job.id,job.lease_id));
       if(!prepared){await db.system(c=>c.query("update private.device_push_jobs set state='cancelled',lease_id=null,lease_until=null,failure_code='account_or_preference_changed' where id=$1 and lease_id=$2",[job.id,job.lease_id]));return;}
       const result=await send(prepared.platform,prepared.endpoint,prepared.message);
-      await db.system(c=>finishPushJob(c,job.id,job.lease_id,result));
+      await db.system(c=>finishPushJob(c,job.id,job.lease_id,result,prepared.endpointHash));
     }catch{
       await db.system(c=>finishPushJob(c,job.id,job.lease_id,{state:'retry',code:'delivery_unavailable'})).catch(()=>{});
     }
@@ -138,7 +142,7 @@ export function startDevicePushWorker(db:SupabaseDatabase){
   const pump=async()=>{
     if(closed||running)return;running=true;let more=false;
     try{
-      const config=pushConfiguration();if(!config.web&&!config.android)return;
+      const config=pushConfiguration();if(!config.web&&!config.android&&!config.ios)return;
       if(!listener){
         const connection=await db.pool.connect();listener=connection;
         connection.on('notification',wake);

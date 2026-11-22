@@ -5,6 +5,12 @@ import static org.junit.Assert.*;
 import java.net.URI;
 
 public class TransportPolicyTest {
+    @Test public void androidSellerAccessCannotInitializeDigitalCheckout() {
+        for (String path : new String[]{"/api/payments/paystack/initialize", "/api/payments/paystack/INITIALIZE", "/api/payments/paystack/initialize/", "/api/payments/paystack/initialize?purpose=subscription"})
+            assertFalse(path, TransportPolicy.sellerCheckoutAllowed(path));
+        for (String path : new String[]{"/api/digital-market/products", "/api/digital-market/my-orders", "/api/market/orders", "/api/auth/me", "/api/digital-market/status"})
+            assertTrue(path, TransportPolicy.sellerCheckoutAllowed(path));
+    }
     @Test public void photographVariantsHaveAnExactBoundedAllowlist() {
         String path="/api/media/11111111-1111-4111-8111-111111111111";
         for(String suffix:new String[]{"","?size=card","?size=thumb"})assertEquals(path+suffix,TransportPolicy.mediaPath(path+suffix));

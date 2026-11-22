@@ -1,3 +1,4 @@
+import { timeoutSignal } from '../lib/abortSignals';
 import {useEffect,useRef,useState} from 'react';
 import {useAuth} from '../context/AuthContext';
 import {apiFetch} from '../lib/api';
@@ -13,7 +14,7 @@ export default function OrderCancelButton({order,onCancelled}:{order:{id:string;
   const cancel=async()=>{
     if(pending.current)return;const id=user?.id,generation=currentSessionGeneration();pending.current=true;setBusy(true);setError('');
     const current=()=>mounted.current&&owner.current===id&&generation===currentSessionGeneration();
-    try{const result=await apiFetch('/api/digital-market/orders/'+encodeURIComponent(order.id)+'/update-status',{method:'POST',signal:AbortSignal.timeout(30000),headers:{'X-PineVela-Profile-Context':id||''},body:JSON.stringify({action:'cancelled'})});
+    try{const result=await apiFetch('/api/digital-market/orders/'+encodeURIComponent(order.id)+'/update-status',{method:'POST',signal:timeoutSignal(30000),headers:{'X-PineVela-Profile-Context':id||''},body:JSON.stringify({action:'cancelled'})});
       if(!current())return;if(!result.success||!result.order)throw Error('Cancellation was not confirmed. Refresh the order and retry.');onCancelled(result.order);setOpen(false);
     }catch(e:any){if(current())setError(e.name==='TimeoutError'?'Cancellation could not be confirmed. Refresh this order before retrying.':e.message||'Could not cancel this order.');}
     finally{pending.current=false;if(current())setBusy(false);}

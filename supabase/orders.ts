@@ -84,13 +84,18 @@ export async function orderPage(c:PoolClient,a:VerifiedActor,pins?:OrderPins,pag
   return {orders:await Promise.all(items.map(o=>dto(c,a,o,pins,related.get(o.id)))),hasMore,nextCursor:hasMore?encodeHistoryCursor(items.at(-1)!):null,summary,customers};
 }
 export async function orderRows(c:PoolClient,a:VerifiedActor,pins?:OrderPins){return (await orderPage(c,a,pins)).orders;}
-export async function createOrder(c:PoolClient,a:VerifiedActor,body:any,pins:OrderPins){fields(body,['requestId','productId','quantity','priceCategoryId','priceCategoryName','buyerPhone','meetingLocation','meetingLatitude','meetingLongitude','serviceLocationOption']);const p=await buyer(c,a),requestId=uuid(body.requestId),productId=uuid(body.productId);
+export async function createOrder(c:PoolClient,a:VerifiedActor,body:any,pins:OrderPins){fields(body,['requestId','productId','quantity','priceCategoryId','priceCategoryName','expectedUnitPrice','buyerPhone','meetingLocation','meetingLatitude','meetingLongitude','serviceLocationOption']);const p=await buyer(c,a),requestId=uuid(body.requestId),productId=uuid(body.productId);
   if(!Number.isSafeInteger(body.quantity) || body.quantity<1 || body.quantity>2147483647)throw new ApiError(400,'Quantity must be a positive whole number within the supported range.');
   let phone:string;try{phone=internationalPhone(body.buyerPhone,phoneDraft(body.buyerPhone).contactPhoneCountry).number;}catch{throw new ApiError(400,'Enter a valid contact phone number.');}
   const location=text(body.meetingLocation ?? '',600),optionId=body.priceCategoryId===undefined?null:uuid(body.priceCategoryId),optionName=body.priceCategoryName===undefined?null:text(body.priceCategoryName,120,true);
   const submittedPoint=body.meetingLatitude==null && body.meetingLongitude==null?null:servicePoint(body.meetingLatitude,body.meetingLongitude);if(!submittedPoint && (body.meetingLatitude!=null || body.meetingLongitude!=null))throw new ApiError(400,'Choose valid meetup coordinates.');
   if(body.serviceLocationOption!==undefined && !['seller-location','buyer-location'].includes(body.serviceLocationOption))throw new ApiError(400,'Choose a supported service location.');
-  const fingerprint=crypto.createHash('sha256').update(JSON.stringify([productId,body.quantity,optionId,optionName,phone,location,submittedPoint,body.serviceLocationOption ?? null])).digest('hex');
+  const expected = body.expectedUnitPrice;
+  if (expected !== undefined && (typeof expected !== 'number' || expected < 0 || !Number.isSafeInteger(Math.round(expected * 100))))
+    throw new ApiError(400,'Invalid quoted price.');
+  const orderDetails = [productId,body.quantity,optionId,optionName,phone,location,submittedPoint,body.serviceLocationOption ?? null];
+  if (expected !== undefined) orderDetails.push(Math.round(expected * 100));
+  const fingerprint=crypto.createHash('sha256').update(JSON.stringify(orderDetails)).digest('hex');
   const existing=async()=>{const o=(await c.query('select * from public.market_orders where buyer_context_id=$1 and request_id=$2',[a.contextId,requestId])).rows[0];if(!o)return null;if(o.request_fingerprint!==fingerprint)throw new ApiError(409,'This order request was already used with different details.');return {success:true,idempotent:true,order:await dto(c,a,o,pins)};};
   const prior=await existing();if(prior)return prior;
   const storeId=(await c.query('select store_id from public.listings where id=$1',[productId])).rows[0]?.store_id;if(!storeId)throw new ApiError(404,'Listing is no longer available.');
@@ -101,6 +106,8 @@ export async function createOrder(c:PoolClient,a:VerifiedActor,body:any,pins:Ord
   const options=(await c.query('select id,label,price,image_path from public.listing_price_options where listing_id=$1',[l.id])).rows;let priceOption:any;
   if(optionId || optionName){const matches=options.filter(o=>optionId?o.id===optionId:o.label===optionName);if(l.kind!=='service' || matches.length!==1 || optionName && matches[0].label!==optionName)throw new ApiError(400,'The selected price option is unavailable.');priceOption=matches[0];}
   const cents=Math.round(Number(priceOption?.price ?? l.price)*100),totalCents=cents*body.quantity;if(!Number.isSafeInteger(totalCents) || totalCents>=1e12)throw new ApiError(400,'Order total is too large.');
+  if (expected !== undefined && Math.round(expected * 100) !== cents)
+    throw new ApiError(409,'The price changed. Review the latest price before sending your request.','listing_price_changed');
   const reserved=Number((await c.query("select coalesce(sum(quantity),0) as reserved from public.market_orders where listing_id=$1 and status in ('awaiting_seller','pending_meetup') and reserved_until>clock_timestamp()",[l.id])).rows[0].reserved);if(l.kind==='product' && l.stock_quantity-reserved<body.quantity)throw new ApiError(409,'Requested quantity exceeds available stock.');
   const fixed=l.kind==='service' && (l.service_location_mode==='fixed' || l.service_location_mode==='hybrid' && body.serviceLocationOption==='seller-location');
   if(l.kind==='service' && l.service_location_mode==='fixed' && body.serviceLocationOption!=='seller-location' || l.kind==='service' && l.service_location_mode==='flexible' && body.serviceLocationOption==='seller-location')throw new ApiError(400,'This service does not support the selected location.');

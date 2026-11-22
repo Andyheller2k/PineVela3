@@ -1,5 +1,6 @@
 import type { MarketProductItem } from '../components/MarketItemCard';
 import { compareMarketPriority } from '../../marketPlans';
+import { marketCategoryKeywords } from '../../catalogFilters';
 import {isMarketService as savedServiceKind} from '../../marketListingAvailability';
 
 export const matchesMarketCategory = (productCategory: string = '', selectedCat: string = '') => {
@@ -10,42 +11,7 @@ export const matchesMarketCategory = (productCategory: string = '', selectedCat:
   if (!pCat) return true;
   if (pCat === sCat || pCat.includes(sCat) || sCat.includes(pCat)) return true;
 
-  const sWords = sCat.split(/[\s,&/]+/).filter(w => w.length > 2 && w !== 'and' && w !== 'the' && w !== 'for');
-  for (const word of sWords) {
-    if (pCat.includes(word)) return true;
-  }
-
-  const techKeywords = ['electronic', 'gadget', 'laptop', 'phone', 'computing', 'gear', 'accessory', 'accessories', 'tech', 'audio', 'instrument', 'device', 'charger', 'headphone', 'macbook', 'iphone', 'android', 'powerbank'];
-  const isTechSelected = techKeywords.some(k => sCat.includes(k));
-  const isTechProd = techKeywords.some(k => pCat.includes(k));
-  if (isTechSelected && isTechProd) return true;
-
-  const bookKeywords = ['textbook', 'book', 'study', 'handout', 'material', 'stationery', 'print', 'binding', 'paper', 'note'];
-  const isBookSelected = bookKeywords.some(k => sCat.includes(k));
-  const isBookProd = bookKeywords.some(k => pCat.includes(k));
-  if (isBookSelected && isBookProd) return true;
-
-  const applianceKeywords = ['appliance', 'hostel', 'cookware', 'kitchen', 'utensil', 'fridge', 'iron', 'provision', 'microwave', 'kettle', 'blender'];
-  const isApplianceSelected = applianceKeywords.some(k => sCat.includes(k));
-  const isApplianceProd = applianceKeywords.some(k => pCat.includes(k));
-  if (isApplianceSelected && isApplianceProd) return true;
-
-  const fashionKeywords = ['fashion', 'footwear', 'thrift', 'boutique', 'apparel', 'clothing', 'beauty', 'skincare', 'haircare', 'grooming', 'shoe', 'shirt', 'dress'];
-  const isFashionSelected = fashionKeywords.some(k => sCat.includes(k));
-  const isFashionProd = fashionKeywords.some(k => pCat.includes(k));
-  if (isFashionSelected && isFashionProd) return true;
-
-  const furnitureKeywords = ['furniture', 'bedding', 'mattress', 'curtain', 'decor', 'desk', 'chair', 'table', 'pillow'];
-  const isFurnitureSelected = furnitureKeywords.some(k => sCat.includes(k));
-  const isFurnitureProd = furnitureKeywords.some(k => pCat.includes(k));
-  if (isFurnitureSelected && isFurnitureProd) return true;
-
-  const serviceKeywords = ['service', 'tutoring', 'repair', 'graphic', 'printing', 'laundry', 'cleaning'];
-  const isServiceSelected = serviceKeywords.some(k => sCat.includes(k));
-  const isServiceProd = serviceKeywords.some(k => pCat.includes(k));
-  if (isServiceSelected && isServiceProd) return true;
-
-  return false;
+  return marketCategoryKeywords(sCat).some(word => pCat.includes(word));
 };
 export function isMarketService(product: MarketProductItem) {
   return savedServiceKind(product);

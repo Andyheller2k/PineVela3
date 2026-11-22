@@ -4,9 +4,36 @@ html { background: #ffffff; color-scheme: light dark; }
 .native-preview-notice { flex: none; min-height: var(--native-notice-height); display: flex; align-items: center; justify-content: center; padding: 6px 12px; background: #eaf0f7; color: #003566; border-bottom: 1px solid #8293a8; font-size: 11px; line-height: 1.5; text-align: center; z-index: 50; }
 html[data-theme="dark"] .native-preview-notice { background: #00152d; color: #ffea7a; border-color: #3d526b; }
 .native-preview-route { flex: 1; min-height: 0; overflow: auto; }
+.native-preview-route .native-welcome { min-height: calc(100dvh - var(--native-notice-height)); }
 .native-preview-route .unified-login { height: calc(100dvh - var(--native-notice-height)); }
 .native-preview-route .unified-login .login-header { top: var(--native-notice-height); }
 .native-preview-route .unified-login button:disabled { cursor: default; opacity: .55; }
 .native-preview-route .unified-login .login-main { padding-top: max(88px, calc(env(safe-area-inset-top) + 72px)); }
 .native-preview-link-notice { position: fixed; left: 12px; right: 12px; bottom: max(12px, env(safe-area-inset-bottom)); z-index: 100; padding: 12px 16px; border: 1px solid #8293a8; border-radius: 12px; background: #ffffff; color: #003566; font: 13px/1.5 system-ui, sans-serif; box-shadow: 0 6px 24px #001d3d26; }
 html[data-theme="dark"] .native-preview-link-notice { background: #001d3d; color: #ffffff; }
+
+/* Native Help/FAQ retain a full screen even when their content is short. */
+.support-native-page { display: flex; flex-direction: column; min-height: 100dvh; }
+.support-native-page > main { flex: 1 0 auto; }
+.support-native-page > :is(header, footer) { flex-shrink: 0; }
+.native-preview-route .support-native-page { min-height: calc(100dvh - var(--native-notice-height)); }
+
+/* Keep the auth canvas continuous behind the glass card. The original hard
+   diagonal background bands otherwise show through as triangular edge strips. */
+html[data-native-platform="ios"][data-theme] .unified-login,
+html[data-theme] .native-preview-route .unified-login {
+  background: var(--pv-login-diagonal-top);
+}
+
+/* Keep a genuine startup failure readable inside the phone's safe areas. */
+#root.native-startup-recovery {
+  box-sizing: border-box;
+  min-height: 100dvh;
+  display: grid;
+  place-content: center;
+  padding: max(24px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
+  background: var(--pv-canvas, #ffffff);
+  color: var(--pv-text, #003566);
+  text-align: center;
+  font: 500 16px/1.6 system-ui, sans-serif;
+}

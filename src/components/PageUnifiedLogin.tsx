@@ -1,3 +1,4 @@
+import { timeoutSignal } from '../lib/abortSignals';
 import HelpLink from './HelpLink';
 import TermsAcceptanceControl from './TermsAcceptanceControl';
 import { termsAcceptance } from '../../legalPolicy';
@@ -27,10 +28,12 @@ import PineLogo, { PineWordmark } from './PineLogo';
 import SupabaseResidentActivation from './SupabaseResidentActivation';
 import ArtworkLayers from './ArtworkLayers';
 import { useMotionActivity } from '../hooks/useMotionActivity';
+import { usePublicScrollMotion } from '../hooks/usePublicScrollMotion';
 
 // Static asset imports
 import marketImg from '../../assets/marketing-artwork/login-market.webp';
 import mobileMarketImg from '../../assets/marketing-artwork/login-market-mobile.webp';
+import marketFallbackImg from '../../assets/login-market-new.png';
 import '../login.css';
 import '../loginMotion.css';
 import GoogleAuthButton from './GoogleAuthButton';
@@ -56,6 +59,16 @@ export default function PageUnifiedLogin({ nativePreview = false }: { nativePrev
   useMotionActivity(motionRef);
   const [portraitSource, setPortraitSource] = useState<string>();
   const [portraitFailed, setPortraitFailed] = useState(false);
+  const [portraitFallback, setPortraitFallback] = useState(false);
+  const portraitImage = portraitFallback ? marketFallbackImg : featureImage;
+  const handlePortraitError = () => {
+    // Some device decoders reject the lossless WebP. Keep the same artwork
+    // available through its bundled PNG rather than leaving a blank backdrop.
+    if (!portraitFallback) {
+      setPortraitSource(undefined);
+      setPortraitFallback(true);
+    } else setPortraitFailed(true);
+  };
   const revealPortrait = async (event: React.SyntheticEvent<HTMLImageElement>) => {
     const image = event.currentTarget;
     const source = image.currentSrc || image.src;
@@ -143,10 +156,10 @@ export default function PageUnifiedLogin({ nativePreview = false }: { nativePrev
     // from the provider-verified account, never from the incoming callback URL.
     const params = new URLSearchParams(location.search);
     const roomClaim = ['onboard', 'claim'].includes(params.get('mode') || '') || params.get('verify_room_key') === 'true' || (location.state as { mode?: string } | null)?.mode === 'onboard';
-    if (NATIVE_APP && user && !restoringSession && !roomClaim && !showStudentKeyModal && !showPasswordRecovery) {
+    if (installedApp && user && !restoringSession && !roomClaim && !showStudentKeyModal && !showPasswordRecovery) {
       navigate(nativeSignedInDestination(user, continuation), { replace: true });
     }
-  }, [user, restoringSession, showStudentKeyModal, showPasswordRecovery, continuation, location.search, location.state, navigate]);
+  }, [installedApp, user, restoringSession, showStudentKeyModal, showPasswordRecovery, continuation, location.search, location.state, navigate]);
 
   useEffect(() => {
     const params = new URLSearchParams(location.search);
@@ -431,7 +444,7 @@ export default function PageUnifiedLogin({ nativePreview = false }: { nativePrev
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: verificationEmail, captchaToken }),
-        signal: AbortSignal.timeout(30000),
+        signal: timeoutSignal(30000),
       });
       const data = await safeJson(res);
       if (!res.ok) {
@@ -455,6 +468,8 @@ export default function PageUnifiedLogin({ nativePreview = false }: { nativePrev
 
   // Student/Resident Claim Room Key & Complete Onboarding Handler
 
+  usePublicScrollMotion('.unified-login', '.login-feature-card, .mobile-login-photo, .login-feature-description > *', '.login-auth-card');
+
   if (NATIVE_APP && verificationPending) return <NativeEmailVerification
     email={verificationEmail}
     code={verificationCodeInput}
@@ -477,10 +492,10 @@ export default function PageUnifiedLogin({ nativePreview = false }: { nativePrev
     <div ref={motionRef} data-native-auth={NATIVE_APP || undefined} data-motion-active="false" data-portrait-state={portraitSource ? 'ready' : portraitFailed ? 'error' : 'loading'} className="unified-login page-canvas min-h-screen flex flex-col font-sans justify-between relative overflow-hidden">
       {!nativePreview && showPasswordRecovery && <EmailPasswordRecovery initialEmail={usernameOrEmail} onClose={() => setShowPasswordRecovery(false)} />}
       <div className="mobile-login-backdrop" aria-hidden="true">
-        <img src={featureImage} srcSet={featureSources} sizes={featureSizes} alt="" width={1122} height={1402} loading="eager" fetchPriority="high" decoding="async" className="login-portrait" onLoad={revealPortrait} onError={() => setPortraitFailed(true)} />
+        <img src={portraitImage} srcSet={portraitFallback ? undefined : featureSources} sizes={featureSizes} alt="" width={1122} height={1402} loading="eager" fetchPriority="high" decoding="async" className="login-portrait" onLoad={revealPortrait} onError={handlePortraitError} />
       </div>
       <div className="mobile-login-photo" aria-hidden="true">
-        <img src={featureImage} srcSet={featureSources} sizes={featureSizes} alt="" width={1122} height={1402} loading="eager" fetchPriority="high" decoding="async" className="login-portrait" onLoad={revealPortrait} onError={() => setPortraitFailed(true)} />
+        <img src={portraitImage} srcSet={portraitFallback ? undefined : featureSources} sizes={featureSizes} alt="" width={1122} height={1402} loading="eager" fetchPriority="high" decoding="async" className="login-portrait" onLoad={revealPortrait} onError={handlePortraitError} />
         {portraitSource && <ArtworkLayers variant="login" sourceUrl={portraitSource} />}
       </div>
       <WindDust />
@@ -499,7 +514,7 @@ export default function PageUnifiedLogin({ nativePreview = false }: { nativePrev
 
       {/* Header */}
       <header className="login-header public-header-card bg-transparent px-6 py-4 flex items-center justify-between z-10 sticky top-0">
-        {NATIVE_APP ? <button type="button" aria-label="PineVela welcome" className="login-logo-link cursor-pointer" onClick={() => navigate('/login')}><PineLogo /></button> : installedApp ? <div className="login-logo-link"><PineLogo /></div> : <button type="button" aria-label="PineVela home" className="login-logo-link cursor-pointer" onClick={() => navigate('/')}>
+        {installedApp ? <button type="button" aria-label="PineVela welcome" className="login-logo-link cursor-pointer" onClick={() => navigate('/login')}><PineLogo /></button> : <button type="button" aria-label="PineVela home" className="login-logo-link cursor-pointer" onClick={() => navigate('/')}>
           <PineLogo />
         </button>}
         <div className="login-header-actions flex items-center gap-2"><InstallAppButton /><HelpLink compact={NATIVE_APP} />
@@ -523,7 +538,7 @@ export default function PageUnifiedLogin({ nativePreview = false }: { nativePrev
         <div className="login-showcase-pane hide-scrollbar lg:col-span-6 hidden lg:flex flex-col items-stretch justify-center w-full lg:sticky lg:top-24 select-none">
           <div className="login-showcase-content space-y-7 flex flex-col justify-between w-full">
             <div className="login-feature-card relative aspect-[5/4] w-full rounded-3xl overflow-hidden">
-              <img src={featureImage} srcSet={featureSources} sizes={featureSizes} alt="PineVela student marketplace" width={1122} height={1402} loading="eager" fetchPriority="high" decoding="async" onLoad={revealPortrait} onError={() => setPortraitFailed(true)} className="login-portrait absolute inset-0 w-full h-full object-contain" />
+              <img src={portraitImage} srcSet={portraitFallback ? undefined : featureSources} sizes={featureSizes} alt="PineVela student marketplace" width={1122} height={1402} loading="eager" fetchPriority="high" decoding="async" onLoad={revealPortrait} onError={handlePortraitError} className="login-portrait absolute inset-0 w-full h-full object-contain" />
               {portraitSource && <ArtworkLayers variant="login" sourceUrl={portraitSource} />}
             </div>
             <div className="login-feature-description space-y-4 px-1">

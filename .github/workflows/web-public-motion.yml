@@ -1,0 +1,95 @@
+name: PineVela public website motion
+on:
+  workflow_dispatch:
+    inputs:
+      runtime_audit:
+        description: Run isolated Auth, RLS and support audit instead of UI checks
+        type: boolean
+        default: false
+      market_details:
+        description: Verify compact service details, chat feedback and legal glass
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: pinevela-public-motion-${{ github.ref }}-${{ inputs.runtime_audit && 'runtime' || inputs.market_details && 'details' || 'ui' }}
+  cancel-in-progress: true
+jobs:
+  runtime:
+    if: ${{ inputs.runtime_audit }}
+    uses: ./.github/workflows/release-runtime-audit.yml
+  browser:
+    if: ${{ !inputs.runtime_audit }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run lint
+      - run: npm run test:theme
+      - name: Verify chat admission and immutable legal agreement
+        if: ${{ inputs.market_details }}
+        run: node --import tsx --test tests/marketPeerAccess.test.ts tests/legalAppearance.test.ts tests/legalAcceptance.test.ts
+      - run: npm run build:ui-preview
+        id: build
+      - name: Locate the hosted browser
+        run: |
+          python3 - <<'PY'
+          import os, shutil
+          browser = shutil.which('google-chrome') or shutil.which('chromium')
+          if not browser:
+              raise SystemExit('The runner requires an installed Chromium browser.')
+          with open(os.environ['GITHUB_ENV'], 'a') as file:
+              file.write('CHROME_BIN=' + browser + '\n')
+          PY
+      - name: Check scroll reversal, accessibility and login geometry
+        if: ${{ !inputs.market_details }}
+        run: node scripts/verify-public-appearance-browser.cjs
+        env:
+          PINEVELA_SCROLL_UI: '1'
+          PINEVELA_NEARBY_UI: '1'
+          PINEVELA_THEME_OUTPUT: artifacts/public-scroll
+      - name: Check welcome glass, background dust, CTA and shared portal boundaries
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && !inputs.market_details }}
+        run: node scripts/verify-public-appearance-browser.cjs
+        env:
+          PINEVELA_CHROME_UI: '1'
+          PINEVELA_NEARBY_UI: '1'
+          PINEVELA_THEME_OUTPUT: artifacts/public-chrome
+      - name: Check service details and pinned legal material
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && inputs.market_details }}
+        run: node scripts/verify-public-appearance-browser.cjs
+        env:
+          PINEVELA_MARKET_DETAILS_UI: '1'
+          PINEVELA_THEME_OUTPUT: artifacts/market-details
+      - name: Save synthetic preview screenshots and results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pinevela-public-scroll-${{ github.run_number }}
+          path: artifacts/public-scroll/
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Save welcome and portal verification
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pinevela-public-chrome-${{ github.run_number }}
+          path: artifacts/public-chrome/
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Save service details and legal verification
+        if: ${{ always() && inputs.market_details }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: pinevela-market-details-${{ github.run_number }}
+          path: artifacts/market-details/
+          if-no-files-found: error
+          retention-days: 7

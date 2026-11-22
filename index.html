@@ -9,7 +9,7 @@
       // Every public, auth and product route shares the saved/browser theme.
       var route = (location.hash.slice(1).split('?')[0] || '/').replace(/\/+$/, '') || '/';
       var authPage = route === '/login';
-      var publicAppearance = authPage || route === '/' || route === '/why-us' || route === '/support-invitation' || route === '/pinemarket' || route === '/pineresidence' || /^\/pinemarket\/stores\/[^/]+$/.test(route);
+      var publicAppearance = authPage || route === '/' || route === '/why-us' || route === '/support-invitation' || route === '/pinemarket' || route === '/pineresidence' || /^\/pinemarket\/(?:stores|items)\/[^/]+$/.test(route);
       if (route === '/help' || route === '/faq') {
         var helpFrom = new URLSearchParams(location.hash.slice(1).split('?').slice(1).join('?')).get('from') || '';
         publicAppearance = !/^\/(?:user\/dashboard|student\/dashboard|resident\/dashboard|manager\/dashboard|staff\/dashboard|admin\/dashboard|digital-market(?:\/onboard)?|market|customer-service|field-officer|officer\/dashboard|verification-team|verification-portal)$/.test(helpFrom);

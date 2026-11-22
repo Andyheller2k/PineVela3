@@ -2,6 +2,8 @@ import type { Express, RequestHandler } from 'express';
 import type { PoolClient } from 'pg';
 import { ApiError, uuid, type VerifiedActor } from './db.js';
 import { SupabaseAuth, type AuthRequest } from './auth.js';
+import { checkAccountUpdateContext, readCurrentAccountAccess } from './accountAccess.js';
+import { readRecoveryNotice } from './platformMaintenance.js';
 const route = (work: (req: AuthRequest, res: any) => Promise<unknown>): RequestHandler => (req, res, next) => { work(req as AuthRequest, res).catch(next); };
 
 /** Call within the same authorized transaction that changes the workflow state. */
@@ -43,22 +45,28 @@ export async function acknowledgeMessage(client: PoolClient, actor: VerifiedActo
 }
 export function installNotifications(app: Express, auth: SupabaseAuth) {
   const db = auth.db;
-  const checkContext = (req: AuthRequest) => {
-    const expected = req.headers['x-pinevela-profile-context'];
-    if (expected !== undefined && expected !== req.actor.contextId) throw new ApiError(409, 'Your active account changed. Reopen notifications.');
-  };
   app.get('/api/notifications', auth.require(), route(async (req, res) => {
-    checkContext(req);
+    checkAccountUpdateContext(req.actor, req.headers['x-pinevela-profile-context']);
     const market = ['market','seller','merchant','ecommerce'].includes(String(req.query.scope || req.query.category || ''));
+    if (req.query.view === 'account-updates') {
+      const actor = req.actor;
+      return res.json(await db.readActor(actor, async client => ({
+        contextId: actor.contextId,
+        notifications: await readNotifications(client, actor, market),
+        adminMessages: await pendingMessages(client, actor),
+        accountAccess: actor.kind === 'admin' ? null : await readCurrentAccountAccess(client),
+        maintenance: actor.kind === 'admin' ? null : await readRecoveryNotice(client, actor),
+      })));
+    }
     return res.json(await db.readActor(req.actor, client => readNotifications(client, req.actor, market)));
   }));
   app.put('/api/notifications/read-all', auth.require(), route(async (req, res) => {
-    checkContext(req);
+    checkAccountUpdateContext(req.actor, req.headers['x-pinevela-profile-context']);
     await db.actor(req.actor, client => client.query('update public.notification_recipients set read_at = coalesce(read_at,now()) where context_id = $1', [req.actor.contextId]));
     return res.json({ success: true });
   }));
   app.put('/api/notifications/:id/read', auth.require(), route(async (req, res) => {
-    checkContext(req);
+    checkAccountUpdateContext(req.actor, req.headers['x-pinevela-profile-context']);
     const changed = await db.actor(req.actor, client => client.query('update public.notification_recipients set read_at = coalesce(read_at,now()) where notification_id = $1 and context_id = $2', [uuid(req.params.id), req.actor.contextId]));
     if (!changed.rowCount) throw new ApiError(404, 'Notification not found.'); return res.json({ success: true });
   }));

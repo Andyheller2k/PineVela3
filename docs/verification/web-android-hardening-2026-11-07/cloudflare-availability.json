@@ -1,0 +1,40 @@
+[
+  {
+    "host": "pinevela.app",
+    "path": "/",
+    "status": 200,
+    "server": "cloudflare",
+    "cacheControl": "no-cache",
+    "ray": "a56ce6194df92c70-ACC"
+  },
+  {
+    "host": "www.pinevela.app",
+    "path": "/",
+    "status": 200,
+    "server": "cloudflare",
+    "cacheControl": "no-cache",
+    "ray": "a56ce62b0e9bee03-ACC"
+  },
+  {
+    "host": "pinevela.app",
+    "path": "/api/health",
+    "status": 200,
+    "server": "cloudflare",
+    "cacheControl": "no-store",
+    "ray": "a56ce62eb8bcee03-ACC"
+  },
+  {
+    "host": "pinevela.app",
+    "path": "/api/auth/me",
+    "status": 401,
+    "server": "cloudflare",
+    "cacheControl": "no-store",
+    "ray": "a56ce634c98dee07-ACC"
+  },
+  {
+    "path": "public marketplace card conditional request",
+    "status": 304,
+    "cacheControl": "private, no-cache, max-age=0, must-revalidate",
+    "publicPhoto": "1"
+  }
+]

@@ -1,0 +1,110 @@
+{
+  "checkedDate": "2026-11-17",
+  "originalRepository": {
+    "url": "https://github.com/Andyheller2k/PineVela3",
+    "branch": "master",
+    "head": "c6c98651e80019fe38a12691eaaa248f46af117c"
+  },
+  "iosRepository": {
+    "url": "https://github.com/Andyheller2k/pinevela-ios",
+    "defaultBranch": "ios-development",
+    "defaultHead": "aad5cb75d3bc028210235d9486260228bacae5f4",
+    "additionalReviewedBranch": "release-audit-20261112",
+    "additionalHead": "102d4457ba3eb108468713aff1f919d6d1711ae9",
+    "additionalBranchDiffBytes": 122205
+  },
+  "source": {
+    "importedOrMerged": 174,
+    "exactGithubFiles": 164,
+    "combinedLocalAndGithubFiles": [
+      "src/components/GoogleAuthButton.tsx",
+      "src/components/MarketplaceInbox.tsx",
+      "src/components/PageAdminDashboard.tsx",
+      "src/components/PageResidentDashboard.tsx",
+      "src/components/PageStaffDashboard.tsx",
+      "src/components/PageUnifiedLogin.tsx",
+      "src/components/PageUserDashboard.tsx",
+      "package.json",
+      "tsconfig.json"
+    ],
+    "testHarnessAnimationWaitCorrection": [
+      "scripts/lib/market-details-browser-checks.cjs"
+    ],
+    "localOnlyEditsPreserved": 42,
+    "machineConfigurationPreserved": [
+      "android/app/src/debug/google-services.json",
+      "android/app/src/main/res/xml/config.xml",
+      "android/app/src/release/google-services.json",
+      "android/app/src/transportTest/res/raw/pinevela_test_ca.pem"
+    ],
+    "iosProjectImported": true,
+    "gitHistoryChanged": false,
+    "pushedToGithub": false
+  },
+  "verification": {
+    "typescript": true,
+    "webBuild": true,
+    "mobileBuildAndAndroidSync": true,
+    "regressions": {
+      "security": {
+        "tests": 189,
+        "pass": 189,
+        "fail": 0
+      },
+      "mobile": {
+        "tests": 47,
+        "pass": 47,
+        "fail": 0
+      },
+      "push": {
+        "tests": 23,
+        "pass": 23,
+        "fail": 0
+      },
+      "theme": {
+        "tests": 18,
+        "pass": 18,
+        "fail": 0
+      },
+      "market-access": {
+        "tests": 6,
+        "pass": 6,
+        "fail": 0
+      }
+    },
+    "androidUnit": {
+      "tests": 11,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "iosNativeRebuiltOnLinux": false,
+    "browserDetails": {
+      "passed": true,
+      "scenarios": 63,
+      "screenshots": 47,
+      "productionConnected": false,
+      "sameLayoutAssertionsPreserved": true
+    },
+    "privateDataScan": {
+      "passed": true,
+      "filesChecked": 951,
+      "knownPrivateValuesChecked": 15,
+      "filesWithPrivateMatches": []
+    }
+  },
+  "hosting": {
+    "readOnly": true,
+    "deployedPackageMatchesNovember7LocalPackage": true,
+    "localMergedBuildIsDifferentFromDeployedEntry": true,
+    "deployedEntrySha256": "b89512076cb779bf8ca30c89b8d02403c01d9fd5aa8db30990b6bf064892c3f0",
+    "deployedMainJs": "/assets/index-DQjRJOBp.js",
+    "deployedBackendSha256": "0fd11c21ab4fbae3e5c0d8a787997c567bb4394ed82812cadd7d47bb6d71c5fd",
+    "deployedBackendIncludesApnsPush": false,
+    "modified": false,
+    "filesFingerprinted": 6
+  },
+  "databaseMigrationsApplied": false,
+  "newApkBuilt": false,
+  "remainingDependencyReview": "GHSA-fc5q-39xc-vjpf; four npm high entries from one picomatch advisory; no patched version listed"
+}

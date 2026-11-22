@@ -11,7 +11,10 @@ const {once}=require('node:events');
 const pause=ms=>new Promise(r=>setTimeout(r,ms));
 (async()=>{
  const root=path.resolve(process.env.PINEVELA_UI_BUILD_DIR||'dist-supabase'),output=process.env.PINEVELA_THEME_OUTPUT||'/tmp/pinevela-public-appearance-20261028';
+ const serveOnly=process.env.PINEVELA_UI_SERVE==='1',scrollUi=process.env.PINEVELA_SCROLL_UI==='1',chromeUi=process.env.PINEVELA_CHROME_UI==='1';
  await fs.mkdir(output,{recursive:true});await fs.rm(output+'/failure.json',{force:true});await fs.rm(output+'/failure.png',{force:true});
+ const detailsUi=process.env.PINEVELA_MARKET_DETAILS_UI==='1';
+ const installedEntryUi=process.env.PINEVELA_INSTALLED_ENTRY_UI==='1',sessionChecks=new Map();
  const apiRequests=[],apiRequestsByScene=[],mutations=[],legalAcceptances=[],acceptedLegalScenes=new Set();
  const sellerWorkflows=process.env.PINEVELA_SELLER_WORKFLOWS==='1';
  const androidLayoutUi=process.env.PINEVELA_ANDROID_LAYOUT_UI==='1';
@@ -21,20 +24,34 @@ const pause=ms=>new Promise(r=>setTimeout(r,ms));
  const managerFixUi=process.env.PINEVELA_MANAGER_FIX_UI==='1',managerTermAttempts=new Map();
  const catalogCacheUi=process.env.PINEVELA_CATALOG_CACHE_UI==='1',photoRequests=[];
  const residentPinUi=process.env.PINEVELA_RESIDENT_PIN_UI==='1',residentPinRequests=[];
- const nearbyUi=process.env.PINEVELA_NEARBY_UI==='1',mapStoreRequests=[];
+ const nearbyUi=process.env.PINEVELA_NEARBY_UI==='1'||detailsUi,mapStoreRequests=[];
  const nearbyStores=nearbyUi?require('./lib/nearby-ui-fixtures.cjs'):null;
+ if(detailsUi)Object.assign(nearbyStores.products[1],{
+  title:'Graphic Design and Video Editing',description:'High quality design and editing at a campus meetup.',price:50,
+  imageUrl:'/icons/pinevela-192.png',additionalImages:['/store-covers/pinevela-logo.svg'],sellerUniversity:'KNUST',sellerEmail:'',sellerName:'Campus creative provider',sellerPhone:'+233241234567',callLine:'+233241234567',location:'Bomso',isOpen247:true,
+  priceCategories:[{id:'option-design',name:'Graphic Design for Events',price:50,imageUrl:'/store-covers/campus-blue.svg'},
+   {id:'option-video',name:'LongVideoEditingPackageWithoutSpaces',price:200,imageUrl:'/store-covers/pinevela-logo.svg'},
+   {id:'option-consultation',name:'Consultation',price:80}]
+ });
+ if(detailsUi)nearbyStores.products[0].priceCategories=[
+  {id:'option-silver',name:'Silver',price:100,imageUrl:'/store-covers/campus-blue.svg'},
+  {name:'Blue',price:110,imageUrl:'/store-covers/pinevela-logo.svg'},
+  {id:'option-standard',name:'Standard',price:100}
+ ];
+ if(detailsUi)nearbyStores.products.push({...nearbyStores.products[1],id:'fixture-long-service',title:'A detailed campus service',
+  description:Array.from({length:24},(_,i)=>`Service detail ${i+1}: Discuss the scope, delivery and meetup arrangements with the provider before booking. LongReferenceWithoutSpaces${'Reference'.repeat(12)}`).join('\n\n')});
  const subscriptionUi=process.env.PINEVELA_SUBSCRIPTIONS_UI==='1',subscriptionCheckouts=[],settingsStreams=new Set();
  let subscriptionRates={default:7.25,star:127.35,pro:211.5};
  const setSubscriptionRates=(rates,notify=false)=>{subscriptionRates={...rates};if(notify)for(const response of settingsStreams)response.write('data: '+JSON.stringify({entity:'settings'})+'\n\n');};
  const curvedNavUi=process.env.PINEVELA_CURVED_NAV_UI==='1';
  const sidebarUi=process.env.PINEVELA_SIDEBAR_UI==='1';
  const shortKeysUi=process.env.PINEVELA_SHORT_KEYS_UI==='1',managerCodeRotations=[];
- const mobileUi=process.env.PINEVELA_MOBILE_UI==='1'||androidLayoutUi||profileToastUi||curvedNavUi||sidebarUi||nearbyUi,appearanceSaves=[],savedAppearance=new Map();
+ const mobileUi=process.env.PINEVELA_MOBILE_UI==='1'||androidLayoutUi||profileToastUi||curvedNavUi||sidebarUi||nearbyUi||installedEntryUi,appearanceSaves=[],savedAppearance=new Map();
  const sellerMutations=[],signupResumeMutations=[];
  const products=Array.from({length:3},(_,i)=>({id:'browser-fixture-item-'+i,storeId:'browser-fixture-store',storeName:'Campus fixture store',title:['Study essentials','Campus headphones','Everyday backpack'][i],description:'Local browser-test fixture.',price:30+i*20,category:'Education',imageUrl:'/icons/pinevela-192.png',stockQuantity:3,status:'Available'}));
  const mobileServices=[0,1].map(i=>({...products[0],id:'browser-fixture-service-'+i,title:i?'Campus printing and graphic design service with a long title':'Phone screen repair',isService:true,category:'Services',serviceCategory:'Graphic Design & Printing',serviceLocationMode:'flexible',callLine:'+233241234567',location:'Ayeduase Gate, Kumasi',sellerUniversity:'KNUST',workingDays:'Mon - Sat',openingTime:'08:00',closingTime:'18:00',isAvailable:true,stockQuantity:null}));
  let catalog=mobileUi?[...products.slice(0,2),...mobileServices]:products;
- const orders=mobileUi?['Awaiting Seller Confirmation','Completed & Paid','Cancelled'].map((status,i)=>({id:['7f535369-873a-40a1-98f7-57f1d219e72b','f65d1540-38da-41a5-b782-482e873ef1a2','d7bea683-e9b1-44c7-bd11-a2ff2c580946'][i],productId:products[0].id,productTitle:['Study essentials','Campus printing service','Everyday backpack'][i],productImage:'/icons/pinevela-192.png',productPrice:120,quantity:1,totalAmount:120,buyerId:'theme-fixture-user',buyerEmail:'theme-fixture-user@pinevela.invalid',buyerName:'Fixture buyer',buyerPhone:'+233241234567',sellerId:'theme-fixture-merchant',sellerEmail:'theme-fixture-merchant@pinevela.invalid',storeId:'browser-fixture-store',storeName:'Campus fixture store',university:'KNUST',meetingLocation:'KNUST - Commercial Area / Library',meetingLatitude:6.675,meetingLongitude:-1.572,sellerConfirmed:false,otpPin:i===0?'491638':undefined,deliveryPinState:i===0?'active':'unavailable',deliveryPinExpiresAt:new Date(Date.now()+86400000).toISOString(),paymentMethod:'Pay on Campus Delivery',status,createdAt:'2026-10-30T23:39:00Z',updatedAt:'2026-10-30T23:39:00Z',timeline:[{id:'fixture-event-'+i,status,title:'Purchase request created',timestamp:'2026-10-30T23:39:00Z'}]})):[];
+ const orders=(mobileUi||catalogCacheUi)?['Awaiting Seller Confirmation','Completed & Paid','Cancelled'].map((status,i)=>({id:['7f535369-873a-40a1-98f7-57f1d219e72b','f65d1540-38da-41a5-b782-482e873ef1a2','d7bea683-e9b1-44c7-bd11-a2ff2c580946'][i],productId:products[0].id,productTitle:['Study essentials','Campus printing service','Everyday backpack'][i],productImage:'/icons/pinevela-192.png',productPrice:120,quantity:1,totalAmount:120,buyerId:'theme-fixture-user',buyerEmail:'theme-fixture-user@pinevela.invalid',buyerName:'Fixture buyer',buyerPhone:'+233241234567',sellerId:'theme-fixture-merchant',sellerEmail:'theme-fixture-merchant@pinevela.invalid',storeId:'browser-fixture-store',storeName:'Campus fixture store',university:'KNUST',meetingLocation:'KNUST - Commercial Area / Library',meetingLatitude:6.675,meetingLongitude:-1.572,sellerConfirmed:false,otpPin:i===0?'491638':undefined,deliveryPinState:i===0?'active':'unavailable',deliveryPinExpiresAt:new Date(Date.now()+86400000).toISOString(),paymentMethod:'Pay on Campus Delivery',status,createdAt:'2026-10-30T23:39:00Z',updatedAt:'2026-10-30T23:39:00Z',timeline:[{id:'fixture-event-'+i,status,title:'Purchase request created',timestamp:'2026-10-30T23:39:00Z'}]})):[];
  const hostels=Array.from({length:3},(_,i)=>({id:'browser-fixture-residence-'+i,name:['Campus residence','Garden residence','Student residence'][i],location:'Local browser fixture',isApproved:true,managerName:'Fixture manager',hostelType:'Hostel'}));
  const originalHostels=hostels.map(hostel=>({...hostel}));
  const photoPath=(kind,i=0)=>`/api/media/${kind.repeat(8)}-${kind.repeat(4)}-4${kind.repeat(3)}-8${kind.repeat(3)}-${String(i+1).padStart(12,'0')}`;
@@ -58,7 +75,7 @@ const pause=ms=>new Promise(r=>setTimeout(r,ms));
    const user=role&&['user','student','manager','staff','admin','merchant','field_officer'].includes(role)?{id:'theme-fixture-'+role,role,name:'Visual fixture '+role,email:'theme-fixture-'+role+'@pinevela.invalid',isVerified:true,hasCustomerServiceAccess:true,hasApprovedHostel:navUrgency==='primary',legal,...(profileAvatars.has(legalScene)?{avatar:profileAvatars.get(legalScene)}:{})}:null;
    if(route.startsWith('/api/')){
     apiRequests.push(route);apiRequestsByScene.push({path:route,scene:legalScene});res.setHeader('Content-Type','application/json');res.setHeader('Cache-Control','no-store');
-    if(residentPinUi&&route==='/api/auth/captcha')return res.end(JSON.stringify({enabled:false}));
+    if((residentPinUi||serveOnly||scrollUi||chromeUi||installedEntryUi)&&route==='/api/auth/captcha')return res.end(JSON.stringify({enabled:false}));
     if(residentPinUi&&req.method==='POST'&&['/api/room-keys/verify','/api/auth/resident-activate','/api/auth/login','/api/auth/resident-pin/reset'].includes(route)){
      let raw='';for await(const chunk of req){raw+=chunk;if(raw.length>1024)throw Error('Oversized resident visual fixture');}
      const body=JSON.parse(raw);residentPinRequests.push({route,body});
@@ -83,7 +100,14 @@ const pause=ms=>new Promise(r=>setTimeout(r,ms));
      if(!allowed){res.writeHead(403);return res.end(JSON.stringify({error:req.headers['x-pinevela-manager-key']?'Invalid manager secret key. Check and try again.':'Enter your current manager secret key.',managerKeyRequired:true}));}
      return res.end(JSON.stringify({key:'246802'}));
     }
-    if((curvedNavUi||nearbyUi)&&user?.role==='manager'&&req.method==='POST'&&route==='/api/manager/welcome/ensure')return res.end(JSON.stringify({show:false}));
+    if(detailsUi&&route==='/api/digital-market/ratings')return res.end(JSON.stringify({averageRating:4.8,ratingCount:12,ratings:Array.from({length:12},(_,i)=>({id:'review-'+i,buyerName:'Verified buyer '+(i+1),rating:i?5:3,review:'Purchase-verified review '+(i+1),createdAt:'2026-11-16T12:00:00Z',verifiedPurchase:true}))}));
+    if(detailsUi&&route==='/api/digital-market/encryption')return res.end(JSON.stringify({contextId:user?.id,publicIdentity:null,backup:null}));
+    if(detailsUi&&route==='/api/digital-market/encryption/peer'){
+     if(referer.searchParams.get('visual_chat')==='missing')return res.end(JSON.stringify({buyerId:user?.id,storeId:nearbyStores.stores[1].id,recipientId:'theme-fixture-merchant',publicIdentity:null}));
+     res.writeHead(403);return res.end(JSON.stringify({error:'You cannot message your own store. Open your seller portal to reply to buyers.',code:'market_own_store'}));
+    }
+    if(detailsUi&&route==='/api/digital-market/messages')return res.end(JSON.stringify({messages:[],hasMore:false,olderCursor:null,newestCursor:null}));
+    if((curvedNavUi||nearbyUi||installedEntryUi)&&user?.role==='manager'&&req.method==='POST'&&route==='/api/manager/welcome/ensure')return res.end(JSON.stringify({show:false}));
     if(req.method==='POST'&&route==='/api/legal/accept'&&pendingTerms){
      let raw='';for await(const chunk of req){raw+=chunk;if(raw.length>2048)throw Error('Unexpected fixture input size');}
      const body=JSON.parse(raw);assert.deepEqual(body,{termsAcceptance:{accepted:true,version:'2026-11-05'}});legalAcceptances.push({scene:legalScene,body});
@@ -126,9 +150,21 @@ const pause=ms=>new Promise(r=>setTimeout(r,ms));
     }
     if(req.method!=='GET'){mutations.push(route);res.writeHead(405);return res.end('{}');}
     if(nearbyUi&&route==='/api/digital-market/stores'){const q=(url.searchParams.get('q')||'').toLowerCase();mapStoreRequests.push({route,q});return res.end(JSON.stringify({stores:nearbyStores.stores.filter(s=>!q||[s.storeName,s.location,s.category,s.campus,...nearbyStores.products.filter(p=>p.storeId===s.id).map(p=>p.title)].join(' ').toLowerCase().includes(q)),hasMore:false}));}
+    if(nearbyUi&&/^\/api\/digital-market\/stores\/[^/]+$/.test(route)){
+     const id=decodeURIComponent(route.split('/')[4]),store=nearbyStores.stores.find(s=>s.id===id);
+     if(!store){res.writeHead(404);return res.end('{}');}
+     return res.end(JSON.stringify({store:{...store,description:'Owned store-routing fixture',ratingCount:0},products:nearbyStores.products.filter(p=>p.storeId===id)}));
+    }
     if(nearbyUi&&/^\/api\/digital-market\/stores\/[^/]+\/map-location$/.test(route)){const id=route.split('/')[4];mapStoreRequests.push({route,id});if(id===nearbyStores.unpinned){res.writeHead(503);return res.end(JSON.stringify({error:'Local fixture location provider unavailable'}));}return res.end(JSON.stringify({point:{lat:6.6845316,lng:-1.5800191},precision:'approximate',label:'Bomso, Ghana'}));}
     if(googleReturnUi&&route==='/api/auth/mobile/status')return res.end(JSON.stringify({active:true,provider:'google',mode:'login',fresh:referer.searchParams.get('visual_return')!=='stale'}));
-    if(route==='/api/auth/me'){if(user)return res.end(JSON.stringify(user));res.writeHead(401);return res.end('{}');}
+    if(route==='/api/auth/me'){
+     if(installedEntryUi){
+      const count=(sessionChecks.get(legalScene)||0)+1;sessionChecks.set(legalScene,count);
+      if(referer.searchParams.get('visual_session')==='slow')await pause(600);
+      if(referer.searchParams.get('visual_session')==='retry'&&count<=3){res.writeHead(503);return res.end(JSON.stringify({error:'Loopback fixture session check unavailable.'}));}
+     }
+     if(user)return res.end(JSON.stringify(user));res.writeHead(401);return res.end('{}');
+    }
     if(route==='/api/legal/status'&&user)return res.end(JSON.stringify(legal));
     if(route==='/api/settings')return res.end(JSON.stringify({maintenanceMode:false,contactDetails:{linkedinUrl:'',whatsappNumber:'',facebookUrl:'',tiktokUrl:''},registrationFee:0,semesterFee:0,commission:0,subscriptionPrices:subscriptionUi?(referer.searchParams.get('visual_prices')==='missing'?{default:7.25,pro:211.5}:subscriptionRates):{default:0,star:0,pro:0},announcement:''}));
     if(route==='/api/digital-market/products')return res.end(JSON.stringify(nearbyUi?nearbyStores.products:catalog));
@@ -136,7 +172,7 @@ const pause=ms=>new Promise(r=>setTimeout(r,ms));
     if(route==='/api/digital-market/stores/browser-fixture-store')return res.end(JSON.stringify({store:{id:'browser-fixture-store',storeName:'Campus fixture store',description:'Read-only visual fixture for the theme audit.',category:'Education',location:'Campus',ratingCount:0},products}));
     if(user){
      const json=data=>res.end(JSON.stringify(data));
-     const residentState=residentPinUi?referer.searchParams.get('visual_setup'):null;
+     const residentState=residentPinUi||serveOnly||chromeUi||installedEntryUi?referer.searchParams.get('visual_setup'):null;
      const fixtureRoom={id:'visual-active-room',roomKey:'PV101X',hostelName:'Visual fixture residence',blockName:'Pine',roomNumber:'101',assignedStudentName:'Visual resident',assignedStudentPhone:'+233241234567',managerName:'Visual manager'};
      const activeRooms=residentState==='resident-active'?[fixtureRoom]:[];
      const residentAccount=residentState&&residentState!=='resident-none'?{id:'visual-resident-context',active:residentState==='resident-active',residentPinLogin:true,status:residentState==='resident-active'?'active':residentState==='resident-closed'?'closed':'pending',email:user.email,name:'Visual resident',...fixtureRoom}:null;
@@ -173,7 +209,14 @@ const pause=ms=>new Promise(r=>setTimeout(r,ms));
    res.setHeader('Content-Type',mime);res.setHeader('Cache-Control','no-store');res.end(data);
   }catch{res.writeHead(500);res.end('Fixture server error');}
  });
- server.listen(0,'127.0.0.1');await once(server,'listening');
+ const previewPort=serveOnly?Number(process.env.PINEVELA_UI_PORT||5173):0;
+ assert(Number.isInteger(previewPort)&&previewPort>=0&&previewPort<=65535,'Valid local preview port');
+ server.listen(previewPort,'127.0.0.1');await once(server,'listening');
+ if(serveOnly){
+  console.log(JSON.stringify({preview:'local test data',url:'http://127.0.0.1:'+server.address().port,productionConnected:false}));
+  await new Promise(resolve=>{process.once('SIGINT',resolve);process.once('SIGTERM',resolve);});
+  server.closeAllConnections();await new Promise(resolve=>server.close(resolve));return;
+ }
  const origin='http://127.0.0.1:'+server.address().port,profile=await fs.mkdtemp('/tmp/pinevela-public-theme-browser-');
  const chrome=spawn(process.env.CHROME_BIN||'/snap/chromium/current/usr/lib/chromium-browser/chrome',['--headless=new','--no-sandbox','--disable-dev-shm-usage','--disable-gpu','--disable-background-networking','--no-first-run','--no-default-browser-check','--remote-debugging-pipe',`--user-data-dir=${profile}`,'about:blank'],{stdio:['ignore','ignore','pipe','pipe','pipe']});
  let sequence=0,buffer='',stderr='',scenario='startup',seedScript,debug=async()=>({}),debugCapture=async()=>{};const pending=new Map(),checks=[],screenshots=[],exceptions=[],fileChooserEvents=[];
@@ -193,7 +236,7 @@ const pause=ms=>new Promise(r=>setTimeout(r,ms));
    const seed=Date.now()+'-'+Math.random();
    const googleReturnSeed=googleReturnUi?(visual.mobileReturn?"sessionStorage.setItem('pinevela:mobile-handoff-active','1');":"sessionStorage.removeItem('pinevela:mobile-handoff-active');"):"";
    seedScript=(await command('Page.addScriptToEvaluateOnNewDocument',{source:`if(document.documentURI.startsWith(${JSON.stringify(origin+'/')})){${androidLayout?.bridgeSource||''}${googleReturnSeed}if(sessionStorage.getItem('public-theme-case')!==${JSON.stringify(seed)}){localStorage.clear();${preference?`localStorage.setItem('pinevela:appearance',${JSON.stringify(preference)});`:''}sessionStorage.setItem('public-theme-case',${JSON.stringify(seed)})}}`})).identifier;
-   await os(systemDark);const url=new URL(route,origin);url.searchParams.set('scene',seed);if(googleReturnUi)url.searchParams.set('visual_return',visual.mobileReturn||'none');if(visual.signupResume)url.searchParams.set('visual_signup_resume',visual.signupResume==='cooldown'?'cooldown':'1');if(visual.role){url.searchParams.set('visual_role',visual.role);url.searchParams.set('visual_theme',preference||'system');if(visual.terms)url.searchParams.set('visual_terms',visual.terms);if(visual.setup)url.searchParams.set('visual_setup',visual.setup);if(visual.registration)url.searchParams.set('visual_registration',visual.registration);if(visual.plan)url.searchParams.set('visual_plan',visual.plan);if(visual.prices)url.searchParams.set('visual_prices',visual.prices);}await command('Page.navigate',{url:url.href});
+   await os(systemDark);const url=new URL(route,origin);url.searchParams.set('scene',seed);if(installedEntryUi&&visual.session)url.searchParams.set('visual_session',visual.session);if(googleReturnUi)url.searchParams.set('visual_return',visual.mobileReturn||'none');if(visual.signupResume)url.searchParams.set('visual_signup_resume',visual.signupResume==='cooldown'?'cooldown':'1');if(visual.role){url.searchParams.set('visual_role',visual.role);url.searchParams.set('visual_theme',preference||'system');if(visual.terms)url.searchParams.set('visual_terms',visual.terms);if(visual.setup)url.searchParams.set('visual_setup',visual.setup);if(visual.registration)url.searchParams.set('visual_registration',visual.registration);if(visual.plan)url.searchParams.set('visual_plan',visual.plan);if(visual.prices)url.searchParams.set('visual_prices',visual.prices);}await command('Page.navigate',{url:url.href});
    await until(`location.search===${JSON.stringify(url.search)}&&document.readyState==='complete'`,'New document');
    const selector=visual.selector||(route.includes('privacy.html')||route.includes('terms.html')||route.startsWith('/legal/terms-')?'.document':route.includes('/faq')?'input[type=search]':route.includes('/help')?'textarea':route.includes('/why-us')?'.why-us-pair':route.includes('/pinemarket/stores/')?'[data-market-storefront]':route.includes('/pinemarket')?'[data-listing-id]':route.includes('/pineresidence')?'[data-public-residence] h1':route.includes('/support-invitation')?'.support-surface h1':'.landing-peak-hero');
    await until(`!!document.querySelector(${JSON.stringify(selector)})`,'Public page mounts');await pause(180);
@@ -201,7 +244,7 @@ const pause=ms=>new Promise(r=>setTimeout(r,ms));
   const capture=async(name,clip)=>{const shot=await command('Page.captureScreenshot',{format:'png',captureBeyondViewport:!!clip,...(clip?{clip}:{})});const file=path.join(output,name+'.png');await fs.writeFile(file,Buffer.from(shot.data,'base64'));screenshots.push(file);};
   debugCapture=capture;
   const checkBrand=async theme=>{
-   const brand=await evaluate(`(async()=>{await document.fonts.ready;return [...document.querySelectorAll('.pinevela-wordmark')].map(e=>{const p=e.querySelector('.pine-label'),v=e.querySelector('.vela-label'),s=getComputedStyle(e);return {text:e.textContent,font:s.fontFamily,fontReady:document.fonts.check('800 20px "PineVela Wordmark"'),pine:getComputedStyle(p).color,vela:getComputedStyle(v).color,velaFill:getComputedStyle(v).webkitTextFillColor,background:getComputedStyle(v).backgroundColor,inverse:e.dataset.brandSurface==='inverse'}})})()`);
+   const brand=await evaluate(`(async()=>{await document.fonts.ready;return [...document.querySelectorAll('.pinevela-wordmark')].map(e=>{const p=e.querySelector('.pine-label'),v=e.querySelector('.vela-label'),s=getComputedStyle(e);return {text:e.textContent,font:s.fontFamily,fontReady:document.fonts.check('800 20px "PineVela Wordmark"'),pine:getComputedStyle(p).color,vela:getComputedStyle(v).color,velaFill:getComputedStyle(v).webkitTextFillColor,background:getComputedStyle(v).backgroundColor,inverse:!!e.closest('[data-brand-surface="inverse"]')}})})()`);
    assert(brand.length,'A shared PineVela wordmark is rendered');
    for(const b of brand){assert.equal(b.text,'PineVela');assert(b.font.includes('PineVela Wordmark')&&b.fontReady,'The shared local wordmark font loads');assert.equal(b.pine,'rgb(25, 25, 25)');assert.equal(b.background,'rgba(0, 0, 0, 0)');assert.equal(b.vela,theme==='dark'||b.inverse?'rgb(255, 214, 10)':'rgb(25, 25, 25)');assert.equal(b.velaFill,b.vela);}
    const toggle=await evaluate(`(()=>{const e=document.querySelector('.theme-toggle-thumb');return e?{paint:getComputedStyle(e).backgroundImage,color:getComputedStyle(e).color}:null})()`);
@@ -220,6 +263,40 @@ const pause=ms=>new Promise(r=>setTimeout(r,ms));
   const test=async(name,run)=>{if(sceneFilter&&!sceneFilter.test(name))return;scenario=name;await run();checks.push(name);console.log('PASS '+name);};
   await command('Page.enable');await command('Runtime.enable');await command('Network.enable');
   await command('Network.setBlockedURLs',{urls:mobileUi||subscriptionUi||catalogCacheUi||managerFixUi?['https://*']:['https://fonts.googleapis.com/*','https://fonts.gstatic.com/*','https://tile.openstreetmap.org/*']});
+   if(installedEntryUi){
+    await require('./lib/installed-entry-browser-checks.cjs')({assert,test,viewport,load,command,evaluate,until,capture,pause});
+    assert.deepEqual(exceptions,[],'Installed entry checks have no uncaught browser errors');
+    assert.deepEqual(mutations,[],'Restoring an installed app never submits credentials or an account write');
+    await fs.writeFile(path.join(output,'installed-entry-verification.json'),JSON.stringify({passed:true,checks,screenshots,productionConnected:false,authResponsesSynthetic:true},null,2)+'\n');
+    console.log(JSON.stringify({passed:true,scenarios:checks.length,screenshots:screenshots.length,productionConnected:false}));return;
+   }
+   if(detailsUi){
+    await require('./lib/market-details-browser-checks.cjs')({assert,test,viewport,load,command,evaluate,until,capture,pause});
+    assert.deepEqual(exceptions,[],'Service details and legal pages have no uncaught browser errors');
+    assert.deepEqual(mutations,[],'Service detail checks do not submit an order, report or account change');
+    await fs.writeFile(path.join(output,'details-verification.json'),JSON.stringify({passed:true,checks,screenshots,productionConnected:false,authResponsesSynthetic:true},null,2)+'\n');
+    console.log(JSON.stringify({passed:true,scenarios:checks.length,screenshots:screenshots.length,productionConnected:false}));return;
+   }
+   if(chromeUi){
+    await require('./lib/landing-hero-browser-checks.cjs')({assert,test,viewport,load,command,evaluate,until,capture,pause});
+    await require('./lib/portal-chrome-browser-checks.cjs')({assert,test,viewport,load,command,evaluate,until,capture,pause});
+    await require('./lib/navigation-glass-browser-checks.cjs')({assert,test,viewport,load,command,evaluate,until,capture,pause});
+    await require('./lib/sidebar-motion-browser-checks.cjs')({assert,test,viewport,load,command,evaluate,until,capture,pause});
+    if(nearbyUi)await require('./lib/map-store-routing-browser-checks.cjs')({assert,test,viewport,load,evaluate,until,capture,pause});
+    assert.deepEqual(exceptions,[],'Portal chrome checks have no uncaught browser errors');
+    assert.deepEqual(mutations,[],'Portal chrome checks never submit account or report data');
+    await fs.writeFile(path.join(output,'chrome-verification.json'),JSON.stringify({passed:true,checks,screenshots,productionConnected:false},null,2)+'\n');
+    console.log(JSON.stringify({passed:true,scenarios:checks.length,screenshots:screenshots.length,productionConnected:false}));return;
+   }
+   if(scrollUi){
+   await require('./lib/public-scroll-browser-checks.cjs')({assert,test,viewport,load,command,evaluate,until,capture,pause});
+   await require('./lib/public-responsive-layout-browser-checks.cjs')({assert,test,viewport,load,command,evaluate,until,capture,pause});
+   if(nearbyUi)await require('./lib/map-store-routing-browser-checks.cjs')({assert,test,viewport,load,evaluate,until,capture,pause});
+   assert.deepEqual(exceptions,[],'Public scroll motion has no uncaught browser errors');
+   assert.deepEqual(mutations,[],'Public scroll checks never submit an account or report');
+   await fs.writeFile(path.join(output,'scroll-verification.json'),JSON.stringify({passed:true,checks,screenshots,productionConnected:false},null,2)+'\n');
+   console.log(JSON.stringify({passed:true,scenarios:checks.length,screenshots:screenshots.length,productionConnected:false}));return;
+  }
   const marketGeometry=()=>evaluate(`(()=>{const rect=e=>{if(!e||!e.getClientRects().length)return null;const r=e.getBoundingClientRect();return{x:r.x,y:r.y,width:r.width,height:r.height,bottom:r.bottom}},home=document.getElementById('home-market-section');return{viewport:{width:innerWidth,height:innerHeight},switcher:rect(document.querySelector('.user-catalog-switcher')),header:rect(home?.querySelector('.user-market-header')),toolbar:rect(home?.querySelector('.marketplace-filter-bar')),search:rect(home?.querySelector('input[aria-label="Search marketplace items"]')),sort:rect(home?.querySelector('.marketplace-filter-controls .market-sort-control')),count:rect(home?.querySelector('.market-item-count')),categories:rect(home?.querySelector('.market-categories')),firstCard:rect(home?.querySelector('[data-listing-id]')),secondCard:rect(home?.querySelectorAll('[data-listing-id]')[1]),merchant:rect(home?.querySelector('[data-registration-button=merchant]')),nearby:rect(home?.querySelector('.user-nearby-services')),overflow:document.documentElement.scrollWidth>innerWidth}})()`);
   const primaryMarket=async(width,theme)=>{
    await viewport(width);await load('/#/user/dashboard',theme,theme==='light',{role:'user',selector:'.user-dashboard [data-dashboard-view]'});
@@ -543,11 +620,11 @@ const pause=ms=>new Promise(r=>setTimeout(r,ms));
   });
   for(const theme of ['light','dark'])await test(`Static 3D hero and glass accessibility fallback: ${theme}`,async()=>{
    await viewport(1440);await load('/#/',theme);await command('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'no-preference'}]});
-   await until("document.querySelector('[data-artwork-layers=landing]')?.getAttribute('data-motion-ready')==='true'",'Transparent animated artwork loads');
-   assert(await evaluate("(()=>{const source=document.querySelector('.landing-peak-image').getAttribute('src');return [...document.querySelectorAll('[data-artwork-layers=landing] image')].every(i=>i.getAttribute('href')===source)})()"),'Animated layers must use the same transparent cutout without a yellow clean plate');
+   await until("document.querySelector('.landing-peak-image')?.naturalWidth>0",'The original welcome portrait loads');
+   assert(await evaluate("(()=>{const i=document.querySelector('.landing-peak-image');return i.getAttribute('src').includes('landing-welcome-transparent-')&&i.loading==='eager'&&!document.querySelector('[data-artwork-layers=landing]');})()"),'The original transparent welcome image stays eagerly loaded without masked copies');
    await until("getComputedStyle(document.querySelector('.landing-peak-scene')).transform.startsWith('matrix3d(')",'Figure depth settles');
    const scene=await evaluate("(()=>{const e=document.querySelector('.landing-peak-scene'),s=getComputedStyle(e);return{transform:s.transform,filter:s.filter,layered:e.getAttribute('data-artwork-layered')}})()");
-   assert.equal(scene.layered,'true','The existing artwork layers remain active inside the depth scene');
+   assert.equal(scene.layered,null,'The static welcome uses one original image');
    assert(scene.transform.startsWith('matrix3d('),'The figure sits on a three-dimensional scene');
    assert(scene.filter.includes('drop-shadow('),'The transparent figure has a soft silhouette shadow');
    await evaluate("(()=>{const e=document.querySelector('.landing-peak-artwork'),r=e.getBoundingClientRect();e.dispatchEvent(new PointerEvent('pointermove',{bubbles:true,pointerType:'mouse',clientX:r.right-12,clientY:r.top+r.height/2}))})()");
@@ -555,7 +632,7 @@ const pause=ms=>new Promise(r=>setTimeout(r,ms));
    assert.equal(await evaluate("getComputedStyle(document.querySelector('.landing-peak-scene')).transform"),scene.transform,'Pointer movement does not tilt or translate the figure');
    assert.equal(await evaluate("document.querySelector('.landing-peak-artwork').hasAttribute('data-pointer-engaged')"),false);
    assert.equal(await evaluate("document.querySelector('.landing-peak-artwork').style.getPropertyValue('--landing-scene-rotate-y')"),'');
-   assert.equal(await evaluate("getComputedStyle(document.querySelector('[data-artwork-layers=landing] .artwork-layer')).animationName"),'none','Landing objects have static depth');
+   assert.equal(await evaluate("document.querySelectorAll('[data-artwork-layers=landing]').length"),0,'The static welcome has no redundant masked copies');
    const card=await evaluate("(()=>{const s=getComputedStyle(document.querySelector('.landing-peak-brand-card'));return{transform:s.transform,style:s.transformStyle,shadow:s.boxShadow}})()");
    if(await evaluate("matchMedia('(hover: hover) and (pointer: fine)').matches"))assert(card.transform.startsWith('matrix3d('));
    assert.equal(card.style,'preserve-3d');assert(card.shadow.split('rgb').length>=6,'Layered edges give the card visible depth');

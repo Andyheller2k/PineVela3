@@ -1,3 +1,4 @@
+import { anySignal, timeoutSignal } from '../lib/abortSignals';
 import { activateOnKeyboard } from '../lib/keyboardActivation';
 import DashboardOverlay from './DashboardOverlay';
 
@@ -108,7 +109,7 @@ export default function PageManagerOnboarding() {
       const headers: any = {};
       if (token) headers['Authorization'] = `Bearer ${token}`;
       headers['X-PineVela-Profile-Context']=captured;
-      const signal=AbortSignal.any([controller.signal,AbortSignal.timeout(30000)]);
+      const signal=anySignal([controller.signal,timeoutSignal(30000)]);
       const res=await fetch(('/api/users/manager-onboarding'),{headers,signal});
       if((!res.ok)){
         const failure=await safeJson(res);

@@ -1,0 +1,87 @@
+{
+  "publishedAt": "2026-11-18T00:07:53.413Z",
+  "site": "https://pinevela.app",
+  "entry": "/assets/index-HPh2KI-8.js",
+  "originEquivalentIndexSha256": "3dc34e48f4dc0458ad4a516b307f7c322cf11e963f0560a6e1eb6877d001eb93",
+  "liveAssetsChecked": 29,
+  "liveAssetsMatch": true,
+  "health": {
+    "status": "ok",
+    "persistence": "supabase"
+  },
+  "publicHeaderLight": {
+    "field": "rgb(255, 255, 255)",
+    "search": "rgb(0, 29, 61)",
+    "menu": "rgb(0, 29, 61)",
+    "horizontalOverflow": 0
+  },
+  "github": {
+    "pullRequest": "https://github.com/Andyheller2k/pinevela-ios/pull/2",
+    "base": "ios-development",
+    "merged": true,
+    "mergeCommit": "ec6bfd989a1e37d9413149b6c9a522112f4e24f3",
+    "sourceFilesVerified": 13,
+    "sourceMatches": true
+  },
+  "browserSuites": [
+    {
+      "suite": "browser-final",
+      "passed": true,
+      "scenarios": 25,
+      "screenshots": 14,
+      "productionConnected": false,
+      "syntheticAuthentication": true
+    },
+    {
+      "suite": "marketplace-final",
+      "passed": true,
+      "scenarios": 52,
+      "screenshots": 44,
+      "productionConnected": false,
+      "syntheticAuthentication": true
+    },
+    {
+      "suite": "android-browser",
+      "passed": true,
+      "scenarios": 30,
+      "screenshots": 30,
+      "productionConnected": false,
+      "syntheticAuthentication": true
+    }
+  ],
+  "syntheticScenariosTotal": 107,
+  "typescriptPassed": true,
+  "targetedTestFilesPassed": 5,
+  "sessionRequestUiTestFilesPassed": 4,
+  "apiAuthorizationChanged": false,
+  "cookiePolicyChanged": false,
+  "databaseMigrationRequired": false,
+  "backendChanged": false,
+  "physicalDeviceAcceptanceTested": false,
+  "realPurchaseSubmitted": false,
+  "iosRebuildRequiredOnMac": true,
+  "android": {
+    "applicationId": "app.pinevela.mobile",
+    "versionCode": 1,
+    "versionName": "1.0",
+    "storeSubmitted": false,
+    "artifacts": [
+      {
+        "file": "pinevela-1.0-production-candidate-20261118.apk",
+        "bytes": 13200440,
+        "sha256": "0a0c91a67a064111fe24092c97eeebd245801dea3b07d1e20bef2130683b97ce"
+      },
+      {
+        "file": "pinevela-1.0-production-candidate-20261118.aab",
+        "bytes": 12734397,
+        "sha256": "b0390bf03d6dd4367d81b86b48213d692c28a0409f7f6a865feff4bb528810ab"
+      }
+    ]
+  },
+  "webZip": {
+    "path": "releases/web/pinevela-marketplace-web-app-entry-20261117.zip",
+    "bytes": 8123447,
+    "sha256": "4b8f83efc38c1f71650280c3d80795f416d581116dbec5f9d8961b110b27955e"
+  },
+  "rollbackBackup": "private frontend backup retained on hosting; old hashed assets retained"
+}

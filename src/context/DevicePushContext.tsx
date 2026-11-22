@@ -1,9 +1,9 @@
 import {createContext,useCallback,useContext,useEffect,useRef,useState,type ReactNode} from 'react';
 import {useAuth} from './AuthContext';
 import {sessionFetch} from '../lib/session';
-import {deviceNotificationPermission,devicePushPlatform,devicePushProofHeaders,localDevicePush,setDevicePushEnabled,subscribeDevicePush,supportsDevicePush,type DevicePushPreferences} from '../lib/devicePush';
+import {deviceNotificationPermission,devicePushPlatform,devicePushProofHeaders,localDevicePush,setDevicePushEnabled,subscribeDevicePush,supportsDevicePush,type DevicePushPreferences,type DevicePushConfig} from '../lib/devicePush';
 
-type Config={web:boolean;android:boolean;vapidPublicKey:string|null};
+type Config=DevicePushConfig;
 type Account={contextId:string;kind:string;label:string;feedback:boolean}&DevicePushPreferences;
 type State={config:Config|null;accounts:Account[];registered:boolean;otherAccounts:boolean;loading:boolean;busy:boolean;error:string;permission:string;enable:(p:DevicePushPreferences)=>Promise<void>};
 const Context=createContext<State|null>(null);
@@ -27,7 +27,7 @@ export function DevicePushProvider({children}:{children:ReactNode}){
     if(localDevicePush()?.enabled&&!saved.connected){
       // An independent login is never joined automatically. Its owner chooses
       // whether to keep their other verified logins or replace the connections.
-      setDevicePushEnabled(false);return;
+      await setDevicePushEnabled(false);return;
     }
     if(localDevicePush()?.enabled&&await deviceNotificationPermission()==='granted'&&config[devicePushPlatform()]){
       const own=saved.accounts?.find((a:Account)=>a.contextId===id);

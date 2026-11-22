@@ -1,3 +1,4 @@
+import { anySignal, timeoutSignal } from '../lib/abortSignals';
 import SupportNotificationLink from './SupportNotificationLink';
 import HelpLink from './HelpLink';
 import AppearanceSettings from './AppearanceSettings';
@@ -84,7 +85,7 @@ export default function PageResidentDashboard() {
     refetchInterval: 8000,
     queryFn: async ({ signal }) => {
       const request = async (path: string) => {
-        const response = await sessionFetch(path, { signal: AbortSignal.any([signal, AbortSignal.timeout(15000)]) });
+        const response = await sessionFetch(path, { signal: anySignal([signal, timeoutSignal(15000)]) });
         const data = await response.json();
         if (!response.ok) throw new Error(data.error || 'Your resident dashboard could not load.');
         return data;
@@ -145,9 +146,16 @@ export default function PageResidentDashboard() {
   // Student Confirmation Modal for completed tasks
   const [selectedIssueForConfirm, setSelectedIssueForConfirm] = useState<IssueReport | null>(null);
   const [confirmFeedback, setConfirmFeedback] = useState<string>('');
+  const [confirmResolved, setConfirmResolved] = useState(true);
+  const [confirmError, setConfirmError] = useState('');
   const [confirmRating, setConfirmRating] = useState<number>(5);
   const [hoverRating, setHoverRating] = useState<number>(0);
   const [submittingConfirm, setSubmittingConfirm] = useState<boolean>(false);
+  const confirmRequest = React.useRef<symbol | null>(null);
+  useEffect(() => {
+    setConfirmResolved(true); setConfirmFeedback(''); setConfirmRating(5);
+    setHoverRating(0); setConfirmError('');
+  }, [selectedIssueForConfirm?.id]);
 
   // Toast alert
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -300,30 +308,37 @@ export default function PageResidentDashboard() {
   // Student confirms the maintenance completion
   const handleConfirmCompletion = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedIssueForConfirm) return;
-
+    if (!selectedIssueForConfirm || confirmRequest.current) return;
+    if (!confirmResolved && !confirmFeedback.trim()) {
+      setConfirmError('Describe what still needs to be repaired.');
+      return;
+    }
+    const account = profileAccountRef.current;
+    const request = Symbol('repair-decision');
+    confirmRequest.current = request;
+    setConfirmError('');
     setSubmittingConfirm(true);
     try {
       const updated = await apiFetch(`/api/issue-reports/${selectedIssueForConfirm.id}/student-confirm`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ 
-          isResolved: true,
-          rating: confirmRating,
-          reviewText: confirmFeedback.trim(),
-          feedback: confirmFeedback.trim() 
+          isResolved: confirmResolved,
+          ...(confirmResolved ? { rating: confirmRating } : {}),
+          feedback: confirmFeedback.trim()
         })
       });
-
+      if (profileAccountRef.current !== account) return;
       setIssueReports(prev => prev.map(issue => issue.id === updated.id ? updated : issue));
       setSelectedIssueForConfirm(null);
       setConfirmFeedback('');
       setConfirmRating(5);
-      triggerToast('Thank you! The repair confirmation and your feedback have been saved.');
+      triggerToast(confirmResolved ? 'The repair confirmation and your feedback have been saved.' : 'Follow-up requested. Your manager and assigned technician have been notified.');
     } catch (err: any) {
-      triggerToast(err.message || 'Failed to confirm resolution.');
+      if (profileAccountRef.current === account) setConfirmError(err.message || 'Your repair decision could not be saved. Try again.');
     } finally {
-      setSubmittingConfirm(false);
+      if (confirmRequest.current === request) confirmRequest.current = null;
+      if (profileAccountRef.current === account) setSubmittingConfirm(false);
     }
   };
 
@@ -415,7 +430,7 @@ export default function PageResidentDashboard() {
           { id: 'alerts', label: 'Alerts', icon: Bell, badge: unreadCount },
           { id: 'settings', label: 'Settings', icon: Settings }
         ]} onSelect={id => setActiveTab(id as any)} onSignOut={() => setShowSignoutConfirmModal(true)} />}
-      {!isSidebarCompact && <aside id="resident-dashboard-sidebar" data-portal-navigation="sidebar" data-sidebar-collapsed="false" aria-label="Resident navigation sidebar" className={`hidden lg:flex ${isSidebarCollapsed ? 'w-20 p-4' : 'w-72 p-6'} my-6 ml-6 h-[calc(100vh-3rem)] bg-gradient-to-br from-sky-100/90 via-blue-100/85 to-amber-50/40 backdrop-blur-3xl border border-sky-200/80 shadow-2xl rounded-3xl flex flex-col justify-between shrink-0 overflow-y-auto z-20 transition-all duration-300 relative`}>
+      {!isSidebarCompact && <aside id="resident-dashboard-sidebar" data-portal-navigation="sidebar" data-sidebar-collapsed="false" data-brand-surface="inverse" aria-label="Resident navigation sidebar" className={`hidden lg:flex ${isSidebarCollapsed ? 'w-20 p-4' : 'w-72 p-6'} my-6 ml-6 h-[calc(100vh-3rem)] bg-gradient-to-br from-sky-100/90 via-blue-100/85 to-amber-50/40 backdrop-blur-3xl border border-sky-200/80 shadow-2xl rounded-3xl flex flex-col justify-between shrink-0 overflow-y-auto z-20 transition-all duration-300 relative`}>
         <button onClick={() => setIsSidebarCompact(true)} title="Minimize sidebar" aria-label="Minimize sidebar" data-sidebar-toggle aria-controls="resident-dashboard-sidebar" aria-expanded="true" className="absolute top-3 right-3 p-2 rounded-xl text-slate-500 hover:text-blue-700 hover:bg-white/70 cursor-pointer"><PanelLeftClose className="w-4 h-4" /></button>
 
         <div className="space-y-6">
@@ -558,7 +573,7 @@ export default function PageResidentDashboard() {
 
 
       {/* Main content workspace */}
-      <main className={`dashboard-centered-content flex-1 min-h-0 overflow-y-auto p-5 sm:p-8 mb-[calc(var(--pv-mobile-nav-height,4rem)+4.75rem)] lg:mb-0 lg:pb-8 flex flex-col space-y-6 relative z-10`}>
+      <main className={`dashboard-centered-content flex-1 min-h-0 overflow-y-auto p-5 sm:p-8 lg:pb-8 flex flex-col space-y-6 relative z-10`}>
         
         {/* ROOM TAB */}
         {activeTab === 'room' && (
@@ -1131,10 +1146,10 @@ export default function PageResidentDashboard() {
                           <div className="flex items-center justify-between">
                             <span className="text-xs font-black text-emerald-950 flex items-center gap-1.5">
                               <CheckCircle2 size={14} className="text-emerald-600" />
-                              Technician Fix Report Submitted
+                              {issue.staffCompleted || ['Resolved', 'Closed'].includes(issue.status) ? 'Technician Fix Report Submitted' : 'Previous repair evidence'}
                             </span>
                             <span className="text-[10px] font-bold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-full">
-                              Fix Done
+                              {issue.staffCompleted || ['Resolved', 'Closed'].includes(issue.status) ? 'Fix Done' : 'Follow-up requested'}
                             </span>
                           </div>
 
@@ -1163,7 +1178,7 @@ export default function PageResidentDashboard() {
                           )}
 
                           {/* Verification and Rating Button */}
-                          {!issue.withdrawn && !(issue.studentAcceptedResolved || issue.studentConfirmed) && (
+                          {isUnconfirmed && (
                             <div className="pt-1">
                               <button
                                 type="button"
@@ -1618,7 +1633,7 @@ export default function PageResidentDashboard() {
 
       {/* VERIFY RESOLUTION & RATE STAFF MODAL */}
       {selectedIssueForConfirm && (
-        <DashboardOverlay aria-label="Verify Technical Repair Work" onClose={() => setSelectedIssueForConfirm(null)} className="fixed inset-0 bg-slate-950/50 backdrop-blur-xs flex items-center justify-center z-50 p-4">
+        <DashboardOverlay aria-label="Verify Technical Repair Work" onClose={submittingConfirm ? null : () => setSelectedIssueForConfirm(null)} className="fixed inset-0 bg-slate-950/50 backdrop-blur-xs flex items-center justify-center z-50 p-4">
           <div data-popup-card className="bg-white rounded-3xl max-w-lg w-full p-6 space-y-4 shadow-2xl border border-slate-100 animate-scale-in max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div className="flex items-center gap-2">
@@ -1627,10 +1642,10 @@ export default function PageResidentDashboard() {
                 </div>
                 <div>
                   <h3 className="text-sm font-black text-slate-900 leading-tight">Verify Technical Repair Work</h3>
-                  <p className="text-[11px] text-slate-500 font-medium">Confirm the repair and share your feedback</p>
+                  <p className="text-[11px] text-slate-500 font-medium">Confirm the repair or request more work</p>
                 </div>
               </div>
-              <button aria-label="Close dialog"
+              <button aria-label="Close dialog" disabled={submittingConfirm}
                 onClick={() => setSelectedIssueForConfirm(null)}
                 className="p-1 text-slate-400 hover:text-slate-700 rounded-lg"
               >
@@ -1680,17 +1695,32 @@ export default function PageResidentDashboard() {
               </div>
             )}
 
-            <form onSubmit={handleConfirmCompletion} className="space-y-4 pt-1">
+            <form onSubmit={handleConfirmCompletion} data-maintenance-confirm-form className="space-y-4 pt-1">
+              <fieldset disabled={submittingConfirm} className="space-y-2">
+                <legend className="text-xs font-bold text-slate-800">Has the issue been fixed?</legend>
+                <div className="grid grid-cols-2 gap-2">
+                  {[{ resolved: true, label: 'Yes, fixed' }, { resolved: false, label: 'Still needs work' }].map(option => (
+                    <label key={String(option.resolved)} className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border p-3 text-xs font-bold ${confirmResolved === option.resolved ? 'border-blue-600 bg-blue-50 text-blue-950' : 'border-slate-200 bg-white text-slate-700'}`}>
+                      <input type="radio" name="repair-decision" checked={confirmResolved === option.resolved}
+                        onChange={() => { setConfirmResolved(option.resolved); setConfirmError(''); }} />
+                      {option.label}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
               {/* 5-STAR RATING SELECTOR */}
-              <div className="space-y-1.5 bg-slate-50 p-3.5 rounded-2xl border border-slate-200/80 text-center">
+              {confirmResolved && <div className="space-y-1.5 bg-slate-50 p-3.5 rounded-2xl border border-slate-200/80 text-center">
                 <label className="block text-xs font-black text-slate-800">
-                  Rate Technician Performance & Punctuality
+                  Rate this repair
                 </label>
                 <div className="flex items-center justify-center gap-1.5 py-1">
                   {[1, 2, 3, 4, 5].map((star) => (
                     <button
                       key={star}
                       type="button"
+                      disabled={submittingConfirm}
+                      aria-label={`Rate repair ${star} ${star === 1 ? 'star' : 'stars'}`}
+                      aria-pressed={confirmRating === star}
                       onClick={() => setConfirmRating(star)}
                       onMouseEnter={() => setHoverRating(star)}
                       onMouseLeave={() => setHoverRating(0)}
@@ -1714,7 +1744,7 @@ export default function PageResidentDashboard() {
                   {confirmRating === 2 && '★★☆☆☆ Needs Improvement'}
                   {confirmRating === 1 && '★☆☆☆☆ Poor Service'}
                 </div>
-              </div>
+              </div>}
 
               {/* Resident Feedback & Review Textarea */}
               <div className="space-y-1">
@@ -1723,16 +1753,24 @@ export default function PageResidentDashboard() {
                 </label>
                 <textarea aria-label="Repair feedback (visible within your residence)"
                   rows={3}
+                  required={!confirmResolved}
+                  maxLength={3000}
+                  disabled={submittingConfirm}
+                  aria-invalid={Boolean(confirmError)}
+                  aria-describedby={confirmError ? 'repair-decision-error' : undefined}
                   value={confirmFeedback}
                   onChange={(e) => setConfirmFeedback(e.target.value)}
-                  placeholder="e.g. Promptly arrived, brought spare components, and fixed the issue with great care!"
+                  placeholder={confirmResolved ? 'Share your feedback about the repair.' : 'Describe what is still wrong so the technician can follow up.'}
                   className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:outline-none focus:border-blue-600 resize-none bg-white"
                 />
+                {!confirmResolved && <p className="text-[11px] text-slate-600">This reopens the work order. Your manager and technician will receive your feedback.</p>}
+                {confirmError && <p id="repair-decision-error" role="alert" className="text-xs text-red-700">{confirmError}</p>}
               </div>
 
               <div className="flex gap-2 justify-end pt-2 border-t border-slate-100">
                 <button
                   type="button"
+                  disabled={submittingConfirm}
                   onClick={() => setSelectedIssueForConfirm(null)}
                   className="px-4 py-2.5 border border-slate-200 text-slate-600 text-xs font-bold rounded-xl hover:bg-slate-50 cursor-pointer"
                 >
@@ -1744,7 +1782,7 @@ export default function PageResidentDashboard() {
                   className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black rounded-xl shadow-md flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                 >
                   <CheckCircle2 size={15} />
-                  <span>{submittingConfirm ? 'Submitting...' : 'Confirm Fix & Post Review'}</span>
+                  <span>{submittingConfirm ? 'Saving…' : confirmResolved ? 'Confirm repair' : 'Request follow-up'}</span>
                 </button>
               </div>
             </form>

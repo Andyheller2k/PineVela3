@@ -19,9 +19,14 @@ export class RealtimeLifecycle {
     this.timer = setTimeout(() => { this.timer = undefined; this.start(); }, delayMs);
   }
 
-  stop(): void {
-    this.disposed = true; clearTimeout(this.timer); this.timer = undefined;
+  pause(): void {
+    clearTimeout(this.timer); this.timer = undefined;
     this.close();
+  }
+
+  stop(): void {
+    this.disposed = true;
+    this.pause();
   }
 
   private close(): void {

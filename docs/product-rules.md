@@ -234,6 +234,13 @@ recorded separately from provider payments; repeated free renewals cannot accumu
 future access. Test-mode payments do not activate stores in the native database.
 Legacy development billing records are privately archived; no old billing path remains active.
 
+The first Android store build consumes existing seller entitlements. It shows current
+benefits and expiry dates, with no plan purchase, renewal, paid store activation or
+external checkout links. Its native bridge rejects the seller Paystack initializer.
+Website seller checkout and administrator pricing remain available. Existing physical
+marketplace order/handover flows are unchanged. This Android policy does not determine
+the separate iOS release policy. Store acceptance still requires an actual Play review.
+
 ## Marketplace Reviews
 
 A seller's linked primary account cannot buy or review its own store's items or services.
@@ -518,9 +525,9 @@ Profile pictures come from the authenticated account's saved profile. Shared bro
 keys and email-only caches are not used for restoration. A picture save is acknowledged only
 after the authenticated profile endpoint succeeds.
 
-Primary navigation exposes Purchases & Tracking for buyer orders. Merchant registration
-and status cards open from the Home marketplace button; manager registration and status
-cards open from the Home residences button. Existing onboarding, approval and dedicated
+Primary navigation exposes Purchases & Tracking for buyer orders. The Merchant destination
+opens the seller registration and status page. Manager registration and status cards open
+from the Home residences button. Existing onboarding, approval and dedicated
 account login flows remain in place. Submitted registrations open their current status
 card rather than a duplicate application. Cards and button icons follow authenticated
 server status, including restrictions, rejection, approval, activation and deletion.

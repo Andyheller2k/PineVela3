@@ -2,6 +2,7 @@ import { Search, X, SlidersHorizontal, MapPin } from 'lucide-react';
 import MarketSortSelect, { type MarketSort } from './MarketSortSelect';
 import MarketPricePanel from './MarketPricePanel';
 import { useId, type Dispatch, type SetStateAction } from 'react';
+import { MARKET_CATEGORIES } from '../../catalogFilters';
 import DashboardOverlay from './DashboardOverlay';
 import '../nearbyShortcut.css';
 
@@ -13,16 +14,16 @@ interface Props {
   maxPriceFilter: number; setMaxPriceFilter: Dispatch<SetStateAction<number>>;
   priceSortOption: MarketSort; setPriceSortOption: Dispatch<SetStateAction<MarketSort>>;
   showPriceFilterPanel: boolean; setShowPriceFilterPanel: Dispatch<SetStateAction<boolean>>;
-  itemCount: number; stickyTop?: string | number; compactCatalog?: boolean;
+  itemCount: number; hasMore?: boolean; stickyTop?: string | number; compactCatalog?: boolean;
   onNearbyServices?: () => void;
 }
 
 export default function MarketplaceFilters({ catalogSearch, setCatalogSearch, catalogCategory, setCatalogCategory,
   minPriceFilter, setMinPriceFilter, maxPriceFilter, setMaxPriceFilter, priceSortOption, setPriceSortOption,
-  showPriceFilterPanel, setShowPriceFilterPanel, itemCount, stickyTop = 0, compactCatalog = false, onNearbyServices }: Props) {
+  showPriceFilterPanel, setShowPriceFilterPanel, itemCount, hasMore = false, stickyTop = 0, compactCatalog = false, onNearbyServices }: Props) {
   const pricePanelId = useId();
   const isPriceFiltered = minPriceFilter > 0 || maxPriceFilter < 5000;
-  const hasActiveFilters = isPriceFiltered || (compactCatalog && priceSortOption !== 'featured');
+  const hasActiveFilters = isPriceFiltered || (compactCatalog && (priceSortOption !== 'featured' || catalogCategory !== 'All'));
   return <>
   {/* STICKY SEARCH & FILTER CONTROL BAR - Stays locked at top while scrolling cards */}
   <div data-compact-catalog={compactCatalog || undefined} style={{ top: stickyTop }} className="marketplace-filter-bar sticky z-30 py-2.5 px-3.5 bg-white/45 backdrop-blur-xl border border-white/70 rounded-2xl shadow-[0_10px_30px_rgba(37,99,235,0.12)] transition-all flex flex-wrap items-center justify-between gap-2.5">
@@ -73,7 +74,7 @@ export default function MarketplaceFilters({ catalogSearch, setCatalogSearch, ca
       <MarketSortSelect value={priceSortOption} onChange={setPriceSortOption} />
 
       <span className="market-item-count px-3 py-1 bg-blue-100/70 text-blue-900 border border-blue-200/70 font-black text-xs rounded-full shrink-0">
-        {itemCount} {itemCount === 1 ? 'Item' : 'Items'}
+        {itemCount}{hasMore ? '+' : ''} {itemCount === 1 && !hasMore ? 'Item' : 'Items'}
       </span>
     </div>
   </div>
@@ -85,10 +86,13 @@ export default function MarketplaceFilters({ catalogSearch, setCatalogSearch, ca
         <header className="market-filter-heading"><h2 id={`${pricePanelId}-title`}>Filters &amp; sort</h2>
           <button type="button" aria-label="Close marketplace filters" onClick={() => setShowPriceFilterPanel(false)}><X size={20} aria-hidden="true" /></button>
         </header>
+        <fieldset className="market-category-setting"><legend className="mb-3 text-sm font-bold">Category</legend>
+          <div className="market-filter-categories">{MARKET_CATEGORIES.map(category => <button type="button" key={category} aria-pressed={catalogCategory === category} onClick={() => setCatalogCategory(category)}>{category}</button>)}</div>
+        </fieldset>
         <div className="market-sort-setting"><p>Sort by</p><MarketSortSelect value={priceSortOption} onChange={setPriceSortOption} /></div>
         <MarketPricePanel id={`${pricePanelId}-price`} min={minPriceFilter} max={maxPriceFilter} showClose={false}
           onMinChange={setMinPriceFilter} onMaxChange={setMaxPriceFilter} onClose={() => setShowPriceFilterPanel(false)} />
-        <footer className="market-filter-footer"><p role="status" aria-live="polite">{itemCount} matching {itemCount === 1 ? 'item' : 'items'}</p>
+        <footer className="market-filter-footer"><p role="status" aria-live="polite">{itemCount}{hasMore ? '+' : ''} matching {itemCount === 1 && !hasMore ? 'item' : 'items'}</p>
           <button type="button" className="pv-primary-action" onClick={() => setShowPriceFilterPanel(false)}>Show results</button>
         </footer>
       </section>
@@ -97,8 +101,8 @@ export default function MarketplaceFilters({ catalogSearch, setCatalogSearch, ca
       onMinChange={setMinPriceFilter} onMaxChange={setMaxPriceFilter} onClose={() => setShowPriceFilterPanel(false)} />)}
 
   {/* Category Pills inside Marketplace */}
-  <div role="group" aria-label="Marketplace categories" className="market-categories flex items-center gap-1.5 overflow-x-auto pb-2 -mx-1 px-1">
-    {['All', 'Services','Electronics', 'Textbooks', 'Appliances', 'Fashion', 'Furniture'].map(cat => (
+  {!compactCatalog && <div role="group" aria-label="Marketplace categories" className="market-categories flex items-center gap-1.5 overflow-x-auto pb-2 -mx-1 px-1">
+    {MARKET_CATEGORIES.map(cat => (
       <button key={cat}
         type="button"
         aria-pressed={catalogCategory === cat}
@@ -108,7 +112,7 @@ export default function MarketplaceFilters({ catalogSearch, setCatalogSearch, ca
         {cat}
       </button>
     ))}
-  </div>
+  </div>}
 
   </>;
 }

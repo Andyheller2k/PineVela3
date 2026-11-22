@@ -1,0 +1,34 @@
+/* Direct scroll movement only; content stays sharp, opaque and visible. */
+[data-public-scroll="ready"] .public-scroll-item {
+  translate: var(--scroll-x, 0px) var(--scroll-y, 0px);
+  transition: translate 0s;
+}
+[data-public-scroll="ready"] .public-scroll-item[data-scroll-nearby="true"] { will-change: translate; }
+[data-public-scroll="ready"] .public-scroll-story {
+  translate: none; transform: translate3d(var(--scroll-x, 0px), var(--scroll-y, 0px), 0); transition: none;
+}
+[data-public-scroll="ready"] .public-scroll-story[data-scroll-nearby="true"] { will-change: transform; }
+.landing-peak-page[data-public-scroll] :is(.company-image-card, .company-copy) { -webkit-backdrop-filter: none; backdrop-filter: none; }
+.landing-peak-page[data-public-scroll] .company-image-card {
+  z-index: 2;
+  max-width: min(100%, max(120px, calc(100svh - var(--pv-public-header-height, 100px) - 200px)));
+  justify-self: center;
+}
+@media (max-width: 640px) {
+  /* Stacked pictures retain their flow space above the text. */
+  .landing-peak-page[data-public-scroll] .company-image-card { z-index: auto; max-width: min(100%, 440px); }
+}
+.unified-login[data-public-scroll] :is(.mobile-login-photo, .login-feature-card) { animation: none; }
+@supports (background-clip: text) {
+  .landing-peak-page[data-public-scroll] .landing-benefit h3 {
+    background: linear-gradient(135deg, var(--pv-heading) 32%, color-mix(in srgb, var(--pv-heading) 78%, #a8c6e4));
+    background-clip: text; -webkit-background-clip: text; color: transparent;
+  }
+}
+@media (prefers-reduced-motion: reduce), (forced-colors: active) {
+  [data-public-scroll="ready"] .public-scroll-item { translate: none !important; will-change: auto; }
+  [data-public-scroll="ready"] .public-scroll-story { transform: none !important; }
+}
+@media (forced-colors: active), (prefers-contrast: more) {
+  .landing-peak-page[data-public-scroll] .landing-benefit h3 { background: none; color: var(--pv-heading); }
+}

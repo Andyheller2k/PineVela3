@@ -1,3 +1,4 @@
+import { timeoutSignal } from '../lib/abortSignals';
 import {useEffect,useRef,useState} from 'react';
 import {useQueryClient} from '@tanstack/react-query';
 import {useAuth} from '../context/AuthContext';
@@ -37,7 +38,7 @@ export default function SystemWipeReviewPanel({data,privateKey,busy,onBusy,onKey
   if(inFlight.current||busy||!user?.id)return;inFlight.current=true;onBusy(true);setError('');setNotice('');
   const expected=generation.current,context=user.id;let result:any;
   try{
-   const response=await sessionFetch('/api/admin/governance/'+path,{method:'POST',headers:{'Content-Type':'application/json','X-PineVela-Account-Context':context},body:JSON.stringify(body),signal:AbortSignal.timeout(45000)});
+   const response=await sessionFetch('/api/admin/governance/'+path,{method:'POST',headers:{'Content-Type':'application/json','X-PineVela-Account-Context':context},body:JSON.stringify(body),signal:timeoutSignal(45000)});
    result=await response.json();if(!response.ok)throw new Error(result.error||'The wipe review could not complete.');
    if(!mounted.current||expected!==generation.current)return;
    if(isPreview){if(!result?.preview||typeof result.fingerprint!=='string')throw new Error('Sign in again to review the selected scope.');setPreview(result);}else{if(!result?.success)throw new Error('The wipe review could not be saved.');onKeyUsed();setPreview(null);setFinal(null);setConfirmation('');setFinalReason('');setPrepare('');setCancel('');setPrepareConfirmation('');setCancelReason('');setSafeguard(null);setSafeguardConfirmation('');setNotice(result.message);await client.invalidateQueries({queryKey:['adminGovernance',context]});}

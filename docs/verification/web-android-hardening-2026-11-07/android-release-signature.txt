@@ -1,0 +1,17 @@
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): false
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
+Signer #1 certificate DN: CN=PineVela Ghana, O=PineVela Ghana, C=GH
+Signer #1 certificate SHA-256 digest: ec179dd2c3174b40b846ad914bc3be1fa6ee51e5f226481cb5388287e101faad
+Signer #1 certificate SHA-1 digest: 95e05c3a1cd504bee570f3c5d24b2bce4959332a
+Signer #1 certificate MD5 digest: 88790d814e2dd4a9c6e55fb3e6909e41
+Signer #1 key algorithm: RSA
+Signer #1 key size (bits): 3072
+Signer #1 public key SHA-256 digest: a611ef1b82e84ffaee1e66f54388535d86077d8da0e1942a2fce654a469d76f2
+Signer #1 public key SHA-1 digest: d7f0fa601edb69cdda8de37d1e886d3d81983a34
+Signer #1 public key MD5 digest: 894e34e094e46eaa33dc0fd9a49dae14

@@ -78,7 +78,7 @@ test('every registered app route resolves the shared preference before paint', (
 });
 
 test('all public pages follow the saved choice or browser from the first paint', () => {
-  for (const route of ['/', '/faq', '/faq/', '/help', '/help/', '/faq?from=/login', '/help?from=/', '/why-us', '/why-us/', '/pinemarket', '/pinemarket/', '/pineresidence', '/pineresidence/', '/pinemarket/stores/store-id', '/support-invitation']) {
+  for (const route of ['/', '/faq', '/faq/', '/help', '/help/', '/faq?from=/login', '/help?from=/', '/why-us', '/why-us/', '/pinemarket', '/pinemarket/', '/pineresidence', '/pineresidence/', '/pinemarket/stores/store-id', '/pinemarket/items/listing-id', '/pinemarket/items/listing-id/', '/support-invitation']) {
     assert.equal(isPublicAppearance(route.split('?')[0], route.includes('?') ? route.slice(route.indexOf('?')) : ''), true);
     for (const saved of [null, 'light', 'dark', 'system', 'invalid', 'blocked']) for (const dark of [false, true]) {
       const { root, meta } = boot(route, saved, dark, false);

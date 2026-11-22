@@ -1,3 +1,4 @@
+import { anySignal, timeoutSignal } from '../lib/abortSignals';
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useLocation, Link } from 'react-router-dom';
@@ -5,7 +6,6 @@ import { useAuth } from './AuthContext';
 import { sessionFetch } from '../lib/session';
 
 import type { PlatformSettings as Settings } from '../../platformSettings';
-import MaintenanceReturnNotice from '../components/MaintenanceReturnNotice';
 import { MAINTENANCE_MESSAGE } from '../../platformSettings';
 import { DEFAULT_SUBSCRIPTION_PRICES } from '../../marketPlans';
 const PlatformSettingsContext = createContext<{ settings?: Settings }>({});
@@ -13,7 +13,7 @@ export const usePlatformSettings = () => useContext(PlatformSettingsContext);
 export function PlatformSettingsProvider({ children }: { children: React.ReactNode }) {
   const [blocked, setBlocked] = useState(false);
   const { data, refetch } = useQuery<Settings>({ queryKey: ['settings'], staleTime: 15000, refetchInterval: 30000, refetchOnWindowFocus: true, queryFn: async ({signal}) => {
-    const response = await sessionFetch('/api/settings', {signal:AbortSignal.any([signal,AbortSignal.timeout(30000)])});
+    const response = await sessionFetch('/api/settings', {signal:anySignal([signal,timeoutSignal(30000)])});
     if (!response.ok) throw new Error('Platform settings could not load.');
     return response.json();
   } });
@@ -34,5 +34,7 @@ export function PlatformAccessBoundary({ children }: { children: React.ReactNode
     <Link to="/login" className="rounded-xl bg-blue-600 px-5 py-3 font-semibold text-white">Sign in</Link>
   </main>;
   return <>
-    {settings?.maintenanceMode && location.pathname === '/' && <aside role="status" className="fixed bottom-5 left-1/2 z-[60] w-[min(42rem,calc(100%_-_2rem))] -translate-x-1/2 rounded-2xl bg-blue-950 px-5 py-3 text-sm text-white">{MAINTENANCE_MESSAGE}</aside>}{children}{user && user.role !== 'admin' && !settings?.maintenanceMode && <MaintenanceReturnNotice />}</>;
+    {settings?.maintenanceMode && location.pathname === '/' && <aside role="status" className="fixed bottom-5 left-1/2 z-[60] w-[min(42rem,calc(100%_-_2rem))] -translate-x-1/2 rounded-2xl bg-blue-950 px-5 py-3 text-sm text-white">{MAINTENANCE_MESSAGE}</aside>}
+    {children}
+  </>;
 }

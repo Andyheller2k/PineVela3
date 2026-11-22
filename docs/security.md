@@ -127,6 +127,11 @@ inherited roles or BYPASSRLS, six filtered catalog reads and four boolean public
 checks. Account APIs use the existing bound backend role and saved ownership filters.
 No base-table permission or RLS policy is broadened to support projection joins.
 
+Paginated public catalog responses recheck maintenance, current publication, and
+the projected fields before reusing an assembled page or returning `304`. Saved
+item batches use `private, no-store`. Order creation checks current visibility,
+stock, and the price shown to the buyer inside the order transaction.
+
 Private projections deliberately retain owner execution for vetted joins to private
 profiles and relationships. They are not a substitute for RLS or proof of a fully
 completed cutover. Test both the actual projection filters and the HTTP/Data API
@@ -940,6 +945,16 @@ replaced; administrator recovery retains its independent settings-key requiremen
 
 ## Maintenance Actions
 
+Client maintenance decisions use bounded, account-scoped in-flight guards. Staff
+actions apply the server's canonical receipt; resident follow-up requires feedback
+and never silently creates a repair rating. State transitions, property membership,
+assignment, resident sign-off and manager authorization remain server/database checks.
+
+Notification toast persistence contains account and notification IDs only. The old
+`pinevela_seen_toast_keys` text cache is removed when storage is accessible because
+notification bodies can contain delivered room credentials. Read preferences remain
+account-scoped and are never evidence of authorization or delivery acceptance.
+
 New report creation resolves the resident's active room and property on the server.
 Form-supplied resident identity cannot impersonate another account; a supplied hostel ID
 must match that relationship. Managers may report only within their assigned residences.
@@ -965,6 +980,10 @@ acknowledgement rows. A linked account or an administrator does not inherit anot
 portal's private inbox. API projections expose the requesting account's state, not other
 recipients. Browser read/toast caches are account scoped and update only after successful
 server acknowledgement. The retired JSON `readBy` representation is not consulted.
+
+The account-update view of `/api/notifications` groups the same private reads in one
+authenticated actor transaction. The session determines the recipient and Terms eligibility.
+The captured account header detects a changed context, and the route uses `private, no-store`.
 
 ## Historical JSON storage and current recovery
 

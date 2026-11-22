@@ -66,6 +66,10 @@ public final class PineVelaTransportPlugin extends Plugin {
         Map<String, String> headers = new LinkedHashMap<>();
         try {
             TransportPolicy.path(path);
+            if (!TransportPolicy.sellerCheckoutAllowed(path)) {
+                call.reject("Seller plan purchases and store activation are not available in this Android app.", "ANDROID_SELLER_BILLING_UNAVAILABLE");
+                return;
+            }
             if (NativeHttpClient.operationPath(path).startsWith("/api/auth/mobile/")) throw new IllegalArgumentException();
             method = TransportPolicy.method(call.getString("method", "GET"));
             if (requestId == null || !requestId.matches("[A-Za-z0-9_-]{1,128}")) throw new IllegalArgumentException();

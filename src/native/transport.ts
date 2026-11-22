@@ -30,7 +30,10 @@ export function nativeGoogleCompleted(value: unknown): boolean {
 
 export function nativeApiPath(input: RequestInfo | URL, localOrigin: string): string | null {
   const url = new URL(input instanceof Request ? input.url : String(input), localOrigin);
-  if (url.origin !== localOrigin) return null;
+  const local = new URL(localOrigin);
+  // URL.origin is opaque (null) for custom schemes on some engines. Compare
+  // every origin component so a foreign custom-scheme URL cannot match iOS.
+  if (url.protocol !== local.protocol || url.hostname !== local.hostname || url.port !== local.port) return null;
   if (!url.pathname.startsWith('/api/')) return null;
   // Reject normalization tricks before handing a path to the native allowlist.
   const raw = input instanceof Request ? input.url : String(input);

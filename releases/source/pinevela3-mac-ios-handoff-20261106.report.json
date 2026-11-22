@@ -1,0 +1,29 @@
+{
+  "destination": "/home/wyse/Documents/PineVela3/releases/source/pinevela3-mac-ios-handoff-20261106.zip",
+  "payloadFiles": 1316,
+  "uncompressedBytes": 35448567,
+  "skills": 19,
+  "sourceBytesByDirectory": {
+    "(root)": 431291,
+    "android": 497554,
+    "assets": 14631400,
+    "deploy": 62878,
+    "docs": 885781,
+    "emails": 7925,
+    "mobile": 4551,
+    "public": 1311724,
+    "scripts": 3879931,
+    "src": 10642692,
+    "supabase": 2054269,
+    "tests": 417042,
+    ".agents": 621529
+  },
+  "migrationFiles": 88,
+  "baselinePayloadFilesMatched": 1153,
+  "privateCredentialMatches": 0,
+  "iosBuildPerformed": false,
+  "originalProjectFilesRemoved": 0,
+  "zipBytes": 26505684,
+  "zipSha256": "7130f43dd952a7982789b15843c47be2515466b3482dce750f79c6dea8e820da",
+  "crcAndPayloadHashesVerified": true
+}

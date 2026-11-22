@@ -2,7 +2,10 @@ import { useLayoutEffect, useRef, useState } from 'react';
 
 export const NATIVE_CAPTCHA_ORIGIN = 'https://pinevela.app';
 export const NATIVE_CAPTCHA_URL = `${NATIVE_CAPTCHA_ORIGIN}/api/auth/mobile/captcha`;
-const nativeOrigin = 'https://localhost';
+export function isNativeCaptchaParent(url: string): boolean {
+  return url === 'https://localhost' || url === 'capacitor://localhost';
+}
+const parentLocation = () => `${location.protocol}//${location.host}`;
 const failureMessage = 'Security check could not complete. Please retry.';
 type CaptchaReply = { type: 'pinevela:captcha:complete' | 'pinevela:captcha:error'; token: string };
 
@@ -37,13 +40,13 @@ export default function NativeCaptcha({ action, onToken, onError }: {
   const completed = useRef(false);
   const ready = useRef(false);
   const initialize = () => {
-    if (!ready.current || completed.current || location.origin !== nativeOrigin) return;
+    if (!ready.current || completed.current || !isNativeCaptchaParent(parentLocation())) return;
     frame.current?.contentWindow?.postMessage({ type: 'pinevela:captcha:init', channel, action,
       theme: document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light' }, NATIVE_CAPTCHA_ORIGIN);
   };
   useLayoutEffect(() => {
     completed.current = false; ready.current = true;
-    if (location.origin !== nativeOrigin || !/^[A-Za-z0-9_-]{1,32}$/.test(action)) {
+    if (!isNativeCaptchaParent(parentLocation()) || !/^[A-Za-z0-9_-]{1,32}$/.test(action)) {
       completed.current = true; onError(failureMessage); return;
     }
     const listener = (event: MessageEvent) => {

@@ -6,6 +6,7 @@ import { MARKET_DEFAULT_COVERS,MARKET_DEFAULT_LOGO } from '../../marketBranding'
 import { STORE_DELIVERY_METHODS,storeDeliveryMode } from '../../storeDelivery';
 import { usePlatformSettings } from '../context/PlatformSettingsContext';
 import { openPaymentCheckout } from '../lib/payments';
+import {androidSellerAccountOnly, ANDROID_SELLER_BILLING_MESSAGE} from '../lib/sellerBilling';
 import { sessionFetch as fetch } from '../lib/session';
 import InternationalPhoneInput from './InternationalPhoneInput';
 import OnboardingProgress,{ STORE_SETUP_STEPS } from './OnboardingProgress';
@@ -44,6 +45,7 @@ const DIGITAL_MARKET_CATEGORIES = [
 export default function PageDigitalMarketOnboard() {
   const navigate = useNavigate();
   const { user, apiFetch, logout, setSessionUser } = useAuth();
+  const accountOnlyBilling = androidSellerAccountOnly();
   const currentAccount = useRef(user?.id),accountGeneration=useRef(0),mounted=useRef(true);
   useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;};},[]);
   if(currentAccount.current!==user?.id){currentAccount.current=user?.id;accountGeneration.current++;}
@@ -156,6 +158,7 @@ export default function PageDigitalMarketOnboard() {
 
   const handleCompleteSetup = async (e: React.FormEvent) => {
     e.preventDefault();
+    if(accountOnlyBilling){setErrorMessage(ANDROID_SELLER_BILLING_MESSAGE);return;}
     if (loading || loadedAccount !== user?.id || ((!storeData || user?.role !== 'merchant')) || submitting) return;
     if(!validatePhase(1)||!validatePhase(2))return;
     const accountId = user?.id,generation=accountGeneration.current;
@@ -233,7 +236,10 @@ export default function PageDigitalMarketOnboard() {
       </div>
 
       {/* Main Container */}
-      <div className="onboarding-fields max-w-3xl mx-auto w-full my-0 bg-white/95 border border-blue-200/90 rounded-3xl p-6 sm:p-10 shadow-2xl backdrop-blur-md space-y-8 animate-fadeIn">
+      {accountOnlyBilling ? <section aria-label="Seller account access" className="max-w-3xl mx-auto w-full rounded-3xl border border-blue-200 bg-white/90 p-6 text-slate-900 shadow-xl dark:border-blue-800 dark:bg-blue-950/80 dark:text-white">
+        <h2 className="text-xl font-bold">Your seller account</h2><p className="mt-3 text-sm leading-6">{ANDROID_SELLER_BILLING_MESSAGE}</p>
+        <p className="mt-3 text-sm leading-6">Once store setup is complete and activation is verified, sign in here to manage your products, services and customers.</p>
+      </section> : <div className="onboarding-fields max-w-3xl mx-auto w-full my-0 bg-white/95 border border-blue-200/90 rounded-3xl p-6 sm:p-10 shadow-2xl backdrop-blur-md space-y-8 animate-fadeIn">
         <OnboardingProgress steps={STORE_SETUP_STEPS} step={phase} label="Store activation" />
         {(loading || loadedAccount !== user?.id) && <p className="text-sm text-slate-600" role="status">Loading your store registration…</p>}
 
@@ -422,7 +428,7 @@ export default function PageDigitalMarketOnboard() {
           </fieldset>
           {errorMessage&&<p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs leading-relaxed text-rose-800 dark:border-rose-800 dark:bg-rose-950 dark:text-rose-100">{errorMessage}</p>}
         </form>
-      </div>
+      </div>}
     </motion.div>
   );
 }

@@ -34,7 +34,7 @@ function destination(actor: VerifiedActor, customerService: boolean) {
     manager: '/manager/dashboard', staff: '/staff/dashboard', officer: '/field-officer', admin: '/admin/dashboard' } as Record<string, string>)[actor.kind];
 }
 
-/** Credential Manager keeps Google's token in Java. Only the server exchanges
+/** Native provider SDKs keep Google's token outside JavaScript. Only the server exchanges
  * it with Supabase, binds the live account and issues existing HttpOnly cookies.
  * Neither the Google token, raw nonce nor Supabase tokens are returned to JS.
  * Process restart invalidates unfinished flows; no identity is caller-selected. */
@@ -60,7 +60,7 @@ export function createNativeGoogleAuth(auth: SupabaseAuth) {
     app.post('/api/auth/mobile/google/native/start', route(async (req, res) => {
       const signup = req.body?.mode === 'signup';
       if (!exactBody(req.body, ['mode', 'client', 'challenge', ...(signup ? ['termsAcceptance'] : [])])
-        || !['login', 'signup'].includes(req.body.mode) || !['android', 'android-debug'].includes(req.body.client)
+        || !['login', 'signup'].includes(req.body.mode) || !['android', 'android-debug', 'ios'].includes(req.body.client)
         || typeof req.body.challenge !== 'string' || !opaque.test(req.body.challenge)) throw invalid();
       if (signup) validateTermsAcceptance(req.body.termsAcceptance);
       const serverClientId = process.env.GOOGLE_WEB_CLIENT_ID?.trim() || webClientId;
@@ -113,7 +113,7 @@ export function createNativeGoogleAuth(auth: SupabaseAuth) {
         // This actual projection rechecks live account availability, maintenance
         // and RLS before cookies are issued, including returning login users.
         const projection = await auth.projection(actor), redirectTo = destination(actor, !!projection.customerService);
-        if (!redirectTo) throw new ApiError(403, 'This account cannot continue in Android.');
+        if (!redirectTo) throw new ApiError(403, 'This account cannot continue in PineVela.');
         sessionCookies(res, session);
         return res.json({ authenticated: true, redirectTo });
       } catch (error) {

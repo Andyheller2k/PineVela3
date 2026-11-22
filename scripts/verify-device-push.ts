@@ -245,7 +245,8 @@ try{await withIsolatedBackup(checkpoint,async config=>{
     const rotated=await fixture(),rotatedDevice=capability();await register(rotated,rotatedDevice);
     const rotationNotice=await db.system(c=>notify(c,[rotated.actor.contextId],{category:'verification',title:'Token rotation fixture',message:'Local only'}));
     const rotationJob=(await db.system(c=>claimPushJobs(c,1)))[0];assert(rotationJob);
-    await db.system(c=>finishPushJob(c,rotationJob.id,rotationJob.lease_id,{state:'invalid',code:'fcm_unregistered'}));
+    const rotationPrepared=await db.system(c=>pushJobMessage(c,rotationJob.id,rotationJob.lease_id));assert(rotationPrepared);
+    await db.system(c=>finishPushJob(c,rotationJob.id,rotationJob.lease_id,{state:'invalid',code:'fcm_unregistered'},rotationPrepared.endpointHash));
     const renewable=await db.authorizedRead(rotated.actor,['primary'],c=>devicePushStatus(c,rotated.actor,rotatedDevice.installationId,rotatedDevice.installationSecret));
     check(renewable.connected&&!renewable.registered,'An expired provider token retains a verified device grant for automatic token renewal');
     await register(rotated,{...rotatedDevice,token:crypto.randomBytes(48).toString('base64url')});

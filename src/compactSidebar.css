@@ -1,9 +1,13 @@
 /* Compact desktop navigation shares the mobile circle and theme accents. */
+[data-portal-navigation="sidebar"][data-sidebar-transitioning="true"] { overflow-x: hidden; }
+[data-portal-navigation="sidebar"][data-sidebar-transitioning="true"][data-sidebar-collapsed="false"] > :not([data-sidebar-toggle]) {
+  min-width: var(--pv-sidebar-motion-content-width);
+}
 html[data-theme][data-appearance] aside.pv-compact-sidebar {
   --pv-rail-surface: #fff;
   --pv-rail-accent: #003566;
   --pv-rail-on-accent: #fff;
-  --pv-rail-ink: #607083;
+  --pv-rail-ink: #345575;
   flex: 0 0 104px;
   width: 104px;
   min-width: 0;

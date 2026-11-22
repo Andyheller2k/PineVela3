@@ -23,4 +23,16 @@
   else if (media?.addListener) media.addListener(apply);
   window.addEventListener('storage', event => { if (event.key === key || event.key === null) apply(); });
   window.addEventListener('pageshow', apply);
+  // Wrapped mobile links and larger text change the pinned header's height.
+  // Measure only on size changes so contents and anchor links stay below it.
+  const bindHeader = () => {
+    const header = document.querySelector('.site-header');
+    if (!header || typeof header.getBoundingClientRect !== 'function') return;
+    const sizeHeader = () => document.documentElement.style.setProperty('--legal-header-height', Math.ceil(header.getBoundingClientRect().height) + 'px');
+    sizeHeader();
+    if (typeof ResizeObserver === 'function') new ResizeObserver(sizeHeader).observe(header);
+    else window.addEventListener('resize', sizeHeader);
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bindHeader, { once: true });
+  else bindHeader();
 })();

@@ -4,7 +4,7 @@ html[data-theme] nav.pv-bottom-navigation[data-curved-navigation] {
   --pv-nav-accent: #003566;
   --pv-nav-on-accent: #fff;
   --pv-nav-ink: #001d3d;
-  --pv-nav-inactive: #607083;
+  --pv-nav-inactive: #345575;
   --pv-nav-edge: #d6dfe9;
   --pv-nav-safe-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
   --pv-nav-duration: 250ms;

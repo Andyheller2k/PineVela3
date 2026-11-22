@@ -1,5 +1,16 @@
 /* Landing-only motion. Existing color, type, artwork bounds and layout rules
    remain in publicPages.css; these effects animate transforms and opacity. */
+.landing-peak-page [data-landing-text="waiting"]:not(:focus-within) { opacity: 0; }
+.landing-peak-page [data-landing-text="visible"] { animation: landing-text-fade 540ms ease-out both; }
+.landing-peak-page .landing-peak-copy > p[data-landing-text="visible"] { animation-delay: 85ms; }
+@keyframes landing-text-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce), (forced-colors: active) {
+  .landing-peak-page [data-landing-text] { opacity: 1 !important; animation: none; }
+}
+
 .landing-peak-page[data-landing-motion] .landing-reveal {
   opacity: 0;
   translate: 0 24px;
@@ -58,9 +69,6 @@
   transform-style: preserve-3d;
   filter: drop-shadow(1px 2px 1px rgb(0 29 61 / .14)) drop-shadow(4px 7px 3px rgb(0 29 61 / .12)) drop-shadow(0 24px 26px rgb(0 29 61 / .2));
 }
-/* A fixed foreground plane and soft silhouette shadows give depth without
-   pointer tracking or drifting objects. Login artwork keeps its own motion. */
-.landing-peak-page [data-artwork-layers="landing"] .artwork-layer { animation: none; filter: drop-shadow(1px 3px 2px rgb(0 29 61 / .18)); }
 .landing-peak-page[data-landing-motion] .public-catalog-track > .landing-reveal {
   translate: 12px 0;
 }
@@ -99,7 +107,38 @@
   94%, 100% { opacity: 0; transform: translate3d(560%, 0, 0) rotate(-18deg); }
 }
 .landing-peak-page .landing-peak-hero .landing-peak-cta {
-  transition: transform 220ms cubic-bezier(.22, 1, .36, 1);
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  animation: landing-cta-hover 6.8s ease-in-out infinite;
+  animation-play-state: paused;
+  transition: transform 220ms cubic-bezier(.22, 1, .36, 1), box-shadow 220ms ease;
+}
+.landing-peak-page .landing-peak-cta > :is(span, svg) { position: relative; z-index: 1; }
+.landing-peak-page .landing-peak-cta::after {
+  content: '';
+  position: absolute;
+  inset: -60% auto -60% -45%;
+  width: 35%;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / .24), transparent);
+  animation: landing-glass-reflection 10s ease-in-out infinite;
+  animation-play-state: paused;
+}
+.landing-peak-page .landing-peak-hero[data-motion-active="true"] .landing-peak-cta,
+.landing-peak-page .landing-peak-hero[data-motion-active="true"] .landing-peak-cta::after {
+  animation-play-state: running;
+}
+.landing-peak-page .landing-peak-hero .landing-peak-cta:is(:hover, :focus-visible) {
+  animation-play-state: paused;
+  transform: translateY(-3px);
+  box-shadow: 0 14px 28px var(--pv-brand-shadow);
+}
+@keyframes landing-cta-hover {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -3px; }
 }
 .landing-peak-page[data-landing-motion] .landing-peak-copy > .landing-peak-cta.landing-revealed {
   transition: opacity 440ms cubic-bezier(.22, 1, .36, 1), translate 440ms cubic-bezier(.22, 1, .36, 1), transform 220ms cubic-bezier(.22, 1, .36, 1);
@@ -185,8 +224,8 @@
     transform: none !important;
     transition: none !important;
   }
-  .landing-peak-page [data-artwork-layers="landing"] .artwork-layer { translate: none !important; }
-  .landing-peak-page .landing-peak-brand-card::after {
+  .landing-peak-page .landing-peak-hero .landing-peak-cta { animation: none; translate: none; }
+  .landing-peak-page :is(.landing-peak-brand-card, .landing-peak-cta)::after {
     display: none;
     animation: none;
   }
@@ -200,4 +239,6 @@
 }
 @media (forced-colors: active) {
   .landing-peak-page .landing-peak-scene { filter: none; }
+  .landing-peak-page .landing-peak-hero .landing-peak-cta { animation: none; translate: none; }
+  .landing-peak-page .landing-peak-cta::after { display: none; animation: none; }
 }

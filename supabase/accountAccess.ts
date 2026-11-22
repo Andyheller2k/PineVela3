@@ -1,6 +1,14 @@
 import type {PoolClient} from 'pg';
-import {ApiError} from './db.js';
+import {ApiError,type VerifiedActor} from './db.js';
 import type {AccountFeature} from '../accountFeatures.js';
+
+export async function readCurrentAccountAccess(client: PoolClient) {
+ return (await client.query('select private.current_account_access() as access')).rows[0].access;
+}
+
+export function checkAccountUpdateContext(actor: VerifiedActor, expected: unknown) {
+ if (expected !== undefined && expected !== actor.contextId) throw new ApiError(409, 'Your active account changed. Reopen notifications.');
+}
 
 /** Only canonical operations and verified server-owned actors determine restrictions. */
 export function accountFeaturesForRequest(method:string,path:string):AccountFeature[] {

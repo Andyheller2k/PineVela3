@@ -1,0 +1,80 @@
+name: PineVela Android Development APK
+
+# Manual build only. Does not install, publish, upload to cPanel or deploy.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pinevela-android-development-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Prepare the existing Android SDK
+        run: |
+          python3 - <<'PY'
+          import os, pathlib, subprocess
+          sdk = pathlib.Path(os.environ.get('ANDROID_HOME') or os.environ['ANDROID_SDK_ROOT'])
+          manager = sdk / 'cmdline-tools/latest/bin/sdkmanager'
+          subprocess.run([str(manager), 'platforms;android-36', 'build-tools;36.0.0'], check=True)
+          with open(os.environ['GITHUB_ENV'], 'a') as file:
+              file.write('PINEVELA_APK_BUILD_TOOLS=' + str(sdk / 'build-tools/36.0.0') + '\n')
+          PY
+      - run: npm ci --no-audit --no-fund
+      - run: npm run lint
+      - run: npm run build:ui-preview
+      - name: Verify support headers, resident scrolling and map-store navigation
+        run: |
+          PINEVELA_BROWSER=$(command -v google-chrome || command -v chromium)
+          CHROME_BIN="$PINEVELA_BROWSER" node scripts/verify-public-appearance-browser.cjs
+        env:
+          PINEVELA_CHROME_UI: '1'
+          PINEVELA_NEARBY_UI: '1'
+          PINEVELA_THEME_OUTPUT: artifacts/portal-chrome
+      - run: npm run android:sync
+      - run: npm run test:mobile
+      - run: npm run test:theme
+      - run: npm run check:private-data
+      - name: Test native policies and build the Development APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:testDebugUnitTest :app:assembleDebug --no-daemon --max-workers=2
+      - name: Verify signature, alignment, app identity and bundled assets
+        run: python3 scripts/package-android-development.py
+      - name: Save APK and verification records
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pinevela-android-development-${{ github.run_number }}
+          path: |
+            artifacts/android-development/
+            android/app/build/test-results/testDebugUnitTest/
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Save synthetic UI screenshots and diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pinevela-portal-chrome-${{ github.run_number }}
+          path: artifacts/portal-chrome/
+          if-no-files-found: ignore
+          retention-days: 7

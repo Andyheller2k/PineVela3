@@ -1,0 +1,25 @@
+{
+  "payloadFiles": 1154,
+  "uncompressedBytes": 34774547,
+  "sourceBytesByDirectory": {
+    "(root)": 405027,
+    "android": 497554,
+    "assets": 14631400,
+    "deploy": 62878,
+    "docs": 870468,
+    "emails": 7925,
+    "mobile": 4551,
+    "public": 1311724,
+    "scripts": 3864127,
+    "src": 10642692,
+    "supabase": 2054269,
+    "tests": 417042
+  },
+  "migrationFiles": 88,
+  "privateCredentialMatches": 0,
+  "destination": "/home/wyse/Documents/PineVela3/releases/source/pinevela3-source-20261106.zip",
+  "zipBytes": 26190577,
+  "zipSha256": "c2bd764c644f63b86510cd9e4579abbdbaaec2358356aa9a8365c040769213dc",
+  "crcAndPayloadHashesVerified": true,
+  "originalProjectFilesRemoved": 0
+}

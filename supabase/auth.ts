@@ -1,6 +1,6 @@
 import { installPrimaryEmailReentry } from './primaryEmailReentry.js';
 import { requestPrimarySignup } from './primarySignup.js';
-import {accountFeaturesForRequest,requireAccountAccess,checkAccountAccess} from './accountAccess.js';
+import {accountFeaturesForRequest,requireAccountAccess,checkAccountAccess,readCurrentAccountAccess,checkAccountUpdateContext} from './accountAccess.js';
 import crypto from 'node:crypto';
 import { managerKeyNeeded,managerBootstrapAllowed,checkManagerKey,managerKeyError } from './managerKeys.js';
 import type { Express, Request, Response, RequestHandler } from 'express';
@@ -381,7 +381,8 @@ export class SupabaseAuth {
 const route = (work: (req: AuthRequest, res: Response) => Promise<unknown>): RequestHandler => (req, res, next) => { work(req as AuthRequest, res).catch(next); };
 export function installSupabaseAuth(app: Express, auth: SupabaseAuth) {
   app.get('/api/auth/account-access',auth.require(),route(async(req,res)=>{
-    res.json(await auth.db.actor(req.actor,async client=>(await client.query('select private.current_account_access() as access')).rows[0].access));
+    checkAccountUpdateContext(req.actor, req.headers['x-pinevela-profile-context']);
+    res.json(await auth.db.readActor(req.actor,readCurrentAccountAccess));
   }));
   const passwordLogin = (kind?: string) => route(async (req, res) => {
     const email = String(req.body?.usernameOrEmail || req.body?.email || (kind === 'seller' ? req.body?.studentEmail : '') || '').trim().toLowerCase();

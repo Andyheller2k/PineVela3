@@ -37,7 +37,8 @@ export async function peerEncryptionIdentity(c: PoolClient, a: VerifiedActor, bo
     await buyer(c, a); if (buyerSelector) throw new ApiError(400, 'Buyer identity is derived from your session.');
     if (!selector) throw new ApiError(400, 'Select a store.');
     store = (await c.query('select * from public.stores where id=$1', [selector])).rows[0]; buyerId = a.contextId;
-    if (!store || store.primary_owner_id === a.authUserId) throw new ApiError(404, 'Conversation not found.');
+    if (!store) throw new ApiError(404, 'This store is unavailable for messages. Open its current store page and try again.', 'market_store_unavailable');
+    if (store.primary_owner_id === a.authUserId) throw new ApiError(403, 'You cannot message your own store. Open your seller portal to reply to buyers.', 'market_own_store');
     const related = (await c.query('select 1 from public.market_messages where store_id=$1 and buyer_context_id=$2 union all select 1 from public.market_orders where store_id=$1 and buyer_context_id=$2 limit 1', [store.id, buyerId])).rowCount;
     if (!related && !(await c.query('select private.store_is_public($1) as allowed', [store.id])).rows[0].allowed) throw new ApiError(404, 'This store is unavailable for inquiries.');
   } else if (a.kind === 'seller') {

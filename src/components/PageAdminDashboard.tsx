@@ -1,3 +1,4 @@
+import { anySignal, timeoutSignal } from '../lib/abortSignals';
 import AdminCustomerService from './AdminCustomerService';
 import AdminPaymentReversals from './AdminPaymentReversals';
 import HelpLink from './HelpLink';
@@ -266,7 +267,7 @@ export default function PageAdminDashboard() {
     enabled: (user?.role === 'admin'),
     queryFn: async ({ signal }) => {
       const ownerId = user!.id;
-      const requestSignal = AbortSignal.any([signal, AbortSignal.timeout(30000)]);
+      const requestSignal = anySignal([signal, timeoutSignal(30000)]);
       const read = async (path: string): Promise<any[]> => {
         const response = await fetch(path, { signal: requestSignal, headers: { 'X-PineVela-Profile-Context': ownerId } });
         const data = await safeJson(response);
@@ -290,7 +291,7 @@ export default function PageAdminDashboard() {
     enabled: (user?.role === 'admin'),
     queryFn: async ({ signal }) => {
       const ownerId = user!.id;
-      const requestSignal = AbortSignal.any([signal, AbortSignal.timeout(30000)]);
+      const requestSignal = anySignal([signal, timeoutSignal(30000)]);
       const response = await fetch('/api/verification-teams', { signal: requestSignal, headers: { 'X-PineVela-Profile-Context': ownerId } });
       const officers = await safeJson(response);
       if (!response.ok || !Array.isArray(officers)) throw Error('Could not load field officers. Please retry.');
@@ -500,7 +501,7 @@ export default function PageAdminDashboard() {
         // the key prompt and requires the existing saved-record recovery step.
         try{return{response:await fetch(`/api/manager-verifications/${target.id}/approve`,{method:'PUT',
           headers:{'content-type':'application/json','X-PineVela-Profile-Context':captured},body:JSON.stringify({adminNotes:notes,privateKey}),
-          signal:AbortSignal.any([controller.signal,AbortSignal.timeout(45000)])})};}
+          signal:anySignal([controller.signal,timeoutSignal(45000)])})};}
         catch(error){return{error};}
       });
       if(attempt.error)throw attempt.error;
@@ -574,7 +575,7 @@ export default function PageAdminDashboard() {
       {
         const response=await fetch(`/api/manager-verifications/${rejectManagerModal.id}/${managerReviewAction}`,{
           method:'PUT',headers:{'content-type':'application/json','X-PineVela-Profile-Context':String(captured)},
-          body:JSON.stringify(payload),signal:AbortSignal.any([controller.signal,AbortSignal.timeout(45000)])});
+          body:JSON.stringify(payload),signal:anySignal([controller.signal,timeoutSignal(45000)])});
         const result=await response.json();if(!response.ok)throw Error(result.error||'Could not save administrator feedback.');
         const expected=managerReviewAction==='request-info'?'more_info_required':'rejected';
         if(!result.success||result.verification?.id!==rejectManagerModal.id||result.verification?.status!==expected)
@@ -688,7 +689,7 @@ export default function PageAdminDashboard() {
           { id: 'governance', label: 'Approvals', icon: ShieldCheck, badge: governanceUnread },
           { id: 'settings', label: 'Settings', icon: Edit3, badge: settingsUnread }
         ]} onSelect={id => setActiveTab(id as any)} onSignOut={() => setShowLogoutConfirm(true)} />}
-      {!isSidebarCompact && <aside id="admin-dashboard-sidebar" data-portal-navigation="sidebar" data-sidebar-collapsed="false" aria-label="Administrator navigation sidebar" className={`hidden lg:flex ${isSidebarCollapsed ? 'w-20 p-4' : 'w-72 p-6'} my-6 ml-6 h-[calc(100vh-3rem)] bg-gradient-to-br from-sky-100/90 via-blue-100/85 to-amber-50/40 backdrop-blur-3xl border border-sky-200/80 shadow-2xl rounded-3xl flex flex-col justify-between shrink-0 overflow-y-auto transition-all duration-300 relative`}>
+      {!isSidebarCompact && <aside id="admin-dashboard-sidebar" data-portal-navigation="sidebar" data-sidebar-collapsed="false" data-brand-surface="inverse" aria-label="Administrator navigation sidebar" className={`hidden lg:flex ${isSidebarCollapsed ? 'w-20 p-4' : 'w-72 p-6'} my-6 ml-6 h-[calc(100vh-3rem)] bg-gradient-to-br from-sky-100/90 via-blue-100/85 to-amber-50/40 backdrop-blur-3xl border border-sky-200/80 shadow-2xl rounded-3xl flex flex-col justify-between shrink-0 overflow-y-auto transition-all duration-300 relative`}>
         <button onClick={() => setIsSidebarCompact(true)} title="Minimize sidebar" aria-label="Minimize sidebar" data-sidebar-toggle aria-controls="admin-dashboard-sidebar" aria-expanded="true" className="absolute top-3 right-3 p-2 rounded-xl text-slate-500 hover:text-blue-700 hover:bg-white/70 cursor-pointer"><PanelLeftClose className="w-4 h-4" /></button>
 
         <div className="space-y-8">

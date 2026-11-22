@@ -99,7 +99,8 @@ export const MarketItemCard: React.FC<MarketItemCardProps> = memo(
     const displayLocation = product.location || product.meetingLocation;
 
     return (
-      <div
+      <article aria-label={product.title}
+        onClick={activation.onClick}
         onPointerDown={activation.onPointerDown}
         onPointerMove={activation.onPointerMove}
         onPointerCancel={activation.onPointerCancel}
@@ -213,21 +214,19 @@ export const MarketItemCard: React.FC<MarketItemCardProps> = memo(
           </div>
           <button
             type="button"
-            onClick={activation.onClick}
-            aria-label={`${isService ? getServiceActionLabel(product) : 'Inspect'} ${product.title}`}
-            aria-haspopup="dialog"
+            onClick={event => { event.stopPropagation(); activation.onClick(event); }}
+            aria-label={`View details for ${product.title}`}
             className={`px-2 py-0.5 sm:px-2.5 sm:py-1 ${
               isService
                 ? 'bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 shadow-xs'
                 : 'bg-blue-600 hover:bg-blue-700'
             } text-white text-[9px] sm:text-[10px] font-bold rounded-lg transition-all flex items-center gap-0.5 cursor-pointer shrink-0 active:bg-blue-800`}
           >
-            <span aria-hidden="true" className="absolute inset-0 z-10" />
             <span>{isService ? getServiceActionLabel(product) : 'Inspect'}</span>
             <ChevronRight className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
           </button>
         </div>
-      </div>
+      </article>
     );
   }
 );

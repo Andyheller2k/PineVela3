@@ -93,7 +93,7 @@ export default function PublicHeader({compact = false, searchQuery, setSearchQue
               closeAndRun(onSearch);
             }
           }}
-          className="w-full pl-10 pr-20 py-2 border border-blue-400/85 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/70 bg-white/20 backdrop-blur-md text-slate-800 text-xs sm:text-sm font-semibold transition-all shadow-[0_0_0_1px_rgba(0,119,182,0.16),0_0_18px_rgba(0,119,182,0.12)]"
+          className="w-full pl-10 pr-20 py-2 border border-blue-400/85 rounded-full focus:outline-none focus:ring-2 focus:ring-blue-500/70 bg-white/20 backdrop-blur-md text-slate-800 text-xs sm:text-sm font-semibold transition-all shadow-[0_0_0_1px_rgba(0,119,182,0.16),0_0_18px_rgba(0,119,182,0.12)]"
         />
         {searchQuery && (
           <button

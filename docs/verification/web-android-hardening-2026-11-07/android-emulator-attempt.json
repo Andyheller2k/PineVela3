@@ -1,0 +1,14 @@
+{
+  "passed": false,
+  "stage": "all native instrumentation without a Gradle process",
+  "groups": {
+    "unit": {
+      "tests": 11,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  "error": "Command '['/home/wyse/Android/Sdk/platform-tools/adb', '-s', 'emulator-5554', 'shell', 'am', 'instrument', '-w', '-r', 'app.pinevela.mobile.transporttest.test/androidx.test.runner.AndroidJUnitRunner']' timed out after 600 seconds",
+  "errorType": "TimeoutExpired"
+}

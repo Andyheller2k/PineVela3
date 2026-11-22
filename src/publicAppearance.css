@@ -70,18 +70,34 @@ html[data-public-theme="adaptive"] #public-header .public-header-primary { backg
 html[data-public-theme="adaptive"] #public-header .public-header-primary:hover { background: var(--pv-action-hover-gradient); }
 #public-header .public-header-appearance { margin-left: 8px; }
 html[data-public-theme="adaptive"] .landing-peak-hero {
+  --pv-hero-copy-surface: #001d3d;
+  --pv-hero-art-surface: #ffd60a;
   --pv-text: var(--pv-public-text);
   --pv-heading: var(--pv-public-heading);
   --pv-heading-ink: var(--pv-public-heading);
   --pv-link: var(--pv-public-heading);
   padding-block: clamp(40px, 5vw, 80px);
-  background: var(--pv-public-soft);
+  background: var(--pv-hero-copy-surface);
+  isolation: isolate;
+  overflow: hidden;
   color: var(--pv-text);
   border-bottom: 1px solid var(--pv-edge);
   border-radius: 0 0 clamp(24px, 4vw, 56px) clamp(24px, 4vw, 56px);
 }
-html[data-theme="light"][data-public-theme="adaptive"] .landing-peak-hero { background: linear-gradient(125deg, #ffffff 12%, #f1f6fc 100%); }
-html[data-public-theme="adaptive"] .landing-peak-content { max-width: 1280px; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: clamp(32px, 4vw, 64px); }
+html[data-theme="light"][data-public-theme="adaptive"] .landing-peak-hero {
+  --pv-hero-copy-surface: #ffffff;
+  --pv-hero-art-surface: #003566;
+}
+html[data-public-theme="adaptive"] .landing-peak-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background: var(--pv-hero-art-surface);
+  clip-path: polygon(54% 0, 100% 0, 100% 100%, 46% 100%);
+  pointer-events: none;
+}
+html[data-public-theme="adaptive"] .landing-peak-content { max-width: 1280px; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: clamp(32px, 4vw, 64px); z-index: auto; }
 html[data-public-theme="adaptive"] .landing-peak-copy { gap: 24px; }
 html[data-public-theme="adaptive"] .landing-peak-hero .landing-peak-copy h1 { color: var(--pv-heading); -webkit-text-fill-color: currentColor; font-size: clamp(48px, 5vw, 76px); line-height: 1.08; letter-spacing: -.055em; }
 html[data-public-theme="adaptive"] .landing-peak-hero .landing-peak-copy p { color: var(--pv-muted); font-size: clamp(17px, 1.4vw, 20px); font-weight: 400; line-height: 1.8; max-width: 40ch; }
@@ -177,8 +193,44 @@ html[data-theme="light"] .support-surface {
   --pv-action-hover-gradient: linear-gradient(115deg, #00274e, #000814);
   --pv-on-action: #ffffff;
 }
-html[data-theme] .support-surface > [data-support-header] { background: var(--pv-panel) !important; color: var(--pv-text); border-color: var(--pv-edge) !important; box-shadow: none !important; backdrop-filter: none; -webkit-backdrop-filter: none; }
+html[data-theme] .support-surface > [data-support-header] { position: sticky; top: 0; z-index: 40; flex-shrink: 0; color: var(--pv-text); border-color: var(--pv-edge) !important; box-shadow: none !important; }
 html[data-theme="light"] .support-surface > [data-support-header] { --pv-text: #173958; --pv-heading: #001d3d; --pv-heading-ink: #001d3d; --pv-link: #003566; --pv-muted: #426080; --pv-panel: #ffffff; --pv-edge: #d5e1ef; }
+/* Clip the page without introducing a non-scrolling overflow ancestor that
+   traps guest support titlebars instead of sticking them to the viewport. */
+html[data-appearance="public"] .app-canvas { overflow: clip; }
+/* Shared public/support titlebars: controlled tint over blurred page content.
+   Use the solid canvas fallback, never the product navigation's 18% token. */
+html[data-theme] #public-header,
+html[data-theme] .support-surface > [data-support-header] {
+  --pv-header-glass-surface: var(--pv-chrome-light);
+  background: var(--pv-canvas) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html[data-theme="dark"] #public-header,
+html[data-theme="dark"] .support-surface > [data-support-header] { --pv-header-glass-surface: var(--pv-chrome-dark); }
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  html[data-theme] #public-header,
+  html[data-theme] .support-surface > [data-support-header] {
+    background: var(--pv-header-glass-surface) !important;
+    -webkit-backdrop-filter: var(--pv-chrome-filter) !important;
+    backdrop-filter: var(--pv-chrome-filter) !important;
+  }
+}
+html[data-theme]:is([data-native-transparency="reduced"], [data-native-contrast="increased"]) #public-header,
+html[data-theme]:is([data-native-transparency="reduced"], [data-native-contrast="increased"]) .support-surface > [data-support-header] {
+  background: var(--pv-canvas) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  html[data-theme] #public-header,
+  html[data-theme] .support-surface > [data-support-header] {
+    background: var(--pv-canvas) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+}
 html[data-theme] .support-surface nav[aria-label="Help navigation"] .support-nav-link[aria-current="page"] { background: var(--pv-action-gradient); color: var(--pv-on-action); box-shadow: none; }
 html[data-theme] .support-surface nav[aria-label="Help navigation"] .support-nav-link:not([aria-current="page"]):hover { background: var(--pv-secondary); box-shadow: none; }
 html[data-theme] .support-surface h1 { background: none; color: var(--pv-heading); -webkit-text-fill-color: currentColor; line-height: 1.12; letter-spacing: -.045em; }
@@ -197,6 +249,23 @@ html[data-theme] .support-surface h1 { background: none; color: var(--pv-heading
 .support-surface .support-footer { border-top: 1px solid var(--pv-edge); color: var(--pv-muted); }
 .support-surface .support-footer a { color: var(--pv-link); text-decoration: underline; text-underline-offset: 4px; }
 @media (max-width: 1023px) {
+  /* The existing columns stack here. Keep the diagonal between the copy and
+     portrait so no heading or action straddles the contrasting colors. */
+  html[data-public-theme="adaptive"] .landing-peak-hero::before { display: none; }
+  html[data-public-theme="adaptive"] .landing-peak-artwork { isolation: auto; }
+  html[data-public-theme="adaptive"] .landing-peak-artwork::before {
+    content: "";
+    position: absolute;
+    top: -16px;
+    bottom: -80px;
+    left: 50%;
+    width: 100vw;
+    transform: translateX(-50%);
+    z-index: -2;
+    background: var(--pv-hero-art-surface);
+    clip-path: polygon(0 36px, 100% 0, 100% 100%, 0 100%);
+    pointer-events: none;
+  }
   html[data-public-theme="adaptive"] .landing-peak-content { grid-template-columns: minmax(0, 1fr); max-width: 720px; gap: 28px; }
   html[data-public-theme="adaptive"] .landing-peak-copy { gap: 20px; }
   html[data-public-theme="adaptive"] .landing-peak-hero .landing-peak-copy h1 { font-size: clamp(42px, 7vw, 64px); }
@@ -229,6 +298,9 @@ html[data-theme] .support-surface h1 { background: none; color: var(--pv-heading
 @media (forced-colors: active) {
   html[data-public-theme="adaptive"] { --pv-public-canvas: Canvas; --pv-public-panel: Canvas; --pv-public-soft: Canvas; --pv-public-text: CanvasText; --pv-public-heading: LinkText; --pv-public-muted: CanvasText; --pv-public-edge: CanvasText; --pv-public-field: Field; --pv-public-field-edge: FieldText; --pv-public-action: ButtonFace; --pv-public-action-hover: Highlight; --pv-public-on-action: ButtonText; }
   html[data-public-theme="adaptive"] .landing-peak-hero { background: Canvas; }
+  html[data-theme] #public-header,
+  html[data-theme] .support-surface > [data-support-header] { background: Canvas !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+  html[data-public-theme="adaptive"] :is(.landing-peak-hero, .landing-peak-artwork)::before { display: none; }
   html[data-theme] .landing-peak-page #benefits { background: Canvas; color: CanvasText; border-color: CanvasText; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
   html[data-theme] #benefits .landing-benefit { border-color: CanvasText; box-shadow: none; }
   html[data-public-theme="adaptive"] .landing-peak-brand-card { background: Canvas; color: CanvasText; border-color: CanvasText; box-shadow: none; transform: none; }

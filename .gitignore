@@ -25,3 +25,16 @@ android/app/**/google-services.json
 
 # Private same-filesystem staging for approved wipes.
 **/.pinevela-wipe-*/
+
+# Local iOS compilation, signing and developer state.
+/.ios-build/
+/artifacts/
+*.xcresult/
+*.xcarchive/
+*.ipa
+*.p12
+*.p8
+*.mobileprovision
+**/xcuserdata/
+**/.build/
+**/.swiftpm/

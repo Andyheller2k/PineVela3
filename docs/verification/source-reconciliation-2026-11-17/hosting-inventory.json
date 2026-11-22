@@ -1,0 +1,35 @@
+{
+  "readOnly": true,
+  "files": [
+    {
+      "file": "package.json",
+      "bytes": 19081,
+      "sha256": "27f2bd0467b9302cea72be56b0d834b08effa5e15f5b50ea6805804f5aabf7fb"
+    },
+    {
+      "file": "package-lock.json",
+      "bytes": 244926,
+      "sha256": "a8b62cc2bcf2f48b26dbbc74f10be2103088fe0b31299951912dc95c1468e99d"
+    },
+    {
+      "file": "dist-supabase/index.html",
+      "bytes": 8067,
+      "sha256": "b89512076cb779bf8ca30c89b8d02403c01d9fd5aa8db30990b6bf064892c3f0"
+    },
+    {
+      "file": "dist-supabase-backend/supabase-server.mjs",
+      "bytes": 1054536,
+      "sha256": "0fd11c21ab4fbae3e5c0d8a787997c567bb4394ed82812cadd7d47bb6d71c5fd"
+    },
+    {
+      "file": "dist-supabase-backend/residence-worker.mjs",
+      "bytes": 73218,
+      "sha256": "877dad1e0569489566a0761cb0e0ad3af1e2913b42202fdb4d623248750c6fde"
+    },
+    {
+      "file": "dist-supabase-backend/system-wipe-worker.mjs",
+      "bytes": 54522,
+      "sha256": "3b219cf6c41d28add1af73ac21bd8fe6417653f543227269b28b7bfe018a3b7b"
+    }
+  ]
+}

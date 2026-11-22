@@ -3,10 +3,11 @@ import type { DigitalMarketApplication, DigitalMarketStore } from '../types';
 import { merchantRegistrationStatus } from '../lib/registrationStatus';
 
 // Reused outside the buyer purchases page; registration and seller onboarding remain separate flows.
-export default function MerchantAccountPanel({ digitalMarketApp, digitalMarketStore, marketPrices, onRegister, handleQuickMerchantLogin, quickLoggingInMerchant = false }: {
+export default function MerchantAccountPanel({ digitalMarketApp, digitalMarketStore, registrationFee, checkingRegistration, onRegister, handleQuickMerchantLogin, quickLoggingInMerchant = false }: {
   digitalMarketApp: DigitalMarketApplication | null;
   digitalMarketStore: DigitalMarketStore | null;
-  marketPrices?: { registrationFee: number; semesterFee: number };
+  registrationFee?: number;
+  checkingRegistration: boolean;
   onRegister: () => void;
   handleQuickMerchantLogin: () => void;
   quickLoggingInMerchant?: boolean;
@@ -62,67 +63,30 @@ export default function MerchantAccountPanel({ digitalMarketApp, digitalMarketSt
 
                 {/* 2. UNREGISTERED LANDING STATE */}
                 {displayStatus === 'unregistered' && (
-                  <div className="bg-white/90 border border-slate-200/80 rounded-3xl p-6 sm:p-10 shadow-xl space-y-8 backdrop-blur-md">
-                    <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6 pb-6 border-b border-slate-100">
-                      <div>
-                        <div className="inline-flex items-center gap-2 px-3 py-1 bg-blue-100/70 text-blue-900 border border-blue-200/70 text-xs font-bold rounded-full mb-3">
-                          <span>Student Digital Store Gateway</span>
-                        </div>
-                        <h2 className="text-2xl font-black text-slate-900">Own Your Digital Market Platform</h2>
-                        <p className="text-xs text-slate-600 font-medium mt-1 max-w-xl">
-                          Launch your official online store, sell products to fellow university residents, and manage real-time inventory on PineVela.
-                        </p>
-                      </div>
+                  <div className="merchant-registration-preview">
+                    <button
+                      type="button"
+                      onClick={onRegister}
+                      disabled={checkingRegistration}
+                      aria-busy={checkingRegistration}
+                      className="pv-primary-action merchant-registration-button"
+                    >
+                      <span>Register Your Digital Market</span>
+                      <ArrowRight size={18} aria-hidden="true" />
+                    </button>
 
-                      <div className="bg-gradient-to-br from-blue-50 via-indigo-50/50 to-blue-100/50 border border-blue-200/80 rounded-2xl p-4 text-center shrink-0 w-full md:w-auto">
-                        <div className="text-xs font-extrabold text-blue-950 uppercase">Registration Fee</div>
-                        <div className="text-2xl font-black text-blue-900 mt-0.5">{marketPrices?.registrationFee ?? "…"} GHS <span className="text-xs font-medium text-slate-500">one-time</span></div>
-                        <div className="text-[10px] text-slate-500 mt-0.5">+ {marketPrices?.semesterFee ?? "…"} GHS every two months, plus selected monthly plan</div>
-                      </div>
-                    </div>
-
-                    {/* Qualifications & Policy List */}
-                    <div className="space-y-4">
-                      <h3 className="text-sm font-extrabold text-slate-900 uppercase tracking-wider">Qualification Requirements</h3>
-                      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                        <div className="p-4 bg-slate-50 border border-slate-200 rounded-2xl space-y-2">
-                          <School className="w-6 h-6 text-blue-700" />
-                          <h4 className="text-xs font-bold text-slate-900">1. Accredited University Student</h4>
-                          <p className="text-[11px] text-slate-600 leading-relaxed font-medium">
-                            Must be an enrolled student at KNUST, UG, UCC, UPSA, UMaT, UDS, UHAS, or other accredited Ghanaian universities.
-                          </p>
-                        </div>
-
-                        <div className="p-4 bg-slate-50 border border-slate-200 rounded-2xl space-y-2">
-                          <Mail className="w-6 h-6 text-blue-700" />
-                          <h4 className="text-xs font-bold text-slate-900">2. Valid Student Email</h4>
-                          <p className="text-[11px] text-slate-600 leading-relaxed font-medium">
-                            Must provide an accredited university student email address for identity validation.
-                          </p>
-                        </div>
-
-                        <div className="p-4 bg-slate-50 border border-slate-200 rounded-2xl space-y-2">
-                          <BadgeCheck className="w-6 h-6 text-indigo-700" />
-                          <h4 className="text-xs font-bold text-slate-900">3. Verifiable Student ID / Ghana Card</h4>
-                          <p className="text-[11px] text-slate-600 leading-relaxed font-medium">
-                            Submit a valid Ghana Card or Student ID Number for Admin verification.
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="pt-4 border-t border-slate-100 flex items-center justify-between">
-                      <p className="text-xs text-slate-500 font-medium">
-                        Once submitted, your application is reviewed by PineVela Admin for quick approval.
-                      </p>
-                      <button
-                        type="button"
-                        onClick={onRegister}
-                        className="px-8 py-3.5 bg-gradient-to-r from-blue-900 via-indigo-900 to-blue-800 hover:from-blue-800 hover:to-indigo-800 text-white font-black text-xs rounded-xl shadow-lg shadow-blue-900/20 transition-all flex items-center gap-2 cursor-pointer"
-                      >
-                        <span>Register Your Digital Market</span>
-                        <ArrowRight className="w-4 h-4" />
-                      </button>
+                    <div className="merchant-registration-summary">
+                      <dl className="merchant-registration-fee">
+                        <dt>Registration Fee</dt>
+                        <dd><strong>{registrationFee ?? '…'} GHS</strong> <span>one-time</span></dd>
+                      </dl>
+                      <h2>What you’ll need</h2>
+                      <ul className="merchant-registration-requirements" role="list">
+                        <li><School size={18} aria-hidden="true" /><span>Enrollment at an accredited Ghanaian university</span></li>
+                        <li><Mail size={18} aria-hidden="true" /><span>A valid university student email</span></li>
+                        <li><BadgeCheck size={18} aria-hidden="true" /><span>A Ghana Card or student ID number</span></li>
+                      </ul>
+                      <p className="merchant-registration-review">Once submitted, your application is reviewed by PineVela for quick approval.</p>
                     </div>
                   </div>
                 )}

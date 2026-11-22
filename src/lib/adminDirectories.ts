@@ -1,3 +1,4 @@
+import { anySignal, timeoutSignal } from './abortSignals';
 const directoryArrays = ['residences', 'managerRestrictions', 'boardRequests', 'activities',
   'digitalMarketApps', 'digitalMarketStores', 'paymentRecords'] as const;
 const accountCounts = ['total', 'residents', 'managers', 'staff', 'officers', 'merchants', 'admins', 'others'] as const;
@@ -30,8 +31,8 @@ export async function readAdministratorDirectories(
   request: (signal: AbortSignal) => Promise<Response>,
   timeoutMs = 30000,
 ): Promise<AdministratorDirectories> {
-  const deadline = AbortSignal.timeout(timeoutMs);
-  const requestSignal = AbortSignal.any([signal, deadline]);
+  const deadline = timeoutSignal(timeoutMs);
+  const requestSignal = anySignal([signal, deadline]);
   try {
     requestSignal.throwIfAborted();
     const response = await request(requestSignal);

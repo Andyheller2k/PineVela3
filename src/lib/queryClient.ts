@@ -64,15 +64,17 @@ export function setupRealtimeQuerySync() {
   if (NATIVE_APP) {
     const stop = startForegroundRefresh(() => {
       window.dispatchEvent(new Event('pinevela-data-change'));
-      void queryClient.invalidateQueries({ type: 'active' });
+      void queryClient.invalidateQueries({ type: 'active', predicate: query => query.queryKey[0] !== 'public-catalog' });
     });
     const cleanup = () => { stop(); if (realtimeCleanup === cleanup) realtimeCleanup = undefined; };
     realtimeCleanup = cleanup;
     return cleanup;
   }
 
+  let failures = 0, reconnectAt = 0;
   const lifecycle = new RealtimeLifecycle(retryAfter => {
       const eventSource = new EventSource('/api/sync/events');
+      eventSource.onopen = () => { failures = 0; reconnectAt = 0; };
 
       eventSource.onmessage = (event) => {
         try {
@@ -87,6 +89,8 @@ export function setupRealtimeQuerySync() {
             // Invalidate mapped and aggregate queries
             if (['hostels', 'residences', 'manager', 'my-hostel'].includes(entity)) {
               queryClient.invalidateQueries({ queryKey: ['hostels'] });
+              queryClient.invalidateQueries({ queryKey: ['public-catalog'] });
+              queryClient.invalidateQueries({ queryKey: ['public-catalog-detail', 'residence'] });
               queryClient.invalidateQueries({ queryKey: ['managerData'] });
               queryClient.invalidateQueries({ queryKey: ['adminData'] });
               queryClient.invalidateQueries({ queryKey: ['userData'] });
@@ -104,6 +108,8 @@ export function setupRealtimeQuerySync() {
               queryClient.invalidateQueries({ queryKey: ['userData'] });
             } else if (['digital-market', 'orders', 'products', 'stores', 'ratings'].includes(entity)) {
               queryClient.invalidateQueries({ queryKey: ['digitalMarketData'] });
+              queryClient.invalidateQueries({ queryKey: ['public-catalog'] });
+              queryClient.invalidateQueries({ queryKey: ['public-catalog-detail', 'listing'] });
               queryClient.invalidateQueries({ queryKey: ['userData'] });
               queryClient.invalidateQueries({ queryKey: ['adminData'] });
             } else if (['notifications', 'users', 'auth'].includes(entity)) {
@@ -125,17 +131,33 @@ export function setupRealtimeQuerySync() {
         }
       };
 
-      eventSource.onerror = () => retryAfter(3000);
+      eventSource.onerror = () => {
+        const delay = Math.min(60000, 3000 * 2 ** failures) + Math.random() * 1500;
+        failures = Math.min(failures + 1, 5);
+        reconnectAt = Date.now() + delay;
+        retryAfter(delay);
+      };
       return () => {
-        eventSource.onmessage = null; eventSource.onerror = null; eventSource.close();
+        eventSource.onopen = null; eventSource.onmessage = null; eventSource.onerror = null; eventSource.close();
       };
   });
 
+  const foreground = () => {
+    if (document.hidden || !navigator.onLine) lifecycle.pause();
+    else if (reconnectAt > Date.now()) lifecycle.retryAfter(reconnectAt - Date.now());
+    else lifecycle.start();
+  };
   const cleanup = () => {
     lifecycle.stop();
+    document.removeEventListener('visibilitychange', foreground);
+    window.removeEventListener('online', foreground);
+    window.removeEventListener('offline', foreground);
     if (realtimeCleanup === cleanup) realtimeCleanup = undefined;
   };
   realtimeCleanup = cleanup;
-  lifecycle.start();
+  document.addEventListener('visibilitychange', foreground);
+  window.addEventListener('online', foreground);
+  window.addEventListener('offline', foreground);
+  foreground();
   return cleanup;
 }

@@ -1,40 +1,34 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { sessionFetch } from '../lib/session';
+import { useNotifications } from '../context/NotificationContext';
+import type { AccountAccess } from '../lib/accountUpdates';
+import { currentSessionGeneration } from '../lib/session';
 import { ACCOUNT_FEATURES } from '../../accountFeatures';
 import DashboardOverlay from './DashboardOverlay';
-import { AccountRefreshGate } from '../lib/accountRefresh';
 
 export default function AccountAccessNotice() {
   const { user } = useAuth();
-  const [access, setAccess] = useState<any>(null), [popup, setPopup] = useState<any>(null);
+  const { accountNotices } = useNotifications();
+  const snapshot = accountNotices.accountAccess;
+  const scope = `${user?.role}:${user?.id}:${currentSessionGeneration()}`;
+  const [reported, setReported] = useState<{scope: string; snapshot: typeof snapshot; access: AccountAccess} | null>(null);
+  const [popup, setPopup] = useState<any>(null);
+  const access = reported?.scope === scope && reported.snapshot === snapshot ? reported.access : snapshot;
   useEffect(() => {
-    const receive = (event: Event) => { const body = (event as CustomEvent).detail; setPopup(body); if (!body.accountBanned) setAccess(body.accountAccess); };
+    const receive = (event: Event) => {
+      const body = (event as CustomEvent).detail;
+      setPopup(body);
+      if (!body.accountBanned) setReported({ scope, snapshot, access: body.accountAccess });
+    };
     window.addEventListener('pinevela-account-access', receive);
     return () => window.removeEventListener('pinevela-account-access', receive);
-  }, []);
+  }, [scope, snapshot]);
   useEffect(() => {
-    setAccess(null); if (user) setPopup(null); if (!user || user.role === 'admin') return;
-    let disposed = false;
-    const gate = new AccountRefreshGate();
-    const refresh = () => {
-      if (disposed || document.hidden) return;
-      return gate.run(user.id, 0, async cancellation => {
-        const signal = AbortSignal.any([cancellation, AbortSignal.timeout(30000)]);
-        try {
-          const res = await sessionFetch('/api/auth/account-access', { signal });
-          if (res.ok) { const data = await res.json(); if (!disposed && !signal.aborted) setAccess(data); }
-        } catch { /* The server still enforces access on every request. */ }
-      });
-    };
-    const visibility = () => { if (document.hidden) gate.cancel(); else void refresh(); };
-    void refresh(); const timer = setInterval(refresh, 15000);
-    document.addEventListener('visibilitychange', visibility);
-    return () => { disposed = true; gate.cancel(); clearInterval(timer); document.removeEventListener('visibilitychange', visibility); };
-  }, [user?.id, user?.role]);
+    if (user?.id) setPopup(null);
+  }, [scope, user?.id]);
   return <>
     {user && access?.restrictions.length > 0 && <aside role="status" aria-label="Account restrictions" className="fixed bottom-24 left-4 z-[80] max-h-36 w-[min(32rem,calc(100vw_-_6rem))] overflow-y-auto rounded-2xl border border-amber-200 bg-amber-50/95 px-4 py-3 text-xs text-amber-950 shadow-lg backdrop-blur-xl">
-      <strong>Your account has feature restrictions</strong>{access.restrictions.map((r: any, index: number) => <p key={index} className="mt-1">{r.features.map((f: keyof typeof ACCOUNT_FEATURES) => ACCOUNT_FEATURES[f]).join(', ')}. Reason: {r.reason}{r.inherited ? ' (From your linked account.)' : ''}</p>)}
+      <strong>Your account has feature restrictions</strong>{access.restrictions.map((r, index) => <p key={index} className="mt-1">{r.features.map(f => ACCOUNT_FEATURES[f]).join(', ')}. Reason: {r.reason}{r.inherited ? ' (From your linked account.)' : ''}</p>)}
       <button className="mt-2 font-semibold underline" onClick={() => setPopup({ accountRestricted: true, accountAccess: access })}>View restriction details</button>
     </aside>}
     {popup && <DashboardOverlay aria-label={popup.accountBanned ? 'Account banned' : 'Feature restricted'} onClose={() => setPopup(null)} className="flex items-center justify-center bg-slate-950/40 p-5 backdrop-blur-md">

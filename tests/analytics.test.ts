@@ -41,6 +41,13 @@ test('only general allowlisted pages, sanitized store paths and origin-only sour
   const payload=JSON.stringify(b.commands());for(const value of ['private@example.test','private-store-uuid','room-secret','Private person','search?q='])assert(!payload.includes(value));
   assert(!payload.includes('user_id'));assert(!payload.includes('user_properties'));
 });
+test('marketplace detail routes count views without sending listing or store identifiers',()=>{
+  for(const [route,path] of [['/pinemarket/items/private-listing-id','/pinemarket/items/listing'],['/user/dashboard/items/private-listing-id','/pinemarket/items/listing'],['/user/dashboard/stores/private-store-id','/pinemarket/stores/store']]){
+    const b=browser('https://pinevela.app/#'+route+'?price=2','granted');
+    assert.equal(b.views().length,1);assert.equal(b.views()[0][2].page_location,'https://pinevela.app'+path);
+    assert(!JSON.stringify(b.commands()).includes('private-listing-id'));assert(!JSON.stringify(b.commands()).includes('private-store-id'));
+  }
+});
 test('authentication, enrollment, payment, unknown and sensitive-query pages are excluded',()=>{
   for(const path of ['/#/login','/#/login?code=private','/#/register-manager','/#/digital-market/onboard','/#/payments/return?reference=private',
     '/#/staff-invitation?token=private','/#/officer-invitation','/#/admin-invitation','/#/manager-google-result',

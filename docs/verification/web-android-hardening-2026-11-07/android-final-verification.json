@@ -1,0 +1,31 @@
+{
+  "passed": false,
+  "completionStatus": "Remaining emulator checks deferred by owner after Android System UI ANR and test idle wait",
+  "userDeferredRemainingEmulatorChecks": true,
+  "groups": {
+    "unit": {
+      "tests": 11,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "latestInstrumentation": {
+      "expected": 40,
+      "completedPassing": 18,
+      "completedFailing": 0,
+      "aborted": true
+    }
+  },
+  "previousTransportCacheSessionTestsPassed": 31,
+  "previousExpandedPassingChecks": 39,
+  "previousExpandedExpectedChecks": 40,
+  "previousExpandedFailure": "Native navigation color screenshot dimmed by Android System UI ANR dialog",
+  "signedReleaseInstalled": true,
+  "developmentUpdatedInPlace": false,
+  "accountDataCleared": false,
+  "signedReleaseStartupVerified": false,
+  "releaseWebViewDebuggingRuntimeVerified": false,
+  "realGoogleLoginCompleted": false,
+  "physicalPhoneTested": false,
+  "productionAccountWrites": 0
+}

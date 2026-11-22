@@ -1,3 +1,4 @@
+import { anySignal, timeoutSignal } from '../lib/abortSignals';
 import { useNotifications } from '../context/NotificationContext';
 import SupportNotificationLink from './SupportNotificationLink';
 import HelpLink from './HelpLink';
@@ -98,7 +99,10 @@ export default function PageStaffDashboard() {
   const [rescheduleReason, setRescheduleReason] = useState("");
   const [rescheduleTimeframe, setRescheduleTimeframe] = useState("24h");
   const [showCompleteModal, setShowCompleteModal] = useState<any | null>(null);
-  const [isSubmittingComplete, setIsSubmittingComplete] = useState<boolean>(false);
+  const [pendingMaintenance, setPendingMaintenance] = useState<string | null>(null);
+  const maintenanceRequest = React.useRef<symbol | null>(null);
+  const [maintenanceError, setMaintenanceError] = useState('');
+  const isSubmittingComplete = Boolean(pendingMaintenance && pendingMaintenance === showCompleteModal?.id);
   const [completionNotes, setCompletionNotes] = useState("");
   const [completionPhoto, setCompletionPhoto] = useState("");
   const [zoomedImage, setZoomedImage] = useState<string | null>(null);
@@ -130,7 +134,7 @@ export default function PageStaffDashboard() {
     const accountId = user?.id;
     return bargainReads.current.run(accountId || '', 0, async cancellation => {
       const rows = await apiFetch('/api/staff-bargains', {
-        signal: AbortSignal.any([cancellation, AbortSignal.timeout(30000)]),
+        signal: anySignal([cancellation, timeoutSignal(30000)]),
         headers: { 'X-PineVela-Profile-Context': accountId! },
       });
       if (mounted.current && !cancellation.aborted && account.current === accountId && Array.isArray(rows)) setStaffBargains(rows);
@@ -155,7 +159,7 @@ export default function PageStaffDashboard() {
     const accountId = user?.id;
     try {
       const res = await apiFetch('/api/issue-reports', ({
-        signal: cancellation ? AbortSignal.any([cancellation, AbortSignal.timeout(30000)]) : AbortSignal.timeout(30000),
+        signal: cancellation ? anySignal([cancellation, timeoutSignal(30000)]) : timeoutSignal(30000),
         headers: { 'X-PineVela-Profile-Context': accountId! },
       }));
       if (!mounted.current || cancellation?.aborted || account.current !== accountId) return;
@@ -175,86 +179,121 @@ export default function PageStaffDashboard() {
     return issueReads.current.run(user?.id || '', 0, signal => fetchAssignedIssuesRead(signal));
   };
 
-  const handleAcceptAssignment = async (issueId: string) => {
+  // One in-flight decision prevents repeated taps and stale account feedback.
+  const runMaintenanceAction = async (
+    issueId: string,
+    submit: (request: typeof apiFetch, current: () => boolean) => Promise<any>,
+    onSuccess: (result: any) => void,
+    fallback: string,
+    inline = true,
+  ) => {
+    if (maintenanceRequest.current || !user?.id) return;
+    const token = Symbol(issueId), accountId = user.id;
+    maintenanceRequest.current = token;
+    setPendingMaintenance(issueId);
+    setMaintenanceError('');
+    const current = () => mounted.current && account.current === accountId && maintenanceRequest.current === token;
+    const request: typeof apiFetch = (url, options = {}) => {
+      const headers = new Headers(options.headers);
+      headers.set('X-PineVela-Profile-Context', accountId);
+      return apiFetch(url, { ...options, headers });
+    };
     try {
-      await apiFetch(`/api/issue-reports/${issueId}/accept-assignment`, {
-        method: 'POST'
-      });
-      triggerToast("Work order accepted! Marked as In Progress.", "success");
-      void fetchAssignedIssues(true);
+      const result = await submit(request, current);
+      if (!current()) return;
+      if (result?.id !== issueId || typeof result.workflowState !== 'string')
+        throw new Error('The work order update could not be confirmed. Refresh before retrying.');
+      setAssignedIssues(previous => previous.map(issue => issue.id === issueId ? result : issue));
+      onSuccess(result);
     } catch (err: any) {
-      triggerToast(err.message || "Failed to accept work order.", "error");
+      if (!current()) return;
+      if (inline) setMaintenanceError(err.message || fallback);
+      else triggerToast(err.message || fallback, 'error');
+    } finally {
+      if (maintenanceRequest.current === token) {
+        maintenanceRequest.current = null;
+        if (mounted.current) setPendingMaintenance(null);
+      }
     }
   };
+
+  useEffect(() => {
+    maintenanceRequest.current = null;
+    setPendingMaintenance(null);
+    setMaintenanceError('');
+    setShowDeclineModal(null);
+    setShowRescheduleModal(null);
+    setShowCompleteModal(null);
+  }, [user?.id]);
+
+  const handleAcceptAssignment = (issueId: string) => runMaintenanceAction(issueId,
+    request => request(`/api/issue-reports/${issueId}/accept-assignment`, { method: 'POST' }),
+    () => {
+      triggerToast("Work order accepted! Marked as In Progress.", "success");
+    }, 'Failed to accept work order.', false);
 
   const handleDeclineAssignment = async () => {
     if (!showDeclineModal) return;
     if (!declineReason.trim()) {
-      triggerToast("Please provide a reason for declining.", "error");
+      setMaintenanceError('Please provide a reason for declining.');
       return;
     }
-    try {
-      await apiFetch(`/api/issue-reports/${showDeclineModal.id}/staff-decline`, {
+    await runMaintenanceAction(showDeclineModal.id, request => request(`/api/issue-reports/${showDeclineModal.id}/staff-decline`, {
         method: 'POST',
-        body: JSON.stringify({ reason: declineReason })
-      });
+        body: JSON.stringify({ reason: declineReason.trim() })
+      }), () => {
       triggerToast("Assignment decline submitted to manager.", "success");
       setShowDeclineModal(null);
       setDeclineReason("");
-      void fetchAssignedIssues(true);
-    } catch (err: any) {
-      triggerToast(err.message || "Failed to decline.", "error");
-    }
+    }, 'Failed to decline.');
   };
 
   const handleReschedule = async () => {
     if (!showRescheduleModal) return;
     if (!rescheduleReason.trim()) {
-      triggerToast("Please provide a reason for rescheduling.", "error");
+      setMaintenanceError('Please provide a reason for rescheduling.');
       return;
     }
-    try {
-      await apiFetch(`/api/issue-reports/${showRescheduleModal.id}/staff-reschedule`, {
+    await runMaintenanceAction(showRescheduleModal.id, request => request(`/api/issue-reports/${showRescheduleModal.id}/staff-reschedule`, {
         method: 'POST',
         body: JSON.stringify({
-          reason: rescheduleReason,
+          reason: rescheduleReason.trim(),
           requestedTimeframe: rescheduleTimeframe
         })
-      });
+      }), () => {
       triggerToast("SLA extension request sent to manager.", "success");
       setShowRescheduleModal(null);
       setRescheduleReason("");
-      void fetchAssignedIssues(true);
-    } catch (err: any) {
-      triggerToast(err.message || "Failed to submit request.", "error");
-    }
+    }, 'Failed to submit request.');
   };
 
   const handleCompleteWorkOrder = async () => {
     if (!showCompleteModal) return;
-    setIsSubmittingComplete(true);
-    try {
-      const uploadedPhoto = completionPhoto ? await uploadMaintenancePhoto(apiFetch,completionPhoto,showCompleteModal.id) : '';
+    if (!completionNotes.trim()) {
+      setMaintenanceError('Describe the repair before marking it complete.');
+      return;
+    }
+    const issueId = showCompleteModal.id;
+    await runMaintenanceAction(issueId, async (request, current) => {
+      const uploadedPhoto = completionPhoto ? await uploadMaintenancePhoto(request,completionPhoto,issueId) : '';
+      if (!current()) return;
       setCompletionPhoto(uploadedPhoto);
       const payload = {
         completionNotes: (completionNotes.trim()),
         completionPhoto: uploadedPhoto || undefined
       };
-      await apiFetch(`/api/issue-reports/${showCompleteModal.id}/staff-complete`, {
+      return request(`/api/issue-reports/${issueId}/staff-complete`, {
         method: 'POST',
         body: JSON.stringify(payload)
       });
-      triggerToast("Work order marked completed! Sent to resident for verification.", "success");
+    }, result => {
+      triggerToast(result.requiresResidentSignoff
+        ? 'Repair submitted to the resident for verification.'
+        : 'Repair completed. The manager can now close the work order.', 'success');
       setShowCompleteModal(null);
       setCompletionNotes("");
       setCompletionPhoto("");
-      await fetchAssignedIssues(true);
-    } catch (err: any) {
-      console.error("Error completing work order:", err);
-      triggerToast(err.message || "Failed to mark complete.", "error");
-    } finally {
-      setIsSubmittingComplete(false);
-    }
+    }, 'Failed to mark complete.');
   };
 
   const handleStaffCompletionPhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -512,7 +551,7 @@ export default function PageStaffDashboard() {
           { id: 'notifications', label: 'Alerts', icon: Bell, badge: unreadCount },
           { id: 'settings', label: 'Settings', icon: Settings }
         ]} onSelect={id => setActiveTab(id as any)} onSignOut={() => setShowLogoutConfirm(true)} />}
-      {!isSidebarCompact && <aside id="staff-dashboard-sidebar" data-portal-navigation="sidebar" data-sidebar-collapsed="false" aria-label="Staff navigation sidebar" className={`hidden lg:flex ${isSidebarCollapsed ? 'w-20 p-4' : 'w-72 p-6'} my-6 ml-6 h-[calc(100vh-3rem)] bg-gradient-to-br from-sky-100/90 via-blue-100/85 to-amber-50/40 backdrop-blur-3xl border border-sky-200/80 shadow-2xl rounded-3xl flex flex-col justify-between shrink-0 overflow-y-auto z-20 transition-all duration-300 relative`}>
+      {!isSidebarCompact && <aside id="staff-dashboard-sidebar" data-portal-navigation="sidebar" data-sidebar-collapsed="false" data-brand-surface="inverse" aria-label="Staff navigation sidebar" className={`hidden lg:flex ${isSidebarCollapsed ? 'w-20 p-4' : 'w-72 p-6'} my-6 ml-6 h-[calc(100vh-3rem)] bg-gradient-to-br from-sky-100/90 via-blue-100/85 to-amber-50/40 backdrop-blur-3xl border border-sky-200/80 shadow-2xl rounded-3xl flex flex-col justify-between shrink-0 overflow-y-auto z-20 transition-all duration-300 relative`}>
         <button onClick={() => setIsSidebarCompact(true)} title="Minimize sidebar" aria-label="Minimize sidebar" data-sidebar-toggle aria-controls="staff-dashboard-sidebar" aria-expanded="true" className="absolute top-3 right-3 p-2 rounded-xl text-slate-500 hover:text-blue-700 hover:bg-white/70 cursor-pointer"><PanelLeftClose className="w-4 h-4" /></button>
 
         <div className="space-y-6">
@@ -1112,14 +1151,17 @@ export default function PageStaffDashboard() {
                         <div className="w-full flex flex-col sm:flex-row gap-3">
                           <button
                             onClick={() => handleAcceptAssignment(issue.id)}
+                            disabled={Boolean(pendingMaintenance)}
+                            aria-busy={pendingMaintenance === issue.id}
                             className="flex-1 py-3 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow-md transition-all flex items-center justify-center gap-1.5 cursor-pointer"
                           >
                             <Check className="w-4 h-4" />
-                            <span>Acknowledge & Set In Progress</span>
+                            <span>{pendingMaintenance === issue.id ? 'Saving…' : 'Acknowledge & Set In Progress'}</span>
                           </button>
 
                           <button
-                            onClick={() => setShowDeclineModal(issue)}
+                            onClick={() => { setMaintenanceError(''); setDeclineReason(''); setShowDeclineModal(issue); }}
+                            disabled={Boolean(pendingMaintenance)}
                             className="py-3 px-4 bg-slate-100 hover:bg-rose-50 hover:text-rose-700 text-slate-700 font-bold text-xs rounded-xl transition-all cursor-pointer"
                           >
                             Decline Work Order
@@ -1131,15 +1173,17 @@ export default function PageStaffDashboard() {
                       {issue.status === 'In Progress' && issue.staffAccepted && !issue.staffCompleted && !issue.staffDeclined && !issue.staffRescheduleRequested && !issue.closedByManager && (
                         <div className="w-full flex flex-col sm:flex-row gap-3">
                           <button
-                            onClick={() => setShowCompleteModal(issue)}
+                            onClick={() => { setMaintenanceError(''); setCompletionNotes(''); setCompletionPhoto(''); setShowCompleteModal(issue); }}
+                            disabled={Boolean(pendingMaintenance)}
                             className="flex-1 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-md transition-all flex items-center justify-center gap-1.5 cursor-pointer"
                           >
                             <CheckCircle2 className="w-4.5 h-4.5" />
-                            <span>Mark Resolved (Awaiting Sign-off)</span>
+                            <span>{issue.requiresResidentSignoff ? 'Mark Resolved (Awaiting Sign-off)' : 'Mark repair complete'}</span>
                           </button>
                           {!issue.rescheduleRequested && (
                             <button
-                              onClick={() => setShowRescheduleModal(issue)}
+                              onClick={() => { setMaintenanceError(''); setRescheduleReason(''); setShowRescheduleModal(issue); }}
+                              disabled={Boolean(pendingMaintenance)}
                               className="py-3 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl transition-all cursor-pointer"
                             >
                               Request SLA Extension
@@ -1194,11 +1238,11 @@ export default function PageStaffDashboard() {
 
       {/* Decline Dialog Modal */}
       {showDeclineModal && (
-        <DashboardOverlay aria-label="Decline Work Order Assignment" onClose={() => setShowDeclineModal(null)} className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 z-55 animate-fadeIn">
+        <DashboardOverlay aria-label="Decline Work Order Assignment" onClose={() => { if (!maintenanceRequest.current) setShowDeclineModal(null); }} className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 z-55 animate-fadeIn">
           <div data-popup-card className="bg-blue-50/90 backdrop-blur-xl rounded-3xl p-6 md:p-8 max-w-md w-full shadow-2xl border border-slate-200/80 space-y-5">
             <div className="flex justify-between items-center border-b pb-3 border-slate-100">
               <h3 className="text-sm font-black text-slate-900">Decline Work Order Assignment</h3>
-              <button aria-label="Close dialog" onClick={() => setShowDeclineModal(null)} className="text-slate-400 hover:text-slate-600">
+              <button aria-label="Close dialog" disabled={Boolean(pendingMaintenance)} onClick={() => setShowDeclineModal(null)} className="text-slate-400 hover:text-slate-600">
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -1210,20 +1254,25 @@ export default function PageStaffDashboard() {
                 <label className="block text-[10px] font-bold text-slate-600 mb-1">REASON FOR DECLINING <span className="text-rose-500">*</span></label>
                 <textarea aria-label="REASON FOR DECLINING"
                   value={declineReason}
-                  onChange={(e) => setDeclineReason(e.target.value)}
+                  onChange={(e) => { setDeclineReason(e.target.value); setMaintenanceError(''); }}
+                  disabled={Boolean(pendingMaintenance)}
+                  maxLength={5000}
+                  aria-invalid={Boolean(maintenanceError)}
+                  aria-describedby={maintenanceError ? 'staff-decline-error' : undefined}
                   placeholder="e.g. Schedule conflicts, missing diagnostic tools, or lack of components..."
                   rows={3}
                   className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-blue-600"
                   required
                 />
+                {maintenanceError && <p id="staff-decline-error" role="alert" className="mt-2 text-xs text-rose-600">{maintenanceError}</p>}
               </div>
             </div>
             <div className="flex gap-3 justify-end pt-2">
-              <button onClick={() => setShowDeclineModal(null)} className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl">
+              <button disabled={Boolean(pendingMaintenance)} onClick={() => setShowDeclineModal(null)} className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl">
                 Cancel
               </button>
-              <button onClick={handleDeclineAssignment} className="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs rounded-xl shadow-md">
-                Decline & Send
+              <button disabled={Boolean(pendingMaintenance)} onClick={handleDeclineAssignment} className="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs rounded-xl shadow-md">
+                {pendingMaintenance ? 'Sending…' : 'Decline & Send'}
               </button>
             </div>
           </div>
@@ -1232,11 +1281,11 @@ export default function PageStaffDashboard() {
 
       {/* Reschedule/SLA Extension Modal */}
       {showRescheduleModal && (
-        <DashboardOverlay aria-label="Request SLA Timeframe Extension" onClose={() => setShowRescheduleModal(null)} className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 z-55 animate-fadeIn">
+        <DashboardOverlay aria-label="Request SLA Timeframe Extension" onClose={() => { if (!maintenanceRequest.current) setShowRescheduleModal(null); }} className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 z-55 animate-fadeIn">
           <div data-popup-card className="bg-blue-50/90 backdrop-blur-xl rounded-3xl p-6 md:p-8 max-w-md w-full shadow-2xl border border-slate-200/80 space-y-5">
             <div className="flex justify-between items-center border-b pb-3 border-slate-100">
               <h3 className="text-sm font-black text-slate-900">Request SLA Timeframe Extension</h3>
-              <button aria-label="Close dialog" onClick={() => setShowRescheduleModal(null)} className="text-slate-400 hover:text-slate-600">
+              <button aria-label="Close dialog" disabled={Boolean(pendingMaintenance)} onClick={() => setShowRescheduleModal(null)} className="text-slate-400 hover:text-slate-600">
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -1249,6 +1298,7 @@ export default function PageStaffDashboard() {
                   <label className="block text-[10px] font-bold text-slate-600 mb-1">REQUESTED TIME LIMIT</label>
                   <select aria-label="REQUESTED TIME LIMIT"
                     value={rescheduleTimeframe}
+                    disabled={Boolean(pendingMaintenance)}
                     onChange={(e) => setRescheduleTimeframe(e.target.value)}
                     className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:outline-none focus:border-blue-600"
                   >
@@ -1264,21 +1314,26 @@ export default function PageStaffDashboard() {
                   <label className="block text-[10px] font-bold text-slate-600 mb-1">REASON FOR EXTENSION <span className="text-rose-500">*</span></label>
                   <textarea aria-label="REASON FOR EXTENSION"
                     value={rescheduleReason}
-                    onChange={(e) => setRescheduleReason(e.target.value)}
+                    onChange={(e) => { setRescheduleReason(e.target.value); setMaintenanceError(''); }}
+                    disabled={Boolean(pendingMaintenance)}
+                    maxLength={5000}
+                    aria-invalid={Boolean(maintenanceError)}
+                    aria-describedby={maintenanceError ? 'staff-reschedule-error' : undefined}
                     placeholder="Provide details about the diagnostic complexity, lack of spare parts, or class schedules..."
                     rows={3}
                     className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-blue-600"
                     required
                   />
+                  {maintenanceError && <p id="staff-reschedule-error" role="alert" className="mt-2 text-xs text-rose-600">{maintenanceError}</p>}
                 </div>
               </div>
             </div>
             <div className="flex gap-3 justify-end pt-2">
-              <button onClick={() => setShowRescheduleModal(null)} className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl">
+              <button disabled={Boolean(pendingMaintenance)} onClick={() => setShowRescheduleModal(null)} className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl">
                 Cancel
               </button>
-              <button onClick={handleReschedule} className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow-md">
-                Send Request
+              <button disabled={Boolean(pendingMaintenance)} onClick={handleReschedule} className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow-md">
+                {pendingMaintenance ? 'Sending…' : 'Send Request'}
               </button>
             </div>
           </div>
@@ -1287,29 +1342,36 @@ export default function PageStaffDashboard() {
 
       {/* Completion Signoff Modal with Image attachment upload */}
       {showCompleteModal && (
-        <DashboardOverlay aria-label="Submit Repair Resolution Details" onClose={() => setShowCompleteModal(null)} className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 z-55 animate-fadeIn">
+        <DashboardOverlay aria-label="Submit Repair Resolution Details" onClose={() => { if (!maintenanceRequest.current) setShowCompleteModal(null); }} className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 z-55 animate-fadeIn">
           <div data-popup-card className="bg-blue-50/90 backdrop-blur-xl rounded-3xl p-6 md:p-8 max-w-md w-full shadow-2xl border border-slate-200/80 space-y-5">
             <div className="flex justify-between items-center border-b pb-3 border-slate-100">
               <h3 className="text-sm font-black text-slate-900">Submit Repair Resolution Details</h3>
-              <button aria-label="Close dialog" onClick={() => setShowCompleteModal(null)} className="text-slate-400 hover:text-slate-600">
+              <button aria-label="Close dialog" disabled={isSubmittingComplete} onClick={() => setShowCompleteModal(null)} className="text-slate-400 hover:text-slate-600">
                 <X className="w-5 h-5" />
               </button>
             </div>
             <div className="space-y-4">
               <p className="text-xs text-slate-500 leading-relaxed">
-                Provide comprehensive remarks about what repairs were carried out, along with a picture proof if applicable, to allow resident verification.
+                {showCompleteModal.requiresResidentSignoff
+                  ? 'Describe the repair and add a photograph if useful. The resident will confirm whether it is fixed.'
+                  : 'Describe the repair and add a photograph if useful. The manager will review and close this facility work order.'}
               </p>
               
               <div>
                 <label className="block text-[10px] font-bold text-slate-600 mb-1">COMPLETION REMARKS <span className="text-rose-500">*</span></label>
                 <textarea aria-label="COMPLETION REMARKS"
                   value={completionNotes}
-                  onChange={(e) => setCompletionNotes(e.target.value)}
+                  onChange={(e) => { setCompletionNotes(e.target.value); setMaintenanceError(''); }}
+                  disabled={isSubmittingComplete}
+                  maxLength={5000}
+                  aria-invalid={Boolean(maintenanceError)}
+                  aria-describedby={maintenanceError ? 'staff-completion-error' : undefined}
                   placeholder="Describe the diagnostics and corrective actions (e.g., Replaced sink trap pipe, verified seals)..."
                   rows={3}
                   className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-blue-600"
                   required
                 />
+                {maintenanceError && <p id="staff-completion-error" role="alert" className="mt-2 text-xs text-rose-600">{maintenanceError}</p>}
               </div>
 
               <div>
@@ -1322,6 +1384,7 @@ export default function PageStaffDashboard() {
                       type="file" 
                       accept="image/*" 
                       className="hidden" 
+                      disabled={isSubmittingComplete}
                       onChange={handleStaffCompletionPhotoUpload} 
                     />
                   </label>
@@ -1329,6 +1392,7 @@ export default function PageStaffDashboard() {
                     <div className="relative">
                       <img src={completionPhoto} alt="Upload Preview" className="w-16 h-16 object-cover rounded-xl border border-slate-200" />
                       <button aria-label="Remove photograph"
+                        disabled={isSubmittingComplete}
                         onClick={() => setCompletionPhoto('')}
                         className="absolute -top-1.5 -right-1.5 bg-rose-600 text-white rounded-full p-0.5 shadow-md"
                       >

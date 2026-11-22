@@ -1,3 +1,4 @@
+import { anySignal, timeoutSignal } from '../lib/abortSignals';
 import {useEffect,useRef,useState,type FormEvent} from 'react';
 import {Building2,X} from 'lucide-react';
 import DashboardOverlay from './DashboardOverlay';
@@ -21,7 +22,7 @@ export default function AdminResidenceRegistrationReview({residenceId,onClose,on
     const controller=new AbortController(),captured=user?.id;
     setRecord(null);setLoading(true);setError('');setNotice('');setNotes('');setDecision('');
     void (async()=>{
-      const response=await sessionFetch('/api/admin/hostels',{signal:AbortSignal.any([controller.signal,AbortSignal.timeout(45000)])});
+      const response=await sessionFetch('/api/admin/hostels',{signal:anySignal([controller.signal,timeoutSignal(45000)])});
       if(!response.ok)throw Error('Your administrator session could not load this residence.');
       const rows=await response.json();if(!Array.isArray(rows))throw Error('The residence review could not be loaded.');
       const found=rows.find(r=>r.id===residenceId);if(!found)throw Error('This residence is no longer available for review.');
@@ -38,7 +39,7 @@ export default function AdminResidenceRegistrationReview({residenceId,onClose,on
       const execute=async(privateKey?:string)=>{
         if(!live.current||owner.current!==captured)throw Error('The administrator account changed.');
         try{return{response:await sessionFetch(`/api/hostel-verifications/${encodeURIComponent(record.verificationId)}/${decision}`,{
-          method:'PUT',headers:{'content-type':'application/json','X-PineVela-Profile-Context':String(captured)},body:JSON.stringify({adminNotes:notes.trim(),...(privateKey?{privateKey}:{})}),signal:AbortSignal.timeout(45000)})};}
+          method:'PUT',headers:{'content-type':'application/json','X-PineVela-Profile-Context':String(captured)},body:JSON.stringify({adminNotes:notes.trim(),...(privateKey?{privateKey}:{})}),signal:timeoutSignal(45000)})};}
         catch(error){return{error};}
       };
       const attempt=decision==='approve'?await requestKeyedApproval(execute):await execute();

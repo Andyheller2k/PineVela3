@@ -1,3 +1,4 @@
+import { timeoutSignal } from '../lib/abortSignals';
 import {useEffect,useRef,useState,type FormEvent} from 'react';
 import {sessionFetch} from '../lib/session';
 import {useAuth} from '../context/AuthContext';
@@ -11,7 +12,7 @@ export default function GoogleManagerEnrollment({initialName,initialPhone,initia
   const live=useRef(false),inFlight=useRef(false),popup=useRef<Window|null>(null),expectedId=useRef<string|null>(null);
   useEffect(()=>{live.current=true;return()=>{live.current=false;popup.current?.close();};},[]);
   const request=async(url:string,options:RequestInit={})=>{
-    const response=await sessionFetch(url,{...options,headers:{'content-type':'application/json','X-PineVela-Profile-Context':String(user?.id),...options.headers},signal:AbortSignal.timeout(45000)});
+    const response=await sessionFetch(url,{...options,headers:{'content-type':'application/json','X-PineVela-Profile-Context':String(user?.id),...options.headers},signal:timeoutSignal(45000)});
     const data=await response.json();if(!response.ok)throw Error(data.error||'Could not complete manager verification.');return data;
   };
   const run=async(work:()=>Promise<unknown>)=>{

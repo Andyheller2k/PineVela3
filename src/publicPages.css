@@ -42,11 +42,11 @@ html[data-theme] #public-header .public-header-primary:hover { background: #ffc3
   #public-header .public-header-menu-toggle:hover { background: color-mix(in srgb, var(--pv-link) 8%, transparent); }
   #public-header .public-header-panel { grid-area: panel; display: none; max-height: calc(100dvh - 140px); overflow-y: auto; overscroll-behavior: contain; }
   #public-header[data-menu-open="true"] .public-header-panel { display: flex; flex-direction: column; gap: 16px; padding-top: 8px; }
-  #public-header .public-header-sections { flex-direction: column; align-items: stretch; gap: 12px; border-top: 0; padding: 0; }
-  #public-header :is(.public-header-discovery, .public-header-support) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+  #public-header .public-header-sections { display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-rows: max-content; align-content: start; align-items: stretch; justify-content: stretch; flex: 0 0 auto; gap: 12px; border-top: 0; padding: 0; }
+  #public-header :is(.public-header-discovery, .public-header-support) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: max-content; align-content: start; align-items: stretch; gap: 4px; }
   #public-header .public-header-support { border-left: 0; border-top: 1px solid var(--pv-edge); padding: 12px 0 0; }
   #public-header .public-header-link { justify-content: flex-start; min-width: 0; }
-  #public-header .public-header-account { justify-content: stretch; border-top: 1px solid var(--pv-edge); padding: 14px 0 4px; }
+  #public-header .public-header-account { flex-shrink: 0; justify-content: stretch; border-top: 1px solid var(--pv-edge); padding: 14px 0 4px; }
   #public-header .public-header-account-button { flex: 1; }
   #public-header .public-header-account-name { flex: 1; align-self: center; }
 }

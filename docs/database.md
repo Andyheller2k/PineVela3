@@ -926,3 +926,9 @@ credentials and persistent setup lockouts remain private. Provider accounts are
 created through Supabase Auth Admin after verified owner/key checks, never through
 SQL password writes. The additive wrapper verifies all 86 prerequisite migration
 digests and can be repeated safely. See [deployment evidence](resident-pin-media-update-2026-11-05.md).
+
+## Public catalog pagination
+
+Migration `20261118120000` adds indexes for the listing creation time and residence
+registration time, each with an ID tie-breaker for continuation. The existing
+private catalog views and role grants determine publication for every page.

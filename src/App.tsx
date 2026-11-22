@@ -10,7 +10,6 @@ import LegalTermsBoundary from './components/LegalTermsBoundary';
 import AnalyticsNavigation from './components/AnalyticsNavigation';
 import MobileBrowserReturn from './components/MobileBrowserReturn';
 import { AuthProvider,useAuth } from './context/AuthContext';
-import { NotificationProvider } from './context/NotificationContext';
 import {DevicePushProvider} from './context/DevicePushContext';
 import PageDeviceNotification,{DevicePushContinuation,PageDeviceNotificationSettings} from './components/PageDeviceNotifications';
 import { PlatformAccessBoundary,PlatformSettingsProvider } from './context/PlatformSettingsContext';
@@ -28,12 +27,12 @@ import { installedAppRedirect,useInstalledAppMode } from './lib/appMode';
 import AppLaunchLoader, { AppLaunchReady } from './components/AppLaunchLoader';
 import RouteLoadingSpinner from './components/RouteLoadingSpinner';
 import { appLaunch } from './lib/appLaunch';
-import { NATIVE_APP } from './native/environment';
 
 // Component imports
 const Page1Public = lazy(() => import('./components/Page1Public'));
 const PagePublicResidence = lazy(() => import('./components/PagePublicResidence'));
 const PagePublicStore = lazy(() => import('./components/PagePublicStore'));
+const PagePublicListing = lazy(() => import('./components/PagePublicListing'));
 const PagePublicMarket = lazy(() => import('./components/PagePublicMarket'));
 const PagePaymentReturn = lazy(() => import('./components/PagePaymentReturn'));
 const PageStaffInvitation = lazy(() => import('./components/PageStaffInvitation'));
@@ -159,7 +158,7 @@ function AppContent() {
 
   return (
     <AnimatePresence mode="wait">
-      <Routes location={location} key={location.pathname}>
+      <Routes location={location} key={location.pathname.startsWith('/user/dashboard') ? '/user/dashboard' : location.pathname}>
         {/* 1. PUBLIC ROUTE */}
         <Route
           path="/"
@@ -172,6 +171,7 @@ function AppContent() {
 
         <Route path="/pineresidence" element={<PageWrapper loadingFallback={<p role="status" className="p-8 text-center text-sm text-slate-500">Loading residences…</p>}><PagePublicResidence /></PageWrapper>} />
         <Route path="/pinemarket/stores/:storeId" element={<PageWrapper><PagePublicStore /></PageWrapper>} />
+        <Route path="/pinemarket/items/:listingId" element={<PageWrapper><PagePublicListing /></PageWrapper>} />
         <Route path="/pinemarket" element={<PageWrapper loadingFallback={<p role="status" className="p-8 text-center text-sm text-slate-500">Loading PineMarket…</p>}><PagePublicMarket /></PageWrapper>} />
         <Route path="/faq" element={<PageWrapper smoothEntry loadingFallback={<p role="status" className="p-8 text-center text-sm text-slate-500">Loading frequently asked questions…</p>}><PageFAQ /></PageWrapper>} />
         <Route path="/why-us" element={<PageWrapper smoothEntry loadingFallback={<p role="status" className="p-8 text-center text-sm text-slate-500">Loading Why PineVela…</p>}><PageWhyUs /></PageWrapper>} />
@@ -189,7 +189,7 @@ function AppContent() {
           path="/login"
           element={
             <PageWrapper smoothEntry loadingFallback={<p role="status" className="p-8 text-center text-sm text-slate-500">Loading sign in…</p>}>
-              {NATIVE_APP ? <NativeAuthEntry /> : <PageUnifiedLogin />}
+              {installedApp ? <NativeAuthEntry /> : <PageUnifiedLogin />}
             </PageWrapper>
           }
         />
@@ -257,7 +257,7 @@ function AppContent() {
 
         {/* 2I. USER CONSOLE ROUTE */}
         <Route
-          path="/user/dashboard"
+          path="/user/dashboard/*"
           element={
             <ProtectedRoute allowedRoles={portalRoles('primary')}>
               <PageWrapper>
@@ -388,24 +388,22 @@ export default function App() {
               <AppLaunchLoader />
               <PlatformAccessBoundary>
                 <LegalTermsBoundary>
-                <DevicePushProvider>
-                <DevicePushContinuation />
-                <NotificationProvider>
-                  <div className="app-canvas min-h-screen flex flex-col relative overflow-hidden">
-                    <ThemeEnvironment />
-                    <MobileNavigationLayout />
-                    <NavigationIconMotion />
-                    <FormFeedback />
-                    <ApprovalKeyPrompt />
-                    <AdminMessageNotice />
-                    <ManagerSecretKey />
-                    <AccountAccessNotice />
-                    <div className="flex-1 z-10 flex flex-col">
-                      <AppContent />
+                  <DevicePushProvider>
+                    <DevicePushContinuation />
+                    <div className="app-canvas min-h-screen flex flex-col relative overflow-hidden">
+                      <ThemeEnvironment />
+                      <MobileNavigationLayout />
+                      <NavigationIconMotion />
+                      <FormFeedback />
+                      <ApprovalKeyPrompt />
+                      <AdminMessageNotice />
+                      <ManagerSecretKey />
+                      <AccountAccessNotice />
+                      <div className="flex-1 z-10 flex flex-col">
+                        <AppContent />
+                      </div>
                     </div>
-                  </div>
-                </NotificationProvider>
-                </DevicePushProvider>
+                  </DevicePushProvider>
                 </LegalTermsBoundary>
               </PlatformAccessBoundary>
             </PlatformSettingsProvider>

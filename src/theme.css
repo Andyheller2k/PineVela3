@@ -19,6 +19,11 @@
   --pv-link: #003566;
   --pv-muted: #52657c;
   --pv-glass: rgb(255 255 255 / .96);
+  --pv-chrome-light: rgb(255 255 255 / .80);
+  --pv-chrome-dark: rgb(0 29 61 / .82);
+  --pv-chrome-surface: var(--pv-chrome-light);
+  --pv-chrome-solid: #ffffff;
+  --pv-chrome-filter: blur(10px) saturate(1.08);
   --pv-edge: rgb(0 29 61 / .14);
   --pv-panel: #ffffff;
   --pv-field: #ffffff;
@@ -61,6 +66,8 @@
   --pv-on-action: #ffffff;
 }
 :root[data-theme="dark"] {
+  --pv-chrome-surface: var(--pv-chrome-dark);
+  --pv-chrome-solid: #001d3d;
   --pv-canvas: #001d3d;
   --pv-text: #dce7f3;
   --pv-heading: #ffd60a;

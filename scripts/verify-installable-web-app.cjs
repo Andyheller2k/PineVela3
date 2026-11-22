@@ -112,13 +112,16 @@ async function freePort() {
     // Chromium's media override does not implement display-mode. Emulate iOS's
     // documented home-screen launch signal only; no identity/API/data is replaced.
     await command('Page.addScriptToEvaluateOnNewDocument', {source: `Object.defineProperty(navigator, 'standalone', {configurable: true, value: true});`});
-    await navigate(origin + '/?standalone-check=1#/login'); await until(login, 'Installed environment entry');
+    const welcome = `!!document.querySelector('[data-native-welcome]')`;
+    await navigate(origin + '/?standalone-check=1#/login'); await until(welcome, 'Installed welcome entry');
     check(await evaluate(`navigator.standalone === true`), 'Browser environment emulates the iOS home-screen signal');
     for (const route of ['/', '/why-us', '/unknown-page']) {
-      await navigate(origin + '/#' + route); await until(`(${login}) && location.hash === '#/login'`, 'Installed login redirect');
+      await navigate(origin + '/#' + route); await until(`(${welcome}) && location.hash === '#/login'`, 'Installed welcome redirect');
       check(await evaluate(`location.hash === '#/login'`), 'Installed marketing/fallback route redirects: ' + route);
       check(await evaluate(`!document.querySelector('button[aria-label="PineVela home"]') && !document.querySelector('.login-home-link') && !document.querySelector('.pv-install-button')`), 'Installed login hides landing and install actions');
     }
+    await evaluate(`document.querySelector('[data-native-welcome-login]').click()`); await until(login, 'Installed sign-in card');
+    check(await evaluate(`!!document.querySelector('[aria-label="PineVela welcome"]')`), 'Installed sign-in returns to its welcome screen');
     await navigate(origin + '/#/faq?from=/login');
     await until(`!!document.querySelector('nav[aria-label="Help navigation"]')`, 'Installed FAQ');
     check(await evaluate(`location.hash.startsWith('#/faq') && document.querySelector('nav[aria-label="Help navigation"]').innerText.includes('Sign in')`), 'Installed FAQ stays accessible and returns to sign in');
@@ -141,7 +144,7 @@ async function freePort() {
     check(await evaluate(`!document.querySelector('input') && !document.querySelector('#root') && !document.body.innerText.includes('PineVela needs an internet connection')`), 'Browser offline page contains no cached account page, form or custom PineVela notice');
     await command('Network.emulateNetworkConditions', {offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1}, workerSession);
     await command('Network.emulateNetworkConditions', {offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1});
-    await navigate(origin + '/#/login'); await until(login, 'Online recovery');
+    await navigate(origin + '/#/login'); await until(welcome, 'Online recovery returns to welcome');
     check(await evaluate(`(async()=> (await caches.keys()).length === 0)()`), 'Offline/online navigation retains empty Cache Storage');
     check(mutations.length === 0, 'No account or authentication mutation requested');
     check(exceptions.length === 0, 'No app runtime exceptions');

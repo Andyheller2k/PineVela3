@@ -21,17 +21,34 @@
       ]
     },
     "allowImportingTsExtensions": true,
-    "noEmit": true
+    "noEmit": true,
+    "esModuleInterop": true,
+    "types": [
+      "node",
+      "vite/client"
+    ],
+    "baseUrl": "."
   },
   "exclude": [
-    "node_modules",
+    ".ios-build",
     ".security",
-    "dist",
-    "dist-supabase",
-    "dist-supabase-backend",
-    "dist-mobile",
     "android",
     "build",
-    "coverage"
+    "coverage",
+    "dist",
+    "dist-*",
+    "dist-mobile",
+    "dist-supabase",
+    "dist-supabase-backend",
+    "ios",
+    "node_modules",
+    "releases"
+  ],
+  "include": [
+    "*.ts",
+    "src",
+    "supabase",
+    "tests",
+    "scripts"
   ]
 }

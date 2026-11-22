@@ -1,42 +1,34 @@
 import { useEffect, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowRight, Building2, LockKeyhole, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { filterResidences, type Residence } from '../lib/residenceCatalog';
+import type { Residence } from '../lib/residenceCatalog';
+import { CATALOG_PREVIEW_SIZE } from '../../catalogFilters';
+import { usePublicResidence, usePublicResidences } from '../hooks/usePublicCatalog';
 import { publicLoginPath } from '../lib/publicContinuation';
 import ResidenceCard from './ResidenceCard';
 import ResidenceDetails from './ResidenceDetails';
 import DashboardOverlay from './DashboardOverlay';
 import PublicCatalogRail from './PublicCatalogRail';
+import CatalogLoadMore from './CatalogLoadMore';
 
 export default function PublicResidenceCatalog({ preview = false, searchQuery = '' }: { preview?: boolean; searchQuery?: string }) {
   const Heading = preview ? 'h2' : 'h1';
   const navigate = useNavigate();
   const [params,setParams]=useSearchParams();
   const { user } = useAuth();
-  const { data: hostels = [], isPending, isError, refetch } = useQuery<Residence[]>({
-    queryKey: ['hostels'],
-    queryFn: async ({ signal }) => {
-      const response = await fetch('/api/hostels', { signal });
-      if (!response.ok) throw new Error('Unable to load residences');
-      const data = await response.json();
-      if (!Array.isArray(data)) throw new Error('Unable to load residences');
-      return data;
-    },
-    refetchInterval: 30000,
-  });
+  const { query, items } = usePublicResidences(searchQuery, preview ? CATALOG_PREVIEW_SIZE : undefined);
   const [selected, setSelected] = useState<Residence | null>(null);
   const requested=params.get('property');
-  useEffect(()=>{
-    if(preview||!requested||!hostels.length)return;
-    const property=hostels.find(item=>item.id===requested);if(property)setSelected(property);
-    const next=new URLSearchParams(params);next.delete('property');setParams(next,{replace:true});
-  },[requested,preview,hostels]);
+  const property = usePublicResidence(requested, !preview);
+  useEffect(() => {
+    if (preview || !requested || !property.isSuccess) return;
+    if (property.data) setSelected(property.data);
+    const next = new URLSearchParams(params);
+    next.delete('property'); setParams(next, { replace: true });
+  }, [requested, preview, property.isSuccess, property.data, params, setParams]);
   const [activation, setActivation] = useState<Residence | null>(null);
-  const [visibleCount, setVisibleCount] = useState(24);
-  const filtered = filterResidences(hostels, searchQuery);
-  const shown = preview ? filtered : filtered.slice(0, visibleCount);
+  const shown = preview ? items.slice(0, CATALOG_PREVIEW_SIZE) : items;
   const next = activation ? `/user/dashboard?${new URLSearchParams({ residence: activation.id, residenceAction: 'activate' })}` : undefined;
   const activate = (hostel: Residence) => {
     if (user?.role === 'user') navigate(`/user/dashboard?${new URLSearchParams({ residence: hostel.id, residenceAction: 'activate' })}`);
@@ -48,12 +40,13 @@ export default function PublicResidenceCatalog({ preview = false, searchQuery = 
       <div><Heading className={`${preview ? 'text-3xl' : 'text-lg'} font-black text-slate-900 flex items-center gap-2`}><Building2 className="w-5 h-5 text-blue-700" />PineResidence</Heading><p className="text-xs text-slate-500 font-semibold mt-1">Explore verified residences and accommodations.</p></div>
       {preview && <button type="button" onClick={() => navigate(`/pineresidence${searchQuery ? `?search=${encodeURIComponent(searchQuery)}` : ''}`)} className="flex items-center gap-2 rounded-xl bg-blue-900 hover:bg-blue-800 px-4 py-2.5 text-xs font-black text-white">Explore Residence <ArrowRight size={16} /></button>}
     </div>
-    {isPending ? <p role="status" className="p-8 text-center text-sm font-semibold text-slate-500">Loading residences…</p>
-      : isError ? <div role="alert" className="rounded-2xl border border-rose-200 bg-rose-50 p-6 text-center text-sm text-rose-800"><p>Residences could not load. Please try again.</p><button type="button" onClick={() => refetch()} className="mt-3 rounded-xl bg-blue-600 px-4 py-2 text-white font-bold">Try again</button></div>
+    {requested && !preview && property.isError && <p role="alert">This residence could not load. <button type="button" className="market-text-button" onClick={() => void property.refetch()}>Try again</button></p>}
+    {query.isPending ? <p role="status" className="p-8 text-center text-sm font-semibold text-slate-500">Loading residences…</p>
+      : query.isError && !query.data ? <div role="alert" className="rounded-2xl border border-rose-200 bg-rose-50 p-6 text-center text-sm text-rose-800"><p>Residences could not load. Please try again.</p><button type="button" onClick={() => void query.refetch()} className="mt-3 rounded-xl bg-blue-600 px-4 py-2 text-white font-bold">Try again</button></div>
       : !shown.length ? <div className="p-8 text-center space-y-2"><Building2 className="w-8 h-8 text-slate-300 mx-auto" /><p className="text-sm font-bold text-slate-700">{searchQuery ? 'No matching residences found' : 'No registered residences available yet'}</p></div>
-      : preview ? <PublicCatalogRail label="PineResidence">{cards}</PublicCatalogRail>
+      : preview ? <PublicCatalogRail label="PineResidence" orbit>{cards}</PublicCatalogRail>
       : <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">{cards}</div>}
-    {!preview && shown.length < filtered.length && <button type="button" onClick={() => setVisibleCount(count => count + 24)} className="rounded-xl border border-slate-200 bg-slate-100 px-5 py-2 text-xs font-bold">Load more residences ({shown.length} of {filtered.length})</button>}
+    {!preview && <CatalogLoadMore label="Load more residences" query={query} />}
     {selected && <ResidenceDetails key={selected.id} hostel={selected} onClose={() => setSelected(null)} onActivate={activate} />}
     {activation && <DashboardOverlay layer={200} aria-label="Sign in to PineResidence" onClose={() => setActivation(null)} className="fixed inset-0 bg-slate-950/70 backdrop-blur-xl flex items-center justify-center p-4">
       <section className="relative w-full max-w-sm rounded-3xl bg-white border border-blue-200 p-7 shadow-2xl text-center space-y-5">

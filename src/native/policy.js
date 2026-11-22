@@ -4,14 +4,17 @@
   document.addEventListener('click', event => {
     const anchor = event.target instanceof Element ? event.target.closest('a[href]') : null;
     if (!anchor) return;
-    const destination = new URL(anchor.getAttribute('href'), location.href);
     if (document.documentElement.dataset.nativePreview !== 'true') {
       // The native WebView client opens external HTTPS links in the browser;
       // force target=_self so no secondary WebView can inherit bridge access.
       anchor.target = '_self';
       return;
     }
-    if (destination.origin === location.origin) {
+    let destination;
+    try { destination = new URL(anchor.getAttribute('href'), location.href); }
+    catch { event.preventDefault(); return; }
+    if (destination.protocol === location.protocol && destination.hostname === location.hostname
+      && destination.port === location.port && !destination.username && !destination.password) {
       if (anchor.target === '_blank') {
         event.preventDefault();
         location.assign(destination.href);

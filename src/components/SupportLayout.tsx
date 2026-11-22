@@ -5,6 +5,7 @@ import PineLogo from './PineLogo';
 import { useAuth } from '../context/AuthContext';
 import { useInstalledAppMode } from '../lib/appMode';
 import ThemeToggle from './ThemeToggle';
+import { NATIVE_APP } from '../native/environment';
 
 export function supportHome(user: any) {
   if (!user) return '/';
@@ -17,13 +18,13 @@ export default function SupportLayout({ children, publicPage = false }: { childr
   const home = !user && installedApp ? '/login' : supportHome(user);
   const { pathname } = useLocation();
   const currentPage = pathname.replace(/\/+$/, '') || '/';
-  return <div className={`support-surface page-canvas min-h-dvh ${publicPage ? 'support-public-page' : ''}`}>
+  return <div className={`support-surface page-canvas min-h-dvh ${NATIVE_APP ? 'support-native-page' : ''} ${publicPage ? 'support-public-page' : ''}`}>
     <a className="public-skip-link" href="#support-main" onClick={event => { event.preventDefault(); document.getElementById('support-main')?.focus(); }}>Skip to content</a>
     <header data-portal-navigation="header" data-support-header className="border-b border-slate-200 px-4 py-4 sm:px-8">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3">
-        <Link to={home} aria-label={!user && installedApp ? 'PineVela sign in' : 'PineVela home'}><PineLogo size={34} /></Link>
+        <Link to={home} aria-label={!user && installedApp ? (NATIVE_APP ? 'PineVela welcome' : 'PineVela sign in') : 'PineVela home'}><PineLogo size={34} /></Link>
         <nav aria-label="Help navigation" className="flex items-center gap-2">
-          <Link to={home} className="inline-flex items-center gap-1 rounded-xl px-3 py-2 text-xs font-bold text-blue-800"><ArrowLeft size={16} aria-hidden="true" />{user ? 'Dashboard' : installedApp ? 'Sign in' : 'Home'}</Link>
+          <Link to={home} className="inline-flex items-center gap-1 rounded-xl px-3 py-2 text-xs font-bold text-blue-800"><ArrowLeft size={16} aria-hidden="true" />{user ? 'Dashboard' : installedApp ? (NATIVE_APP ? 'Welcome' : 'Sign in') : 'Home'}</Link>
           <Link to={`/faq?from=${publicPage ? '/faq' : encodeURIComponent(supportHome(user))}`} aria-current={currentPage === '/faq' ? 'page' : undefined} className="support-nav-link rounded-xl px-3 py-2 text-xs font-bold text-blue-800">FAQ</Link>
           <Link to={`/help?from=${publicPage ? '/faq' : encodeURIComponent(supportHome(user))}`} aria-current={currentPage === '/help' ? 'page' : undefined} className="support-nav-link inline-flex items-center gap-1 rounded-xl px-3 py-2 text-xs font-bold text-blue-800"><CircleHelp size={17} aria-hidden="true" />Help</Link>
         </nav>

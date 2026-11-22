@@ -1,13 +1,10 @@
 /* One quiet surface, a golden edge, and restrained character-specific accents. */
 .pv-companion-avatar { display: block; width: 46px; height: 46px; flex: none; border-radius: 30%; }
-html[data-theme] .pv-companion-launcher { position: fixed; right: 24px; bottom: 24px; z-index: 45; display: flex; align-items: center; gap: 10px; padding: 7px 17px 7px 7px; border: 1px solid #ffc3009c; border-radius: 24px; background: #001d3de8; color: #fff5cc; box-shadow: 0 8px 32px #00081430; backdrop-filter: blur(18px); cursor: pointer; transition: transform 160ms, box-shadow 160ms; }
+html[data-theme] .pv-companion-launcher { position: fixed; right: max(18px, env(safe-area-inset-right)); bottom: calc(28px + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))); z-index: 45; display: grid; place-items: center; width: 46px; height: 46px; padding: 0; border: 1px solid var(--pv-edge); border-radius: 50%; background: color-mix(in srgb, var(--pv-panel) 50%, transparent); color: var(--pv-link); box-shadow: 0 3px 14px #00081418; backdrop-filter: blur(12px); cursor: pointer; transition: transform 160ms, box-shadow 160ms; }
 html[data-theme] .pv-companion-launcher:hover { transform: translateY(-3px); box-shadow: 0 12px 34px #00081455; }
-.pv-companion-nav-slot { display: contents; }
-.pv-companion-nav-launcher { flex: 1 1 0; width: auto; min-width: 0; padding: .25rem .125rem; color: var(--pv-muted); cursor: pointer; }
 .pv-companion-ai-icon { display: block; flex: none; }
-.pv-companion-nav-launcher .pv-companion-badge { min-width: 15px; height: 15px; right: -7px; top: -4px; font-size: 8px; padding-inline: 2px; }
-.pv-companion-launcher-icon { display: grid; place-items: center; width: 38px; height: 38px; border: 1px solid #ffc30033; border-radius: 14px; background: #ffc30014; color: #ffd60a; }
-.pv-companion-launcher-label { text-align: left; line-height: 1.5; font-size: 14px; font-weight: 750; color: #ffd60a; }
+.pv-companion-launcher-icon { display: grid; place-items: center; width: 38px; height: 38px; color: inherit; }
+.pv-companion-launcher-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .pv-companion-badge { position: absolute; right: -3px; top: -5px; min-width: 21px; height: 21px; padding-inline: 4px; display: grid; place-items: center; border: 2px solid #001d3d; background: #ffd60a; color: #001d3d; border-radius: 99px; font-size: 10px; font-weight: 800; }
 html[data-theme] .pv-companion-overlay { --cc-text: #eff4ff; --cc-muted: #d5dfed; --cc-panel: #00172b61; --cc-glass-filter: blur(16px) saturate(1.15) brightness(.6); --cc-surface: #00356626; --cc-line: #a5b8ed35; --cc-user: #00356666; position: fixed; inset: 0; padding: 28px; display: flex; align-items: center; justify-content: center; background: #00081414; color: var(--cc-text); backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px); font-family: inherit; }
 html[data-theme='light'] .pv-companion-overlay { --cc-text: #001d3d; --cc-muted: #102c4d; --cc-panel: #fafcff94; --cc-glass-filter: blur(16px) saturate(1.15) brightness(1.08); --cc-surface: #ffffff45; --cc-line: #00356626; --cc-user: #ffd60a35; background: #001d3d0a; }
@@ -103,7 +100,8 @@ html[data-theme] .pv-companion-primary { display: inline-flex; align-items: cent
 html[data-theme] .pv-companion-panel button:disabled { opacity: .5; cursor: default; }
 html[data-theme] .pv-companion-panel :is(button,input,select):focus-visible, html[data-theme] .pv-companion-launcher:focus-visible { outline: 2px solid #b58b00; outline-offset: 3px; }
 @media (max-width: 1023px) {
-  html[data-theme] .pv-companion-launcher { display: none; }
+  html[data-theme] .pv-companion-launcher { bottom: calc(116px + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))); }
+  html[data-theme] .user-dashboard[data-market-detail-route] .pv-companion-launcher { bottom: calc(88px + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))); }
 }
 @media (max-width: 640px) {
   html[data-theme] .pv-companion-overlay { padding: 10px; padding-top: max(10px, env(safe-area-inset-top)); padding-bottom: max(10px, env(safe-area-inset-bottom)); }

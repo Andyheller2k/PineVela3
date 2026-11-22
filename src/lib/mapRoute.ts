@@ -1,3 +1,4 @@
+import { anySignal, timeoutSignal } from './abortSignals';
 import { distanceKm, servicePoint, type MapPoint } from '../../serviceLocation';
 
 export type RouteMode = 'walking' | 'driving';
@@ -179,7 +180,7 @@ export async function fetchMapRoute(origin: MapPoint, destination: MapPoint, mod
     costing: mode === 'walking' ? 'pedestrian' : 'auto', units: 'kilometers', language: 'en-US',
     directions_type: 'instructions', alternates: 0,
   }));
-  const signal = options.signal ? AbortSignal.any([options.signal, AbortSignal.timeout(20_000)]) : AbortSignal.timeout(20_000);
+  const signal = options.signal ? anySignal([options.signal, timeoutSignal(20_000)]) : timeoutSignal(20_000);
   const predecessor = requestQueue;
   let release!: () => void;
   const slot = new Promise<void>(resolve => { release = resolve; });

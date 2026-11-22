@@ -7,12 +7,16 @@ import { applyBrowserChrome } from '../lib/browserChrome';
 import { isAuthPage, isPhoneAuth, subscribePhoneAuthViewport } from '../lib/mobileAuthAppearance';
 import { DEVICE_THEME_KEY, isThemePreference, readSystemTheme, resolveTheme, subscribeSystemTheme, type Theme, type ThemePreference } from '../lib/themePreference';
 import { NATIVE_APP } from '../native/environment';
+import { useInstalledAppMode } from '../lib/appMode';
 
 export type { Theme, ThemePreference } from '../lib/themePreference';
 const read = (key: string): ThemePreference | null => { try { const value = localStorage.getItem(key); return isThemePreference(value) ? value : null; } catch { return null; } };
 const cache = (key: string, value: ThemePreference) => { try { localStorage.setItem(key, value); } catch { /* Theme selection still works when storage is unavailable. */ } };
 const remove = (key: string) => { try { localStorage.removeItem(key); } catch {} };
-const initialPreference = (): ThemePreference => read(DEVICE_THEME_KEY) ?? 'system';
+const initialPreference = (): ThemePreference => {
+  const boot = NATIVE_APP && typeof document !== 'undefined' ? document.documentElement.dataset.themePreference : undefined;
+  return isThemePreference(boot) ? boot : read(DEVICE_THEME_KEY) ?? 'system';
+};
 type Change = { identity: string; contextId: string; theme: ThemePreference; revision: number };
 const sameChange = (a: Change | null, b: Change) => a?.identity === b.identity && a.contextId === b.contextId && a.revision === b.revision;
 const ThemeContext = createContext<{
@@ -24,8 +28,9 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const { pathname, search } = useLocation();
   const { user, loading } = useAuth();
   const authPage = isAuthPage(pathname);
+  const installedApp = useInstalledAppMode();
   const publicAppearance = isPublicAppearance(pathname, search, !!user);
-  const appearanceLocked = authPage && !NATIVE_APP;
+  const appearanceLocked = authPage && !installedApp;
   const [preference, updatePreference] = useState<ThemePreference>(initialPreference);
   const systemTheme = useSyncExternalStore(
     useCallback(notify => preference === 'system' ? subscribeSystemTheme(notify) : () => {}, [preference]),

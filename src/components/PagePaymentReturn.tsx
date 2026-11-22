@@ -3,10 +3,13 @@ import { Link,useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { clearPendingPayment,pendingPaymentReference } from '../lib/payments';
 import { queryClient } from '../lib/queryClient';
+import {androidSellerAccountOnly, ANDROID_SELLER_BILLING_MESSAGE} from '../lib/sellerBilling';
 
 export default function PagePaymentReturn() {
+  const nativeAndroid=androidSellerAccountOnly();
   const [params] = useSearchParams();
   const { apiFetch, user, updateUser } = useAuth();
+  const accountOnlyBilling=nativeAndroid && user?.role !== 'manager';
   const [busy, setBusy] = useState(false), [error, setError] = useState(''), [result, setResult] = useState<any>(null);
   const [pendingData,setPending]=useState<{account?:string;rows:any[]}>({rows:[]}),[selected,setSelected]=useState<{account?:string;reference:string}|null>(null);
   const pending=pendingData.account===user?.id?pendingData.rows:[];
@@ -21,12 +24,13 @@ export default function PagePaymentReturn() {
   useEffect(()=>{setBusy(false);setError('');setResult(null);},[reference]);
   useEffect(()=>{
     setPending({rows:[]});setSelected(null);
-    if((!user) || !['merchant','manager'].includes(user.role))return;
+    if(accountOnlyBilling || (!user) || !['merchant','manager'].includes(user.role))return;
     let live=true;const id=user.id,epoch=generation.current;
     void apiFetch('/api/payments/paystack/pending').then(rows=>{if(live && account.current===id && generation.current===epoch)setPending({account:id,rows:Array.isArray(rows)?rows:[]});}).catch(err=>{if(live && account.current===id && generation.current===epoch)setError(err.message || 'Could not load unfinished payments.');});
     return()=>{live=false;};
   },[user?.id]);
   async function verify() {
+    if(accountOnlyBilling)return;
     const id=user?.id,epoch=generation.current;
     const current=()=>mounted.current && account.current===id && generation.current===epoch;
     setBusy(true); setError('');
@@ -41,6 +45,7 @@ export default function PagePaymentReturn() {
     } catch (err: any) { if(current())setError(err.message || 'Payment could not be verified.'); }
     finally { if(current())setBusy(false); }
   }
+  if(accountOnlyBilling)return <main className="page-canvas flex min-h-screen items-center justify-center p-6"><section aria-label="Seller account access" className="w-full max-w-lg space-y-5 rounded-3xl border border-blue-200 bg-white/80 p-8 text-slate-900 shadow-xl dark:border-blue-800 dark:bg-blue-950/80 dark:text-white"><h1 className="text-2xl font-bold">Your seller account</h1><p className="text-sm leading-6">{ANDROID_SELLER_BILLING_MESSAGE}</p><Link className="block rounded-xl bg-blue-600 p-3 text-center text-white dark:bg-yellow-400 dark:text-blue-950" to={user?.role==='manager'?'/manager/dashboard':'/digital-market'}>Back to my account</Link></section></main>;
   return <main className="page-canvas flex min-h-screen items-center justify-center p-6"><section className="w-full max-w-lg space-y-5 rounded-3xl border border-blue-200 bg-white/80 p-8 text-slate-900 shadow-xl">
     <h1 className="text-2xl font-bold">Confirm your PineVela payment</h1>
     <p className="text-sm">Your account is activated only after PineVela verifies the transaction directly with Paystack.</p>

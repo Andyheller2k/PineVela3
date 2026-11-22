@@ -1,8 +1,8 @@
+import { anySignal, timeoutSignal } from '../lib/abortSignals';
 import {companionSubmission,confirmedCompanionProviderRejection,releaseRejectedCompanionSubmission,type ConfirmedCompanionProviderRejection} from '../lib/companionSubmission';
 import { CompanionLoadGate } from '../lib/companionLoad';
 import { companionProvider, companionProviderAccepted, companionConsentHeaders, type CompanionProvider } from '../lib/companionConsent';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { createPortal } from 'react-dom';
 import { motion, useReducedMotion } from 'motion/react';
 import { ArrowUp, ArrowUpRight, Bell, Check, ChevronLeft, LoaderCircle, Settings2, ShieldCheck, Sparkles, Trash2, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
@@ -12,7 +12,6 @@ import { COMPANIONS, DEFAULT_COMPANION_PREFERENCES, companionById, companionRetr
   type CompanionPreferences, type CompanionTurn } from '../../companionModel';
 import DashboardOverlay from './DashboardOverlay';
 import CompanionAvatar from './CompanionAvatar';
-import CompanionNavigationButton from './CompanionNavigationButton';
 import { renderAvatarGraphic } from './UserAvatarSelector';
 import '../companion.css';
 
@@ -21,12 +20,12 @@ type State = { preferences: CompanionPreferences; firstName: string; turns: Comp
 class CompanionRequestError extends Error {
   constructor(message: string, public retryAt = 0, public providerRejection?:ConfirmedCompanionProviderRejection) { super(message); }
 }
-export default function PineVelaCompanion({ unreadCount = 0, navigationTarget }: { unreadCount?: number; navigationTarget?: HTMLElement | null }) {
+export default function PineVelaCompanion({ unreadCount = 0 }: { unreadCount?: number }) {
   const { user } = useAuth();
   // A keyed child prevents one frame of another account's preferences/history.
-  return user?.role === 'user' ? <CompanionSession key={`${user.id}:${currentSessionGeneration()}`} accountId={user.id} unreadCount={unreadCount} navigationTarget={navigationTarget} /> : null;
+  return user?.role === 'user' ? <CompanionSession key={`${user.id}:${currentSessionGeneration()}`} accountId={user.id} unreadCount={unreadCount} /> : null;
 }
-function CompanionSession({ accountId, unreadCount, navigationTarget }: { accountId: string; unreadCount: number; navigationTarget?: HTMLElement | null }) {
+function CompanionSession({ accountId, unreadCount }: { accountId: string; unreadCount: number }) {
   const reduceMotion = useReducedMotion();
   const { user } = useAuth(), navigate = useNavigate();
   const submissionScope=useRef(JSON.stringify([accountId,currentSessionGeneration()])).current;
@@ -59,7 +58,7 @@ function CompanionSession({ accountId, unreadCount, navigationTarget }: { accoun
       headers.set('X-PineVela-Profile-Context', accountId);
       const response = await sessionFetch('/api/companion' + path, { ...options,
         headers,
-        signal: AbortSignal.any([controller.signal, AbortSignal.timeout(55000), ...(options.signal ? [options.signal] : [])]) });
+        signal: anySignal([controller.signal, timeoutSignal(55000), ...(options.signal ? [options.signal] : [])]) });
       const data = await response.json().catch(error => { if (controller.signal.aborted || options.signal?.aborted) throw error; return null; });
       if (!response.ok) throw new CompanionRequestError(data?.error || 'Your companion could not connect. Please try again.',
         response.status === 429 || response.headers.has('Retry-After') ? Date.now() + companionRetryAfter(response.headers.get('Retry-After')) * 1000 : 0,
@@ -181,7 +180,6 @@ function CompanionSession({ accountId, unreadCount, navigationTarget }: { accoun
       <span className="pv-companion-launcher-label">Ask AI</span>
       {notificationBadge}
     </button>
-    {navigationTarget && createPortal(<CompanionNavigationButton open={open} onLaunch={launch} badge={notificationBadge} />, navigationTarget)}
     {open && <DashboardOverlay aria-label="PineVela companion" onClose={close} className="pv-companion-overlay" onClick={e => { if (e.target === e.currentTarget) close(); }}>
       <motion.section initial={{ opacity: 0, y: reduceMotion ? 0 : 18, scale: reduceMotion ? 1 : .985 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}

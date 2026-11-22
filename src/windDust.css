@@ -46,9 +46,31 @@ html[data-theme="dark"] .wind-dust {
   --pv-wind-blue: #4f90c0;
   --pv-wind-gold: #ffc300;
   --pv-wind-sky: #ffd60a;
-  z-index: 3;
+  z-index: -1;
   opacity: .48;
   mask-image: linear-gradient(90deg, transparent, #0003 30%, #000b 65%, #000);
+}
+/* Full-width cached textures pass behind the portrait and welcome content.
+   Keep the copy side quieter so its text retains contrast. */
+html[data-theme] .landing-peak-hero > .wind-dust--hero {
+  opacity: .72;
+  mask-image: linear-gradient(90deg, #0005 0%, #0005 50%, #000b 75%, #000);
+}
+html[data-theme="light"] .landing-peak-hero > .wind-dust--hero {
+  --pv-wind-blue: #2589e6;
+  --pv-wind-gold: #6ac3ff;
+  --pv-wind-sky: #bce8ff;
+}
+html[data-theme="dark"] .landing-peak-hero > .wind-dust--hero {
+  --pv-wind-blue: #946000;
+  --pv-wind-gold: #ffc300;
+  --pv-wind-sky: #fff1aa;
+}
+.landing-peak-hero > .wind-dust--hero .wind-dust__layer { animation-duration: 44s; animation-delay: -28s; }
+.landing-peak-hero > .wind-dust--hero .wind-dust__layer:nth-child(2) { animation-duration: 62s; animation-delay: -9s; }
+@media (max-width: 1023px) {
+  /* Stacked copy spans the viewport; keep the full-width backdrop restrained. */
+  html[data-theme] .landing-peak-hero > .wind-dust--hero { mask-image: linear-gradient(#0005, #0005); }
 }
 @media (prefers-reduced-motion: reduce), (forced-colors: active) {
   .wind-dust { display: none; }

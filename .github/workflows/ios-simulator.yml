@@ -1,0 +1,123 @@
+name: PineVela iOS Simulator build
+
+# Manual hosted build for the private iOS development repository.
+# Compile an unsigned baseline, then use local Simulator signing for runtime
+# tests. No Apple credentials, device distribution or deployment are involved.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pinevela-ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  simulator:
+    runs-on: macos-15
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Select Xcode 26
+        run: |
+          python3 - <<'PY'
+          import os, pathlib, re
+          apps = []
+          for path in pathlib.Path('/Applications').glob('Xcode_26*.app'):
+              match = re.fullmatch(r'Xcode_(26(?:\.\d+)*)\.app', path.name)
+              if match:
+                  apps.append((tuple(map(int, match[1].split('.'))), path))
+          if not apps:
+              raise SystemExit('The hosted image needs a stable Xcode 26 installation.')
+          selected = max(apps, key=lambda item: item[0])[1] / 'Contents/Developer'
+          with open(os.environ['GITHUB_ENV'], 'a') as file:
+              file.write(f'DEVELOPER_DIR={selected}\n')
+          print(f'Selected {selected}')
+          PY
+      - run: xcodebuild -version
+      - run: npm ci --no-audit --no-fund
+      - run: npm run lint
+      - run: npm run build
+      - run: npm run ios:sync
+      - run: npm run test:mobile
+      - run: node --import tsx --test --test-concurrency=1 tests/nativeGoogleAuth.test.ts
+      - run: npm run test:device-push
+      - run: npm run test:theme
+      - run: npm run check:private-data
+      - name: Test Swift transport policies and session lifecycle
+        run: |
+          mkdir -p artifacts
+          set -o pipefail
+          swift test --package-path ios/PineVelaNativeCore 2>&1 | tee artifacts/swift-tests.log
+      - name: Test anonymous notification images and text fallback
+        run: |
+          set -o pipefail
+          swift test --package-path ios/PineVelaNotificationCore 2>&1 | tee artifacts/notification-image-tests.log
+      - name: Compile unsigned Simulator app
+        run: |
+          mkdir -p artifacts
+          set -o pipefail
+          xcodebuild -project ios/App/App.xcodeproj -scheme App \
+            -configuration Debug -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath .ios-build \
+            -resultBundlePath artifacts/PineVela.xcresult \
+            CODE_SIGNING_ALLOWED=NO build 2>&1 | tee artifacts/xcodebuild.log
+      - name: Run native isolation and UI tests on iPhone Simulator
+        run: |
+          mkdir -p artifacts
+          python3 scripts/verify-ios-simulators.py
+      - name: Package Simulator app
+        run: |
+          ditto -c -k --sequesterRsrc --keepParent \
+            .ios-build/Build/Products/Debug-iphonesimulator/App.app \
+            artifacts/PineVela-simulator.zip
+      - name: Save build artifacts and diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pinevela-ios-simulator-${{ github.run_number }}
+          path: artifacts/
+          if-no-files-found: ignore
+          retention-days: 3
+
+  push-database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: pinevela_ios_push_fixture
+          POSTGRES_PASSWORD: local_fixture_only
+          POSTGRES_DB: pinevela_ios_push_fixture
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U pinevela_ios_push_fixture -d pinevela_ios_push_fixture"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Verify migration and stale-token guards on disposable PostgreSQL
+        run: node --import tsx scripts/verify-ios-push-sql.ts
+        env:
+          PINEVELA_IOS_PUSH_SQL_FIXTURE: '1'

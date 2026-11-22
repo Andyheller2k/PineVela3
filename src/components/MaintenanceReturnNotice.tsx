@@ -1,56 +1,51 @@
+import { timeoutSignal } from '../lib/abortSignals';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { X, CheckCircle2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { sessionFetch } from '../lib/session';
+import { currentSessionGeneration, sessionFetch } from '../lib/session';
+import { useNotifications } from '../context/NotificationContext';
 import PineLogo from './PineLogo';
 
 export default function MaintenanceReturnNotice() {
   const { user } = useAuth();
-  return <MaintenanceReturnNoticeContent key={`${user?.role || ''}:${user?.id || 'signed-out'}`} />;
+  return user?.id && user.role !== 'admin'
+    ? <MaintenanceReturnNoticeContent key={`${user.role}:${user.id}:${currentSessionGeneration()}`} accountId={user.id} />
+    : null;
 }
-function MaintenanceReturnNoticeContent() {
-  const { user } = useAuth();
-  const client = useQueryClient();
+function MaintenanceReturnNoticeContent({ accountId }: { accountId: string }) {
+  const { accountNotices } = useNotifications();
   const dialog = useRef<HTMLDialogElement>(null);
   const mounted = useRef(true);
   useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;};},[]);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const queryKey = ['maintenance-return-notice', user?.role, user?.id];
-  const { data, dataUpdatedAt } = useQuery<{ serverTime: string; notice: { id: string; message: string; expiresAt: string } | null }>({
-    queryKey, enabled: !!user && user.role !== 'admin', refetchInterval: 5000,
-    queryFn: async ({signal}) => {
-      const response = await sessionFetch('/api/auth/maintenance-notice', {signal:AbortSignal.any([signal,AbortSignal.timeout(30000)])});
-      if (!response.ok) throw new Error('Notice could not load.');
-      return response.json();
-    },
-  });
-  const notice = user?.role !== 'admin' ? data?.notice : null;
+  const [hiddenNoticeId, setHiddenNoticeId] = useState<string>();
+  const data = accountNotices.maintenance;
+  const notice = data?.notice?.id !== hiddenNoticeId ? data?.notice : null;
   useEffect(() => {
     if (!notice || !data?.serverTime) return;
-    const remaining = Date.parse(notice.expiresAt) - Date.parse(data.serverTime) - Math.max(0,Date.now()-dataUpdatedAt);
-    if (!Number.isFinite(remaining) || remaining <= 0) { client.setQueryData(queryKey, { ...data, notice: null }); return; }
-    const timer = window.setTimeout(() => client.setQueryData(queryKey, { ...data, notice: null }), remaining);
+    const remaining = Date.parse(notice.expiresAt) - Date.parse(data.serverTime) - Math.max(0, Date.now() - data.receivedAt);
+    if (!Number.isFinite(remaining) || remaining <= 0) { setHiddenNoticeId(notice.id); return; }
+    const timer = window.setTimeout(() => setHiddenNoticeId(notice.id), remaining);
     return () => window.clearTimeout(timer);
-  }, [notice?.id, notice?.expiresAt, data?.serverTime, dataUpdatedAt, user?.id, user?.role, client]);
+  }, [notice?.id, notice?.expiresAt, data?.serverTime, data?.receivedAt]);
   useEffect(() => {
     const element = dialog.current;
     if (notice && element && !element.open) element.showModal();
     return () => element?.close();
-  }, [notice?.id, user?.id, user?.role]);
+  }, [notice?.id]);
   async function dismiss() {
     if (!notice || busy) return;
     setBusy(true); setError('');
     try {
-      await client.cancelQueries({ queryKey, exact: true });
       const response = await sessionFetch('/api/auth/maintenance-notice/dismiss', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ noticeId: notice.id }),
+        method: 'POST', signal: timeoutSignal(15000), headers: { 'Content-Type': 'application/json', 'X-PineVela-Profile-Context': accountId },
+        body: JSON.stringify({ noticeId: notice.id }),
       });
       if (!mounted.current) return;
       if (!response.ok) throw new Error('Please try closing this message again.');
-      client.setQueryData(queryKey, { notice: null });
+      setHiddenNoticeId(notice.id);
     } catch { if (mounted.current) setError('Please try closing this message again.'); }
     finally { if (mounted.current) setBusy(false); }
   }

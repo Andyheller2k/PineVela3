@@ -1,0 +1,45 @@
+{
+  "archive": "/home/wyse/Documents/PineVela3/releases/source/pinevela3-source-20261106.zip",
+  "zipSha256": "c2bd764c644f63b86510cd9e4579abbdbaaec2358356aa9a8365c040769213dc",
+  "zipCrcPassed": true,
+  "payloadFilesVerified": 1154,
+  "noPrivateEnvironmentIncluded": true,
+  "noPrivateRuntimeOrSavedTestDataIncluded": true,
+  "executableGradleWrapperPreserved": true,
+  "freshExtractedProject": "/var/tmp/pinevela3-source-check-8pl6ie1p/PineVela3",
+  "dependencyInstallation": {
+    "passed": true,
+    "command": "npm ci --prefer-offline --no-audit --no-fund",
+    "installedPackages": 523,
+    "usesExistingProjectNodeModules": false,
+    "offlineCacheAttempt": "Missing one or more registry packages; completed with network fallback"
+  },
+  "typeScript": {
+    "passed": true,
+    "command": "npm run lint"
+  },
+  "webAndBackendBuild": {
+    "passed": true,
+    "command": "npm run build",
+    "built": [
+      "web client",
+      "Express backend",
+      "residence worker",
+      "system wipe worker"
+    ],
+    "originalProjectDependenciesAvailableToBuild": false
+  },
+  "mobileBuildAndSync": {
+    "passed": true,
+    "command": "npm run android:sync"
+  },
+  "backendStartedAgainstDatabase": false,
+  "nativeApkBuildPerformed": false,
+  "verificationBuildOutsideOriginalProject": true,
+  "passed": true,
+  "archiveMatchesCurrentSelectedSource": true,
+  "packageAndLockUnchangedByInstall": true,
+  "verificationCopyRemoved": true,
+  "originalProjectFilesRemoved": 0,
+  "privateEnvironmentCopiedForVerification": false
+}

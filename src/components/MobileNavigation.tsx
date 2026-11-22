@@ -49,6 +49,7 @@ export default function MobileNavigation({ items, activeTab, onSelect, primaryId
     if (!nav) return;
     const itemsElement = nav.querySelector<HTMLElement>('[data-mobile-nav-items]')!;
     const surface = nav.querySelector<SVGSVGElement>('.pv-nav-surface')!;
+    const glass = nav.querySelector<HTMLElement>('.pv-nav-glass')!;
     const indicator = nav.querySelector<HTMLElement>('.pv-nav-indicator')!;
     const sideHighlight = nav.querySelector<HTMLElement>('.pv-nav-side-highlight');
     const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -75,10 +76,14 @@ export default function MobileNavigation({ items, activeTab, onSelect, primaryId
       const flat = `M0 32H${planeWidth}V${height}H0Z`;
       surface.setAttribute('viewBox', `0 0 ${planeWidth} ${height}`);
       surface.style.width = `${planeWidth}px`;
-      surface.querySelectorAll('path').forEach(path => path.setAttribute('d', next > 0 ? cutout : flat));
+      const outline = next > 0 ? cutout : flat;
+      surface.querySelectorAll('path').forEach(path => path.setAttribute('d', outline));
+      glass.style.width = `${planeWidth}px`;
+      glass.style.clipPath = `path("${outline}")`;
       const instant = snap || geometryChanged || reducedMotion.matches || !previousTarget || !next;
-      for (const element of [surface, indicator, ...(sideHighlight ? [sideHighlight] : [])]) element.style.transitionDuration = instant ? '0ms' : '';
+      for (const element of [surface, glass, indicator, ...(sideHighlight ? [sideHighlight] : [])]) element.style.transitionDuration = instant ? '0ms' : '';
       surface.style.transform = `translate3d(${next - center}px, 0, 0)`;
+      glass.style.transform = surface.style.transform;
       indicator.style.transform = `translate3d(${next - 29}px, 0, 0)`;
       if (sideHighlight && selected) sideHighlight.style.transform = `translate3d(${centerOf(selected) - sideHighlight.offsetWidth / 2}px, 0, 0)`;
       previousDestination = destination; previousWidth = width; previousHeight = height;
@@ -125,7 +130,7 @@ export default function MobileNavigation({ items, activeTab, onSelect, primaryId
   }
   return <>
     <nav ref={navRef} data-portal-navigation="mobile" aria-label={label} data-managed-mobile-navigation data-curved-navigation={centralAction ? 'action' : 'standard'} data-animated-navigation className={`mobile-bottom-nav ux-mobile-navigation pv-bottom-navigation fixed z-40 ${visibility} ${className}`}>
-      <div className="pv-nav-surface-viewport" aria-hidden="true"><svg className="pv-nav-surface" preserveAspectRatio="none" focusable="false"><path /><path className="pv-nav-edge" /></svg></div>
+      <div className="pv-nav-surface-viewport" aria-hidden="true"><div className="pv-nav-glass" /><svg className="pv-nav-surface" preserveAspectRatio="none" focusable="false"><path /><path className="pv-nav-edge" /></svg></div>
       <span className="pv-nav-indicator" aria-hidden="true" />
       {centralAction && <span className="pv-nav-side-highlight" aria-hidden="true" />}
       <div data-mobile-nav-items>

@@ -1,0 +1,76 @@
+name: PineVela iPhone device build (unsigned)
+
+# Prepare an actual iPhoneOS archive without Apple credentials. This manual
+# workflow does not sign, install, upload to TestFlight or change production.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pinevela-ios-device-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  iphone:
+    runs-on: macos-15
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Select Xcode 26
+        run: |
+          python3 - <<'PY'
+          import os, pathlib, re
+          apps = []
+          for path in pathlib.Path('/Applications').glob('Xcode_26*.app'):
+              match = re.fullmatch(r'Xcode_(26(?:\.\d+)*)\.app', path.name)
+              if match:
+                  apps.append((tuple(map(int, match[1].split('.'))), path))
+          if not apps:
+              raise SystemExit('The hosted image needs a stable Xcode 26 installation.')
+          selected = max(apps, key=lambda item: item[0])[1] / 'Contents/Developer'
+          with open(os.environ['GITHUB_ENV'], 'a') as file:
+              file.write(f'DEVELOPER_DIR={selected}\n')
+          print(f'Selected {selected}')
+          PY
+      - run: xcodebuild -version
+      - run: npm ci --no-audit --no-fund
+      - run: npm run lint
+      - run: npm run ios:sync
+      - run: npm run test:mobile
+      - run: node --import tsx --test --test-concurrency=1 tests/nativeGoogleAuth.test.ts
+      - run: npm run test:device-push
+      - run: npm run test:theme
+      - run: npm run check:private-data
+      - name: Archive unsigned iPhone app
+        run: |
+          mkdir -p artifacts/iphone-device
+          set -o pipefail
+          xcodebuild -project ios/App/App.xcodeproj -scheme App \
+            -configuration Release -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath .ios-build/device/DerivedData \
+            -archivePath .ios-build/device/PineVela.xcarchive \
+            -resultBundlePath artifacts/iphone-device/Archive.xcresult \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
+            archive 2>&1 | tee artifacts/iphone-device/xcodebuild.log
+      - name: Verify device platform and package unsigned artifacts
+        run: python3 scripts/package-ios-device.py
+      - name: Save device build and diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pinevela-ios-device-${{ github.run_number }}
+          path: artifacts/iphone-device/
+          if-no-files-found: ignore
+          retention-days: 3

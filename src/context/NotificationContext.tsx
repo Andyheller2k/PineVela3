@@ -1,10 +1,14 @@
+import { anySignal, timeoutSignal } from '../lib/abortSignals';
 import { createContext,ReactNode,useCallback,useContext,useEffect,useMemo,useRef,useState } from 'react';
 import { AccountRefreshGate } from '../lib/accountRefresh';
+import { AccountUpdateError, loadAccountUpdates, type AccountNotices } from '../lib/accountUpdates';
 import { safeJson } from '../lib/api';
 import { queryClient } from '../lib/queryClient';
 import { currentSessionGeneration, sessionFetch as fetch } from '../lib/session';
 import NotificationViewportTracker from '../components/NotificationViewportTracker';
 import { useAuth } from './AuthContext';
+import { usePlatformSettings } from './PlatformSettingsContext';
+import { NotificationDeduplicatorService } from '../lib/notificationDeduplication';
 
 import { AlertTriangle,Bell,CheckCircle2,X } from 'lucide-react';
 import { AnimatePresence,motion } from 'motion/react';
@@ -50,6 +54,7 @@ export interface RegisteredAccountsState {
 
 interface NotificationContextType {
   notifications: NotificationItem[];
+  accountNotices: AccountNotices;
   unreadCount: number;
   registeredAccounts: RegisteredAccountsState;
   toasts: ToastItem[];
@@ -60,100 +65,15 @@ interface NotificationContextType {
   refreshNotifications: () => Promise<void>;
 }
 
-// Singleton storage tracking seen keys and read IDs with localStorage persistence
-class NotificationDeduplicatorService {
-  private static instance: NotificationDeduplicatorService;
-  private seenKeys: Set<string> = new Set();
-  private readNotificationIds: Set<string> = new Set();
-
-  private constructor() {
-    this.loadFromStorage();
-  }
-
-  private loadFromStorage() {
-    try {
-      const storedSeen = localStorage.getItem('pinevela_seen_toast_keys');
-      if (storedSeen) {
-        const arr = JSON.parse(storedSeen);
-        if (Array.isArray(arr)) {
-          arr.forEach((k: string) => this.seenKeys.add(k));
-        }
-      }
-      const storedRead = localStorage.getItem('pinevela_read_notification_ids');
-      if (storedRead) {
-        const arr = JSON.parse(storedRead);
-        if (Array.isArray(arr)) {
-          arr.forEach((id: string) => this.readNotificationIds.add(id));
-        }
-      }
-    } catch (e) {
-      console.warn("Error loading notification cache from storage:", e);
-    }
-  }
-
-  private saveToStorage() {
-    try {
-      localStorage.setItem('pinevela_seen_toast_keys', JSON.stringify(Array.from(this.seenKeys).slice(-500)));
-      localStorage.setItem('pinevela_read_notification_ids', JSON.stringify(Array.from(this.readNotificationIds).slice(-1000)));
-    } catch (e) {}
-  }
-
-  public static getInstance(): NotificationDeduplicatorService {
-    if (!NotificationDeduplicatorService.instance) {
-      NotificationDeduplicatorService.instance = new NotificationDeduplicatorService();
-    }
-    return NotificationDeduplicatorService.instance;
-  }
-
-  public isNotificationRead(id: string, accountKey: string): boolean {
-    return Boolean(id && this.readNotificationIds.has(JSON.stringify([accountKey, id])));
-  }
-
-  public markNotificationRead(id: string, accountKey: string) {
-    this.markNotificationsRead([id], accountKey);
-  }
-
-  public markNotificationsRead(ids: Iterable<string>, accountKey: string) {
-    let changed = false;
-    for (const id of ids) {
-      if (!id) continue;
-      const key = JSON.stringify([accountKey, id]);
-      if (!this.readNotificationIds.has(key)) { this.readNotificationIds.add(key); changed = true; }
-    }
-    if (changed) this.saveToStorage();
-  }
-
-  public shouldFireNotification(notif: NotificationItem, isPrimaryAccount: boolean, accountKey: string): boolean {
-    if (!notif) return false;
-    // Popups are strictly restricted to the user's primary account (not manager, staff, or sub-accounts)
-    if (!isPrimaryAccount) return false;
-
-    // If marked as read or recorded as read, NEVER popup
-    if (notif.read || this.isNotificationRead(notif.id, accountKey)) {
-      return false;
-    }
-
-    const key = `${accountKey}_notif_${notif.id || ''}_${(notif.title || '').trim().toLowerCase()}_${(notif.message || '').trim().toLowerCase()}`;
-    if (this.seenKeys.has(key)) {
-      return false;
-    }
-    this.seenKeys.add(key);
-    this.saveToStorage();
-    return true;
-  }
-
-  public resetSeen() {
-    // Keep read IDs intact, preserve across sessions
-  }
-}
-
 export const notificationServiceSingleton = NotificationDeduplicatorService.getInstance();
 
 const NotificationContext = createContext<NotificationContextType | undefined>(undefined);
 
-export function NotificationProvider({ children }: { children: ReactNode }) {
-  const { user, apiFetch } = useAuth();
+export function NotificationProvider({ children, inboxEnabled }: { children: ReactNode; inboxEnabled: boolean }) {
+  const { user } = useAuth();
+  const { settings } = usePlatformSettings();
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+  const [accountNotices, setAccountNotices] = useState<AccountNotices>({});
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const [registeredAccounts, setRegisteredAccounts] = useState<RegisteredAccountsState>({
     managerAccount: null,
@@ -164,15 +84,19 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
 
   // Check if current user session is strictly the Primary Account (not manager, staff, student/resident, or sub-account)
   const userRole = (user?.role || '').toLowerCase().trim();
-  const notificationAccountKey = JSON.stringify([userRole, user?.id || '']);
-  const activeAccountRef = useRef(notificationAccountKey);
-  activeAccountRef.current = notificationAccountKey;
+  const accountId = user?.id;
+  const session = currentSessionGeneration();
+  const enabled = userRole === 'admin' || !settings?.maintenanceMode;
+  const notificationAccountKey = JSON.stringify([userRole, accountId || '']);
+  const viewKey = JSON.stringify([notificationAccountKey, session, enabled, inboxEnabled]);
+  const activeAccountRef = useRef(viewKey);
+  activeAccountRef.current = viewKey;
   const generationRef = useRef(0);
-  const requestRef = useRef(0);
   const refreshGate = useRef(new AccountRefreshGate());
+  const retry = useRef({ failures: 0, after: 0 });
   const confirmedReads = useRef(new Set<string>());
   const pendingReads = useRef(new Map<string, Promise<void>>());
-  const [stateAccountKey, setStateAccountKey] = useState(notificationAccountKey);
+  const [stateAccountKey, setStateAccountKey] = useState(viewKey);
   const isPrimaryAccount = Boolean(
     user && (userRole === 'user' || userRole === '')
   );
@@ -198,34 +122,25 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
     }, 4500);
   }, [dismissToast]);
 
-  const refreshNotifications = async () => {
-    if (!user) {
-      setNotifications(prev => prev.length === 0 ? prev : []);
-      setRegisteredAccounts(prev => {
-        if (!prev.managerAccount && !prev.residentAccount && !prev.merchantAccount) return prev;
-        return { managerAccount: null, residentAccount: null, merchantAccount: null };
-      });
-      return;
-    }
-
-    if (document.hidden) return;
+  const refreshNotifications = useCallback(async () => {
+    if (!accountId || !enabled || (!inboxEnabled && userRole === 'admin') || document.hidden || !navigator.onLine) return;
     const generation = generationRef.current;
-    if (activeAccountRef.current !== notificationAccountKey) return;
-    return refreshGate.current.run(notificationAccountKey, generation, async signal => {
-      const request = ++requestRef.current;
-      const isCurrentAccount = () => !signal.aborted && activeAccountRef.current === notificationAccountKey && generationRef.current === generation && requestRef.current === request;
+    if (activeAccountRef.current !== viewKey || currentSessionGeneration() !== session || Date.now() < retry.current.after) return;
+    return refreshGate.current.run(viewKey, generation, async signal => {
+      const isCurrentAccount = () => !signal.aborted && activeAccountRef.current === viewKey &&
+        generationRef.current === generation && currentSessionGeneration() === session;
 
       // Registered portals belong to the primary view. They must not delay the inbox.
       const registered = (async () => {
-        if (!isPrimaryAccount) return;
+        if (!isPrimaryAccount || !inboxEnabled || !isCurrentAccount()) return;
         try {
           const regData = (await queryClient.fetchQuery({
-              queryKey: ['userData', 'registration', user.id],
+              queryKey: ['userData', 'registration', accountId],
               staleTime: 30000,
               queryFn: async ({ signal: querySignal }) => {
                 const response = await fetch('/api/users/my-registered-accounts', {
-                  signal: AbortSignal.any([querySignal, AbortSignal.timeout(30000)]),
-                  headers: { 'X-PineVela-Profile-Context': user.id },
+                  signal: anySignal([querySignal, timeoutSignal(30000)]),
+                  headers: { 'X-PineVela-Profile-Context': accountId },
                 });
                 const data = await safeJson(response);
                 if (!response.ok || !data || Array.isArray(data) || !('managerAccount' in data))
@@ -258,14 +173,19 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
         }
       })();
 
-      // 2. Fetch Notifications list
       let loaded = false;
       try {
         if (!isCurrentAccount()) return;
-        const notifs: NotificationItem[] = await apiFetch('/api/notifications', {
-          signal, headers: { 'X-PineVela-Profile-Context': user.id },
-        });
+        const { notifications: notifs, adminMessages, accountAccess, maintenance, retryAfterMs } = await loadAccountUpdates(
+          accountId, userRole === 'admin', inboxEnabled, anySignal([signal, timeoutSignal(30000)]),
+        );
         if (!isCurrentAccount()) return;
+        retry.current = { failures: 0, after: retryAfterMs ? Date.now() + retryAfterMs : 0 };
+        setAccountNotices(prev => ({
+          adminMessages: adminMessages ?? prev.adminMessages,
+          accountAccess: accountAccess === undefined ? prev.accountAccess : accountAccess,
+          maintenance: maintenance === undefined ? prev.maintenance : maintenance,
+        }));
         if (Array.isArray(notifs)) {
           // Deduplicate notifications list
           const uniqueNotifs: NotificationItem[] = [];
@@ -303,7 +223,12 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
           loaded = true;
         }
       } catch (e) {
-        if (!signal.aborted) console.warn("NotificationService: Error fetching notifications:", e);
+        if (isCurrentAccount()) {
+          const failures = Math.min(retry.current.failures + 1, 4);
+          const delay = Math.min(60000, 5000 * 2 ** failures);
+          const retryAfter = e instanceof AccountUpdateError ? e.retryAfterMs : 0;
+          retry.current = { failures, after: Date.now() + Math.max(delay, retryAfter) + 2500 * Math.random() };
+        }
       } finally {
         if (loaded && isCurrentAccount() && isFirstLoadRef.current) {
           isFirstLoadRef.current = false;
@@ -311,22 +236,23 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
       }
       await registered;
     });
-  };
+  }, [accountId, enabled, inboxEnabled, isPrimaryAccount, notificationAccountKey, pushToast, session, userRole, viewKey]);
 
   const markAsRead = useCallback((id: string): Promise<void> => {
-    if (!user?.id || !id || activeAccountRef.current !== notificationAccountKey || confirmedReads.current.has(id)) return Promise.resolve();
-    const generation = generationRef.current, session = currentSessionGeneration();
-    const key = JSON.stringify([notificationAccountKey, generation, session, id]);
+    if (!accountId || !id || !inboxEnabled || !enabled || activeAccountRef.current !== viewKey ||
+        currentSessionGeneration() !== session || confirmedReads.current.has(id)) return Promise.resolve();
+    const generation = generationRef.current;
+    const key = JSON.stringify([viewKey, generation, id]);
     const existing = pendingReads.current.get(key);
     if (existing) return existing;
     const request = (async () => {
       try {
         // Read acknowledgements update only this inbox; they must not refetch every dashboard query.
         const response = await fetch(`/api/notifications/${encodeURIComponent(id)}/read`, {
-          method: 'PUT', headers: { 'X-PineVela-Profile-Context': user.id }, signal: AbortSignal.timeout(15000),
+          method: 'PUT', headers: { 'X-PineVela-Profile-Context': accountId }, signal: timeoutSignal(15000),
         });
         if (!response.ok || (await safeJson(response))?.success !== true) throw new Error('Read acknowledgement failed.');
-        if (activeAccountRef.current !== notificationAccountKey || generationRef.current !== generation || currentSessionGeneration() !== session) return;
+        if (activeAccountRef.current !== viewKey || generationRef.current !== generation || currentSessionGeneration() !== session) return;
         confirmedReads.current.add(id);
         notificationServiceSingleton.markNotificationRead(id, notificationAccountKey);
         setNotifications(prev => prev.map(n => n.id === id ? { ...n, read: true } : n));
@@ -335,17 +261,17 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
     })();
     pendingReads.current.set(key, request);
     return request;
-  }, [notificationAccountKey, user?.id]);
+  }, [accountId, enabled, inboxEnabled, notificationAccountKey, session, viewKey]);
 
   const markAllAsRead = useCallback(async () => {
-    const generation = generationRef.current, session = currentSessionGeneration();
+    const generation = generationRef.current;
     const ids = new Set(notifications.map(n => n.id));
-    if (!user?.id || activeAccountRef.current !== notificationAccountKey) return;
+    if (!accountId || !inboxEnabled || !enabled || activeAccountRef.current !== viewKey || currentSessionGeneration() !== session) return;
     try {
       const response = await fetch('/api/notifications/read-all', { method: 'PUT',
-        headers: { 'X-PineVela-Profile-Context': user.id }, signal: AbortSignal.timeout(15000) });
+        headers: { 'X-PineVela-Profile-Context': accountId }, signal: timeoutSignal(15000) });
       if (!response.ok || (await safeJson(response))?.success !== true) throw new Error('Read acknowledgements failed.');
-      if (activeAccountRef.current !== notificationAccountKey || generationRef.current !== generation || currentSessionGeneration() !== session) return;
+      if (activeAccountRef.current !== viewKey || generationRef.current !== generation || currentSessionGeneration() !== session) return;
       ids.forEach(id => {
         confirmedReads.current.add(id);
       });
@@ -354,54 +280,72 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
     } catch (e) {
       console.warn("Failed to mark all notifications as read:", e);
     }
-  }, [notifications, notificationAccountKey, user?.id]);
+  }, [accountId, enabled, inboxEnabled, notificationAccountKey, notifications, session, viewKey]);
 
-  // Poll notifications only while a signed-in app is visible; refresh on return.
+  // Live events share the same request as the foreground fallback.
   useEffect(() => {
     generationRef.current += 1;
     confirmedReads.current.clear();
     pendingReads.current.clear();
-    setStateAccountKey(notificationAccountKey);
+    retry.current = { failures: 0, after: 0 };
+    setStateAccountKey(viewKey);
     setNotifications([]);
+    setAccountNotices({});
     setToasts([]);
     setRegisteredAccounts({ managerAccount: null, residentAccount: null, merchantAccount: null });
     isFirstLoadRef.current = true;
-    refreshNotifications();
+    if (!accountId || !enabled || (!inboxEnabled && userRole === 'admin')) return;
 
     let interval: ReturnType<typeof setInterval> | undefined;
-    const stopPolling = () => { clearInterval(interval); interval = undefined; };
-    const startPolling = () => {
-      if (!user || document.hidden || interval !== undefined) return;
-      interval = setInterval(() => { void refreshNotifications(); }, 6000);
+    let liveTimer: ReturnType<typeof setTimeout> | undefined;
+    const fallbackDelay = 25000 + 10000 * Math.random();
+    const foreground = () => !document.hidden && navigator.onLine;
+    const stopPolling = () => {
+      clearInterval(interval); interval = undefined;
+      clearTimeout(liveTimer); liveTimer = undefined;
+      refreshGate.current.cancel();
     };
-    startPolling();
+    const startPolling = () => {
+      if (interval === undefined) interval = setInterval(() => { void refreshNotifications(); }, fallbackDelay);
+    };
 
-    const handleFocus = () => {
-      if (document.hidden) { stopPolling(); refreshGate.current.cancel(); }
+    const handleForeground = () => {
+      if (!foreground()) stopPolling();
       else { startPolling(); void refreshNotifications(); }
     };
+    const handleDataChange = () => {
+      if (!foreground() || liveTimer !== undefined) return;
+      liveTimer = setTimeout(() => { liveTimer = undefined; void refreshNotifications(); }, 250 + Math.random() * 250);
+    };
 
-    window.addEventListener('focus', handleFocus);
-    window.addEventListener('pinevela-data-change', handleFocus);
-    document.addEventListener('visibilitychange', handleFocus);
+    handleForeground();
+    window.addEventListener('focus', handleForeground);
+    window.addEventListener('online', handleForeground);
+    window.addEventListener('offline', handleForeground);
+    window.addEventListener('pinevela-data-change', handleDataChange);
+    document.addEventListener('visibilitychange', handleForeground);
 
     return () => {
       generationRef.current += 1;
-      refreshGate.current.cancel();
       stopPolling();
-      window.removeEventListener('focus', handleFocus);
-      window.removeEventListener('pinevela-data-change', handleFocus);
-      document.removeEventListener('visibilitychange', handleFocus);
+      window.removeEventListener('focus', handleForeground);
+      window.removeEventListener('online', handleForeground);
+      window.removeEventListener('offline', handleForeground);
+      window.removeEventListener('pinevela-data-change', handleDataChange);
+      document.removeEventListener('visibilitychange', handleForeground);
     };
-  }, [user?.id, user?.email, user?.role]);
+  }, [accountId, enabled, inboxEnabled, refreshNotifications, userRole, viewKey]);
 
-  const currentNotifications = stateAccountKey === notificationAccountKey ? notifications : [];
-  const currentToasts = stateAccountKey === notificationAccountKey ? toasts : [];
-  const currentRegisteredAccounts = stateAccountKey === notificationAccountKey ? registeredAccounts : { managerAccount: null, residentAccount: null, merchantAccount: null };
+  const isCurrentView = stateAccountKey === viewKey;
+  const currentNotifications = inboxEnabled && isCurrentView ? notifications : [];
+  const currentNotices = isCurrentView ? accountNotices : {};
+  const currentToasts = isCurrentView ? toasts : [];
+  const currentRegisteredAccounts = isCurrentView ? registeredAccounts : { managerAccount: null, residentAccount: null, merchantAccount: null };
   const unreadCount = currentNotifications.filter(n => !n.read).length;
 
   const providerValue = useMemo(() => ({
     notifications: currentNotifications,
+    accountNotices: currentNotices,
     unreadCount,
     registeredAccounts: currentRegisteredAccounts,
     toasts: currentToasts,
@@ -410,12 +354,12 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
     markAsRead,
     markAllAsRead,
     refreshNotifications,
-  }), [currentNotifications, unreadCount, currentRegisteredAccounts, currentToasts, pushToast, dismissToast, markAsRead, markAllAsRead, refreshNotifications]);
+  }), [currentNotifications, currentNotices, unreadCount, currentRegisteredAccounts, currentToasts, pushToast, dismissToast, markAsRead, markAllAsRead, refreshNotifications]);
 
   return (
     <NotificationContext.Provider value={providerValue}>
       {children}
-      <NotificationViewportTracker scopeKey={`${notificationAccountKey}:${currentSessionGeneration()}`} notifications={currentNotifications} onViewed={markAsRead} />
+      <NotificationViewportTracker scopeKey={viewKey} notifications={currentNotifications} onViewed={markAsRead} />
       <NotificationToastContainer toasts={currentToasts} dismissToast={dismissToast} />
     </NotificationContext.Provider>
   );

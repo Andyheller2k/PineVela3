@@ -14,7 +14,7 @@ import {createSupabaseApp} from '../../supabase/app.js';
 import {installStaticFrontend} from '../../supabase/staticFrontend.js';
 
 export type LocalSupabaseMetadata={version:1;runId:string;root:string;apiUrl:string;databaseUrl:string;
- mailUrl:string;anonKey:string;serviceRoleKey:string;databaseOwned:true};
+ mailUrl:string;anonKey:string;serviceRoleKey:string;databaseOwned:true;databaseSystemIdentifier?:string};
 const workerFlag='--local-supabase-worker';
 let nextAuthRequestAt=0;
 function privateDirectory(directory:string){
@@ -46,6 +46,7 @@ export function readLocalSupabaseMetadata(file:string):LocalSupabaseMetadata{
  const db=loopback(value.databaseUrl,'postgresql:');
  if(!db.username||!db.password||!db.pathname.slice(1))throw Error('Explicit local database configuration required.');
  for(const key of [value.anonKey,value.serviceRoleKey])if(typeof key!=='string'||key.length<20)throw Error('Actual local provider keys required.');
+ if(value.databaseSystemIdentifier!==undefined&&!/^[0-9]{16,20}$/.test(value.databaseSystemIdentifier))throw Error('Invalid owned database identity.');
  return value;
 }
 function prepareCredentials(meta:LocalSupabaseMetadata){
@@ -205,12 +206,13 @@ async function openHarness(meta:LocalSupabaseMetadata,credentials:ReturnType<typ
   connectionTimeoutMillis:10000,statement_timeout:15000,query_timeout:30000});
  let server:http.Server|undefined,closeRealtime:(()=>Promise<void>)|undefined,closeSupport:(()=>Promise<void>)|undefined;
  try{
-  const actual=(await db.pool.query('select host(inet_server_addr()) as host,inet_server_port() as port,current_database() as database')).rows[0];
+  const actual=(await db.pool.query('select host(inet_server_addr()) as host,inet_server_port() as port,current_database() as database,(select system_identifier::text from pg_control_system()) as system_identifier')).rows[0];
   // The native CLI's loopback PostgreSQL gateway forwards to its own Unix
   // socket; PostgreSQL then reports both network fields as NULL. The client
   // destination remains the exact literal loopback endpoint validated above.
-  assert.ok(actual.host==='127.0.0.1'&&actual.port===Number(url.port)
-   ||actual.host===null&&actual.port===null,'Actual database must be local TCP or the owned gateway Unix connection');
+  assert.ok(meta.databaseSystemIdentifier?actual.system_identifier===meta.databaseSystemIdentifier
+   :actual.host==='127.0.0.1'&&actual.port===Number(url.port)||actual.host===null&&actual.port===null,
+   'Actual database must match its owned container identity or local TCP/Unix connection');
   assert.equal(actual.database,decodeURIComponent(url.pathname.slice(1)));
   await db.system(async c=>{
    const exists=(await c.query("select to_regclass('pinevela_local_test.run_guard') is not null as exists")).rows[0].exists;

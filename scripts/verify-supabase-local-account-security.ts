@@ -49,11 +49,26 @@ try{await runLocalSupabaseVerification(async h=>{
  const notices=await a.session.request('/api/notifications'),otherBefore=await b.session.request('/api/notifications');
  const notice=notices.data?.find((n:any)=>n.title===content.title);assert.ok(notice);
  check(!otherBefore.data?.some((n:any)=>n.id===notice.id),'Another account cannot list the targeted notification');
+ const accountUpdates='/api/notifications?view=account-updates';
+ const ownUpdates=await a.session.request(accountUpdates,{headers:{'X-PineVela-Profile-Context':a.user.id}});
+ const otherUpdates=await b.session.request(accountUpdates);
+ check(ownUpdates.status===200 && ownUpdates.data?.contextId===a.user.id &&
+   ownUpdates.data?.notifications.some((n:any)=>n.id===notice.id) && ownUpdates.data?.adminMessages.some((n:any)=>n.id===notice.id),
+   'The recipient receives the inbox and pending message together');
+ check(otherUpdates.status===200 && otherUpdates.data?.contextId===b.user.id &&
+   !otherUpdates.data?.notifications.some((n:any)=>n.id===notice.id) && !otherUpdates.data?.adminMessages.some((n:any)=>n.id===notice.id),
+   'Grouped updates are scoped to the signed-in account');
+ check((await a.session.request(accountUpdates,{headers:{'X-PineVela-Profile-Context':b.user.id}})).status===409,
+   'The grouped route rejects a stale account context');
+ check((await guest.request(accountUpdates)).status===401,'The grouped route requires authentication');
  check((await b.session.json('/api/notifications/'+notice.id+'/read',{},'PUT')).status===404,'Another account cannot mark the targeted notification read');
  check((await b.session.json('/api/admin-messages/'+notice.id+'/ack',{})).status===404,'Another account cannot acknowledge the recipient popup');
  check((await a.session.json('/api/notifications/'+notice.id+'/read',{},'PUT')).status===200,'The actual recipient can mark its own notification read');
  check((await a.session.json('/api/admin-messages/'+notice.id+'/ack',{})).status===200,'The actual recipient can acknowledge its own popup');
  check(!(await a.session.request('/api/admin-messages/pending')).data?.some((n:any)=>n.id===notice.id),'Acknowledgement removes only its own pending popup');
+ const afterAck=await a.session.request(accountUpdates);
+ check(afterAck.status===200 && !afterAck.data?.adminMessages.some((n:any)=>n.id===notice.id) &&
+   afterAck.data?.notifications.some((n:any)=>n.id===notice.id && n.read),'The grouped route preserves the read inbox item after popup acknowledgement');
  check(JSON.stringify((await b.session.request('/api/notifications')).data)===JSON.stringify(otherBefore.data),'Recipient read and popup operations leave the other inbox byte exact');
 
  stage='retired routes and public staff restrictions';

@@ -1,5 +1,5 @@
 import type { MobileDestination } from './MobileNavigation';
-import { Bell, CheckCircle2, Home, Key, LogOut, Package, PanelLeftClose, Settings } from 'lucide-react';
+import { Bell, CheckCircle2, Home, Key, LogOut, Package, PanelLeftClose, Settings, Store } from 'lucide-react';
 import { activateOnKeyboard } from '../lib/keyboardActivation';
 import HelpLink from './HelpLink';
 import MobileNavigation from './MobileNavigation';
@@ -17,6 +17,7 @@ export function userDashboardDestinations(hasRoom: boolean, roomDescription: str
     { id: 'login-room', label: hasRoom ? 'Resident Room' : 'Log Into Your Room', sub: hasRoom ? roomDescription : 'Activate Digital Room Key', icon: Key },
     { id: 'notifications', label: 'Notifications Tab', sub: unreadCount ? `${unreadCount} New Alert${unreadCount > 1 ? 's' : ''}` : 'Bulletins & Alerts', icon: Bell },
     { id: 'options', label: 'Options Tab', sub: 'Profile & Settings', icon: Settings },
+    { id: 'merchant', label: 'Merchant', sub: 'Your store & registration', icon: Store },
   ];
 }
 
@@ -24,7 +25,7 @@ export function userDashboardDestinations(hasRoom: boolean, roomDescription: str
 export default function UserDashboardNavigation({
   items: navItems, activeTab, onSelect: handleNavClick, isSidebarCompact, onLayoutChange: setIsSidebarCompact,
   profile: currentUser, hostelName, unreadCount: unreadNotificationsCount, badgeFor: tabUnreadCount,
-  navigationId, onCompanionTarget: setCompanionNavigationTarget, onSignOut,
+  navigationId, onSignOut,
 }: {
   items: UserDashboardDestination[];
   activeTab: string;
@@ -36,7 +37,6 @@ export default function UserDashboardNavigation({
   unreadCount: number;
   badgeFor: (id: string) => number;
   navigationId: string;
-  onCompanionTarget: (element: HTMLDivElement | null) => void;
   onSignOut: () => void;
 }) {
   return <>
@@ -75,15 +75,14 @@ export default function UserDashboardNavigation({
       </header>
 
       {/* MOBILE BOTTOM NAV (lg:hidden) */}
-      <MobileNavigation className="user-bottom-navigation" animatedSelection label="User navigation" activeTab={activeTab} onSelect={handleNavClick} items={navItems.filter(tab => tab.id !== 'notifications').map(tab => ({ ...tab, badge: tabUnreadCount(tab.id), label: tab.id === 'home' ? 'Home' : tab.id === 'digital-market' ? 'Purchases' : tab.id === 'login-room' ? 'Room' : 'Options' }))}
-        trailingContent={<div ref={setCompanionNavigationTarget} className="pv-companion-nav-slot" />} />
+      <MobileNavigation className="user-bottom-navigation" animatedSelection label="User navigation" activeTab={activeTab} onSelect={handleNavClick} items={navItems.filter(tab => tab.id !== 'notifications').map(tab => ({ ...tab, badge: tabUnreadCount(tab.id), label: tab.id === 'home' ? 'Home' : tab.id === 'digital-market' ? 'Purchases' : tab.id === 'login-room' ? 'Room' : tab.id === 'merchant' ? 'Merchant' : 'Options' }))} />
 
       {isSidebarCompact && <CompactSidebarNavigation id="user-dashboard-sidebar" label="User navigation sidebar"
         activeTab={activeTab} onSelect={handleNavClick} onExpand={() => setIsSidebarCompact(false)} onSignOut={onSignOut}
-        items={navItems.map(tab => ({ ...tab, badge: tabUnreadCount(tab.id), label: tab.id === 'home' ? 'Home' : tab.id === 'digital-market' ? 'Purchases' : tab.id === 'login-room' ? 'Room' : tab.id === 'notifications' ? 'Alerts' : 'Options' }))} />}
+        items={navItems.map(tab => ({ ...tab, badge: tabUnreadCount(tab.id), label: tab.id === 'home' ? 'Home' : tab.id === 'digital-market' ? 'Purchases' : tab.id === 'login-room' ? 'Room' : tab.id === 'notifications' ? 'Alerts' : tab.id === 'merchant' ? 'Merchant' : 'Options' }))} />}
 
       {/* Desktop sidebar */}
-      {!isSidebarCompact && <aside id="user-dashboard-sidebar" data-portal-navigation="sidebar" aria-label="User navigation sidebar" data-sidebar-collapsed="false" className="user-dashboard-sidebar hidden lg:flex w-72 p-6 my-6 ml-6 h-[calc(100vh-3rem)] bg-gradient-to-br from-sky-100/90 via-blue-100/85 to-amber-50/40 backdrop-blur-3xl border border-sky-200/80 shadow-2xl rounded-3xl flex flex-col justify-between shrink-0 overflow-y-auto z-10 relative">
+      {!isSidebarCompact && <aside id="user-dashboard-sidebar" data-portal-navigation="sidebar" aria-label="User navigation sidebar" data-sidebar-collapsed="false" data-brand-surface="inverse" className="user-dashboard-sidebar hidden lg:flex w-72 p-6 my-6 ml-6 h-[calc(100vh-3rem)] bg-gradient-to-br from-sky-100/90 via-blue-100/85 to-amber-50/40 backdrop-blur-3xl border border-sky-200/80 shadow-2xl rounded-3xl flex flex-col justify-between shrink-0 overflow-y-auto z-10 relative">
 
         <div className="space-y-6">
           {/* Logo & Header */}
@@ -123,6 +122,7 @@ export default function UserDashboardNavigation({
                 <button
                   key={tab.id}
                   data-user-navigation=""
+                  data-navigation-id={tab.id}
                   aria-current={isActive ? 'page' : undefined}
                   onClick={() => handleNavClick(tab.id)}
                   title={tab.label}

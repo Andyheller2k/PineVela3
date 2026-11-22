@@ -1,0 +1,18 @@
+{
+  "passed": true,
+  "checks": 9,
+  "labels": [
+    "Manager dispatch button and real operation-key confirmation",
+    "Mobile staff decline validates inline and persists a real decision",
+    "Same-tick duplicate acknowledgement produces exactly one real request",
+    "Dark mobile extension form validates and submits",
+    "Manager approves the requested extension through its dialog",
+    "Mobile completion validates before submitting and updates the dashboard",
+    "Resident follow-up has no hidden rating, validates feedback and reopens the actual ticket",
+    "Resident confirms the follow-up with an explicit repair rating",
+    "Manager closes the confirmed work order through the actual dashboard"
+  ],
+  "genuineBuiltDashboards": true,
+  "externalRequestsBlocked": true,
+  "apiMocks": false
+}

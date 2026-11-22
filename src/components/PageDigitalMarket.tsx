@@ -1,3 +1,4 @@
+import { anySignal, timeoutSignal } from '../lib/abortSignals';
 import { clearFormFeedback, feedbackField, reportFormFieldError } from '../lib/feedback';
 import OrderTimeline from './OrderTimeline';
 import OrderNotifications from './OrderNotifications';
@@ -63,6 +64,7 @@ import { routePopupFeedback } from '../lib/feedback';
 import { optimizeImageDisplayUrl } from '../lib/imageOptimizer';
 import { marketNoticeKind } from '../lib/marketNotifications';
 import { openPaymentCheckout } from '../lib/payments';
+import {androidSellerAccountOnly, ANDROID_SELLER_BILLING_MESSAGE} from '../lib/sellerBilling';
 import { currentSessionGeneration, sessionFetch as fetch } from '../lib/session';
 import { readDashboardSnapshot, saveDashboardSnapshot } from '../lib/dashboardSnapshot';
 import CampusMeetupMapPicker from './LazyCampusMeetupMapPicker';
@@ -534,11 +536,13 @@ export default function PageDigitalMarket() {
   const university = storeData?.university || applicationData?.university || 'Accredited Ghanaian University';
   const { settings: paymentSettings } = usePlatformSettings();
   const subscriptionPlan = effectiveMarketPlan(storeData);
+  const accountOnlyBilling = androidSellerAccountOnly();
   const [paymentError, setPaymentError] = useState('');
   const [isPlanActivationLoading, setIsPlanActivationLoading] = useState(false);
   const subscriptionLimits = PLAN_LIMITS[subscriptionPlan];
   const checkoutRequest=useRef<{params:string;id:string}|null>(null);
   const checkoutPayment = async (purpose: 'activation' | 'subscription' | 'semester', plan: 'default' | 'star' | 'pro' = subscriptionPlan) => {
+    if(accountOnlyBilling){setPaymentError(ANDROID_SELLER_BILLING_MESSAGE);return;}
     if(isPlanActivationLoading)return;
     const accountId=user?.id,generation=accountGeneration.current;
     const payload={purpose,plan};
@@ -561,7 +565,7 @@ export default function PageDigitalMarket() {
     const sessionGeneration=currentSessionGeneration();
     const current=()=>mounted.current && currentAccount.current===accountId && accountEpoch.current===epoch && !cancellation?.aborted;
     const nativeOptions = ({
-      signal: cancellation ? AbortSignal.any([cancellation, AbortSignal.timeout(30000)]) : AbortSignal.timeout(30000),
+      signal: cancellation ? anySignal([cancellation, timeoutSignal(30000)]) : timeoutSignal(30000),
       headers: { 'X-PineVela-Profile-Context': accountId! },
     });
     let completed = false;
@@ -2328,17 +2332,19 @@ export default function PageDigitalMarket() {
         {activeTab === "upgrade" && (
           <section className="seller-subscriptions-section space-y-6 animate-fadeIn" aria-label="Seller subscriptions">
             <SellerSubscriptionPlans currentPlan={subscriptionPlan} prices={paymentSettings?.subscriptionPrices}
+              accountOnly={accountOnlyBilling}
               busy={isPlanActivationLoading} error={paymentError} onChoose={selectSubscription}
               onKeep={() => setActiveTab('dashboard')} />
             <div className="seller-billing-details">
               <h3>Fees &amp; payment status</h3>
-              <p>Registration: GHS {paymentSettings?.registrationFee ?? '…'} once. Semester fee: GHS {paymentSettings?.semesterFee ?? '…'} every two months. Plans renew monthly through checkout; no automatic debit.</p>
+              {!accountOnlyBilling && <p>Registration: GHS {paymentSettings?.registrationFee ?? '…'} once. Semester fee: GHS {paymentSettings?.semesterFee ?? '…'} every two months. Plans renew monthly through checkout; no automatic debit.</p>}
+              {accountOnlyBilling && <p>{ANDROID_SELLER_BILLING_MESSAGE}</p>}
               <p>Plan paid until: {storeData?.subscriptionExpiresAt ? new Date(storeData.subscriptionExpiresAt).toLocaleDateString() : 'No verified paid period'}. Two-month fee paid until: {storeData?.semesterExpiresAt ? new Date(storeData.semesterExpiresAt).toLocaleDateString() : 'Payment required'}.</p>
               {storeData?.paymentMode === 'test' && <p className="font-semibold text-amber-700">Paystack test payment — development access only.</p>}
-              <div className="seller-billing-actions">
+              {!accountOnlyBilling && <div className="seller-billing-actions">
                 <button disabled={isPlanActivationLoading || !paymentSettings} onClick={() => checkoutPayment(storeData?.registrationFeePaid ? 'semester' : 'activation')} className="bg-blue-600 text-white disabled:opacity-50">{storeData?.registrationFeePaid ? 'Renew two-month fee' : 'Complete verified registration'}</button>
                 <button onClick={() => navigate('/payments/return')} className="text-blue-700">View unfinished payments</button>
-              </div>
+              </div>}
             </div>
           </section>
         )}

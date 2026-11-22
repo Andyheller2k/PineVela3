@@ -9,6 +9,7 @@
 @import "./onboardingAppearance.css";
 @import "./sellerAppearance.css";
 @import "./productControls.css";
+@import "./navigationGlass.css";
 
 /* The saved app choice owns every dark utility; System is resolved by ThemeProvider. */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));

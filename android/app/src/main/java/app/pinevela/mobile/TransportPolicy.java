@@ -37,6 +37,13 @@ final class TransportPolicy {
         } catch (Exception error) { throw new IllegalArgumentException("Invalid API path."); }
     }
 
+    /** First Play release uses existing digital seller entitlements only.
+     * Block the initializer before any native network request or checkout link. */
+    static boolean sellerCheckoutAllowed(String value) {
+        String checked = path(value).split("\\?", 2)[0].replaceAll("/+$", "").toLowerCase(Locale.ROOT);
+        return !checked.equals("/api/payments/paystack/initialize");
+    }
+
     static String method(String value) {
         String method = value == null ? "GET" : value.toUpperCase(Locale.ROOT);
         if (!METHODS.contains(method)) throw new IllegalArgumentException("Unsupported request method.");

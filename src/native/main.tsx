@@ -16,6 +16,7 @@ import '../publicAppearance.css';
 import '../mobileViewport.css';
 import './fonts.css';
 import './preview.css';
+import './iosGlass.css';
 
 installNativeStartup();
 
@@ -36,6 +37,10 @@ async function start() {
 }
 void start().catch(() => {
   const root = document.getElementById('root');
-  if (root) root.textContent = 'PineVela could not start securely. Close the app and open it again.';
+  if (root) {
+    root.classList.add('native-startup-recovery');
+    root.setAttribute('role', 'alert');
+    root.textContent = 'PineVela could not start securely. Close the app and open it again.';
+  }
   appLaunch.recoveryVisible();
 });

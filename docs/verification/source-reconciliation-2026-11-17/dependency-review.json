@@ -1,0 +1,18 @@
+{
+  "advisory": "GHSA-fc5q-39xc-vjpf",
+  "url": "https://github.com/advisories/GHSA-fc5q-39xc-vjpf",
+  "checked": "2026-11-17",
+  "dependency": "picomatch",
+  "installedVersion": "4.0.7",
+  "affectedAuditEntries": [
+    "fdir",
+    "picomatch",
+    "tinyglobby",
+    "vite"
+  ],
+  "npmHighEntries": 4,
+  "patchedVersionListedByAdvisory": null,
+  "introducedByIosDependency": false,
+  "action": "Recorded; no unrelated Vite downgrade or unverified replacement applied during source reconciliation.",
+  "applicationGlobImportFound": false
+}

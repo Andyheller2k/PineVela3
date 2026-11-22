@@ -5,6 +5,7 @@ import sharp from 'sharp';
 import {ApiError,uuid,type VerifiedActor} from './db.js';
 import type {SupabaseAuth,AuthRequest} from './auth.js';
 import {pushConfiguration,validateAndroidToken,validateWebSubscription} from './devicePushProvider.js';
+import {validateIosToken} from './apnsPush.js';
 import {PUSH_ACCOUNT_LABELS,PUSH_DASHBOARDS} from '../devicePushPolicy.js';
 import {SupabaseStorage} from './storage.js';
 import {AttemptBudgets,WorkPool} from '../resourceSecurity.js';
@@ -19,14 +20,17 @@ export function deviceProof(id:unknown,key:unknown){
 function fields(value:any,allowed:string[]){if(!value||typeof value!=='object'||Array.isArray(value)||Object.keys(value).some(k=>!allowed.includes(k)))throw new ApiError(400,'Unsupported device notification fields.');}
 function context(req:AuthRequest){if(req.get('X-PineVela-Profile-Context')!==undefined&&req.get('X-PineVela-Profile-Context')!==req.actor.contextId)throw new ApiError(409,'Your active account changed. Reopen notification settings.');}
 export async function registerDevicePush(c:PoolClient,a:VerifiedActor,input:any){
-  fields(input,['installationId','installationSecret','platform','subscription','token','accountAlerts','marketplace','residences','keepExistingAccounts']);
+  fields(input,['installationId','installationSecret','platform','subscription','token','environment','accountAlerts','marketplace','residences','keepExistingAccounts']);
   const proof=deviceProof(input.installationId,input.installationSecret);
-  if(!['web','android'].includes(input.platform))throw new ApiError(400,'Choose a supported notification platform.');
+  if(!['web','android','ios'].includes(input.platform))throw new ApiError(400,'Choose a supported notification platform.');
   for(const name of ['accountAlerts','marketplace','residences'])if(typeof input[name]!=='boolean')throw new ApiError(400,'Choose your notification preferences.');
   if(input.keepExistingAccounts!==undefined&&typeof input.keepExistingAccounts!=='boolean')throw new ApiError(400,'Choose whether to keep your other connected accounts.');
-  if(input.platform==='web'&&input.token!==undefined||input.platform==='android'&&input.subscription!==undefined)throw new ApiError(400,'Choose one notification transport.');
-  const endpoint=input.platform==='web'?validateWebSubscription(input.subscription):validateAndroidToken(input.token);
-  const endpointHash=digest(input.platform+':'+('endpoint' in endpoint?endpoint.endpoint:endpoint.token));
+  if(input.platform==='web'&&input.token!==undefined||input.platform!=='web'&&input.subscription!==undefined
+    ||input.platform!=='ios'&&input.environment!==undefined)throw new ApiError(400,'Choose one notification transport.');
+  const endpoint=input.platform==='web'?validateWebSubscription(input.subscription)
+    :input.platform==='ios'?validateIosToken(input.token,input.environment):validateAndroidToken(input.token);
+  const identity='endpoint' in endpoint?endpoint.endpoint:'environment' in endpoint?endpoint.environment+':'+endpoint.token:endpoint.token;
+  const endpointHash=digest(input.platform+':'+identity);
   const owner=(await c.query('select coalesce(primary_owner_id,auth_user_id) as id from public.account_contexts where id=$1 and auth_user_id=$2',[a.contextId,a.authUserId])).rows[0];
   if(!owner)throw new ApiError(403,'Use your verified account to enable notifications.');
   await c.query("select pg_advisory_xact_lock(hashtextextended('device-push-owner:'||$1::text,0))",[owner.id]);
@@ -34,7 +38,7 @@ export async function registerDevicePush(c:PoolClient,a:VerifiedActor,input:any)
   if(!session)throw new ApiError(401,'Sign in again before enabling notifications.');
   const existing=(await c.query('select * from private.device_push_installations where id=$1 for update',[proof.id])).rows[0];
   if(existing&&existing.secret_sha256!==proof.hash)throw new ApiError(403,'Reconnect notifications on this device.');
-  if((await c.query('select id from private.device_push_installations where endpoint_sha256=$1 and id<>$2',[endpointHash,proof.id])).rowCount)throw new ApiError(409,'Reconnect this browser or Android notification registration.','push_registration_conflict');
+  if((await c.query('select id from private.device_push_installations where endpoint_sha256=$1 and id<>$2',[endpointHash,proof.id])).rowCount)throw new ApiError(409,'Reconnect notifications on this device.','push_registration_conflict');
   const count=Number((await c.query(`select count(*) from private.device_push_installations i where i.enabled and i.expires_at>clock_timestamp() and i.id<>$2
     and exists(select 1 from private.device_push_bindings b join public.account_contexts x on x.id=b.context_id
       where b.installation_id=i.id and b.enabled and coalesce(x.primary_owner_id,x.auth_user_id)=$1)`,[owner.id,proof.id])).rows[0].count);
@@ -90,7 +94,8 @@ export function installDevicePush(app:Express,auth:SupabaseAuth){
   app.post('/api/device-push/register',auth.require(),route(async(req,res)=>{
     context(req);limit(req);
     const config=pushConfiguration();
-    if(req.body?.platform==='web'&&!config.web||req.body?.platform==='android'&&!config.android)throw new ApiError(503,'Device notification delivery is not configured yet.','push_unconfigured');
+    if(req.body?.platform==='web'&&!config.web||req.body?.platform==='android'&&!config.android
+      ||req.body?.platform==='ios'&&!config.ios)throw new ApiError(503,'Device notification delivery is not configured yet.','push_unconfigured');
     res.json(await auth.db.authorizedSystem(req.actor,[req.actor.kind],c=>registerDevicePush(c,req.actor,req.body)));
   }));
   app.post('/api/device-push/test',auth.require(),route(async(req,res)=>{

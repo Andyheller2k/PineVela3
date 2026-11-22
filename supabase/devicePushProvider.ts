@@ -3,6 +3,7 @@ import crypto from 'node:crypto';
 import webPush from 'web-push';
 import {JWT} from 'google-auth-library';
 import {ApiError} from './db.js';
+import {apnsCredentials,apnsSender} from './apnsPush.js';
 
 export type PushMessage={title:string;body:string;tag:string;path:string;image?:string;accountKind:string;notificationId:string;contextId:string;discovery:boolean};
 type WebKeys={publicKey:string;privateKey:string;subject:string};
@@ -37,9 +38,9 @@ export function fcmCredentials(env:NodeJS.ProcessEnv=process.env):FcmKey|undefin
   }catch{throw new ApiError(503,'Android notifications are not configured.','push_configuration');}
 }
 export function pushConfiguration(){
-  let web:WebKeys|undefined,fcm:FcmKey|undefined;
-  try{web=webPushKeys();}catch{}try{fcm=fcmCredentials();}catch{}
-  return {web:Boolean(web),android:Boolean(fcm),vapidPublicKey:web?.publicKey||null};
+  let web:WebKeys|undefined,fcm:FcmKey|undefined,ios=false;
+  try{web=webPushKeys();}catch{}try{fcm=fcmCredentials();}catch{}try{ios=Boolean(apnsCredentials());}catch{}
+  return {web:Boolean(web),android:Boolean(fcm),ios,vapidPublicKey:web?.publicKey||null};
 }
 export function validateWebSubscription(value:unknown) {
   const data=value as any;
@@ -64,7 +65,7 @@ export function validateAndroidToken(value:unknown){
   if(typeof value!=='string'||value.length<30||value.length>4096||!/^[A-Za-z0-9_:\-.]+$/.test(value))throw new ApiError(400,'Choose a valid Android registration token.');
   return {token:value};
 }
-export type DeliveryResult={state:'sent'|'retry'|'invalid'|'failed';code:string};
+export type DeliveryResult={state:'sent'|'retry'|'invalid'|'failed';code:string;invalidatedAt?:number};
 export function androidPushPayload(token:string,message:PushMessage){
   return {message:{token:validateAndroidToken(token).token,
     notification:{title:message.title,body:message.body,...(message.image?{image:message.image}:{})},
@@ -77,6 +78,8 @@ export function androidPushPayload(token:string,message:PushMessage){
 let google:{fingerprint:string;auth:JWT}|undefined;
 export async function sendDevicePush(platform:string,endpoint:any,message:PushMessage):Promise<DeliveryResult>{
   try{
+    if(platform==='ios')return await apnsSender.send(endpoint,message);
+    if(!['web','android'].includes(platform))return {state:'failed',code:'invalid_platform'};
     if(platform==='web'){
       const keys=webPushKeys();if(!keys)return {state:'retry',code:'web_unconfigured'};
       await webPush.sendNotification(validateWebSubscription(endpoint),JSON.stringify({v:1,...message}),{

@@ -123,7 +123,7 @@ public class NativeHttpClientCookieTest {
         assertTrue(source.compress(android.graphics.Bitmap.CompressFormat.WEBP_LOSSY,84,output));source.recycle();
         byte[] bytes=output.toByteArray();java.util.concurrent.atomic.AtomicInteger requests=new java.util.concurrent.atomic.AtomicInteger();
         NativeHttpClient transport=client(isolatedContext(),chain->{requests.incrementAndGet();return reply(chain.request(),200,
-            new Headers.Builder().add("Content-Type","image/webp").build(),ResponseBody.create(bytes,MediaType.get("image/webp")));});
+            publicHeaders(chain.request()),ResponseBody.create(bytes,MediaType.get("image/webp")));});
         for(String size:new String[]{"card","thumb"}){
             NativeHttpClient.MediaResult result=transport.media(MEDIA_PATH+"?size="+size);
             assertEquals(200,result.status);assertEquals("image/webp",result.contentType);
@@ -135,6 +135,67 @@ public class NativeHttpClientCookieTest {
             try{transport.media(MEDIA_PATH+suffix);fail("Accepted an unbounded photograph request");}catch(IllegalArgumentException expected){}
         }
         assertEquals(2,requests.get());
+    }
+
+    private Headers publicHeaders(Request request) {
+        String size = request.url().queryParameter("size");
+        return new Headers.Builder().add("Content-Type", "image/webp").add("X-PineVela-Public-Photo", "1")
+            .add("ETag", "\"pv-11111111-1111-4111-8111-111111111111-" + String.join("", Collections.nCopies(64, "a")) + "-" + size + "-webp-v1\"").build();
+    }
+
+    @Test public void slowPublicPhotosDoNotBlockThePrivateAccountLaneOrSendCookies() throws Exception {
+        Context context = isolatedContext();
+        java.util.concurrent.CountDownLatch started = new java.util.concurrent.CountDownLatch(1);
+        java.util.concurrent.CountDownLatch finish = new java.util.concurrent.CountDownLatch(1);
+        java.util.concurrent.ExecutorService threads = java.util.concurrent.Executors.newFixedThreadPool(2);
+        NativeHttpClient transport = client(context, chain -> {
+            Request request = chain.request();
+            if (request.url().encodedPath().equals(MEDIA_PATH)) {
+                assertNull("Public image lane must never carry the saved account", request.header("Cookie"));
+                started.countDown();
+                try { assertTrue(finish.await(3, java.util.concurrent.TimeUnit.SECONDS)); }
+                catch (InterruptedException error) { throw new IOException(error); }
+                return reply(request, 200, publicHeaders(request), ResponseBody.create(new byte[] { 1 }, MediaType.get("image/webp")));
+            }
+            assertTrue(request.header("Cookie").contains("pv_sb_refresh=original-pv_sb_refresh"));
+            return reply(request, 200, new Headers.Builder().build(), ResponseBody.create("{}", MediaType.get("application/json")));
+        });
+        try {
+            java.util.concurrent.Future<Integer> image = threads.submit(() -> {
+                NativeHttpClient.MediaResult result = transport.media(MEDIA_PATH + "?size=card");
+                result.stream.close(); return result.status;
+            });
+            assertTrue(started.await(1, java.util.concurrent.TimeUnit.SECONDS));
+            java.util.concurrent.Future<?> account = threads.submit(() -> { get(transport, "while-image-loads"); return null; });
+            account.get(1, java.util.concurrent.TimeUnit.SECONDS);
+            finish.countDown(); assertEquals(Integer.valueOf(200), image.get(2, java.util.concurrent.TimeUnit.SECONDS));
+        } finally { finish.countDown(); threads.shutdownNow(); }
+        assertEquals("original-pv_sb_refresh", cookie(context, "pv_sb_refresh"));
+    }
+
+    @Test public void unpublishedCataloguePhotosUseTheOriginalAuthorizedLane() throws Exception {
+        Context context = isolatedContext(); java.util.concurrent.atomic.AtomicInteger requests = new java.util.concurrent.atomic.AtomicInteger();
+        NativeHttpClient transport = client(context, chain -> {
+            requests.incrementAndGet(); Request request = chain.request();
+            if (request.header("Cookie") == null) return reply(request, 404, rotated("anonymous-must-not-be-adopted"),
+                ResponseBody.create(new byte[0], MediaType.get("image/webp")));
+            assertTrue(request.header("Cookie").contains("original-pv_sb_refresh"));
+            return reply(request, 200, rotated("authorized").newBuilder().add("Content-Type", "image/webp").build(),
+                ResponseBody.create(new byte[] { 1 }, MediaType.get("image/webp")));
+        });
+        NativeHttpClient.MediaResult result = transport.media(MEDIA_PATH + "?size=thumb"); result.stream.close();
+        assertEquals(200, result.status); assertEquals(2, requests.get());
+        assertEquals("authorized-refresh", cookie(context, "pv_sb_refresh"));
+    }
+
+    @Test public void publicPhotoHeadersCannotPoisonTheNativeSession() throws Exception {
+        Context context = isolatedContext();
+        NativeHttpClient transport = client(context, chain -> reply(chain.request(), 200,
+            publicHeaders(chain.request()).newBuilder().addAll(rotated("poison")).build(),
+            ResponseBody.create(new byte[] { 1 }, MediaType.get("image/webp"))));
+        NativeHttpClient.MediaResult result = transport.media(MEDIA_PATH + "?size=card"); result.stream.close();
+        assertEquals(502, result.status);
+        assertEquals("original-pv_sb_refresh", cookie(context, "pv_sb_refresh"));
     }
 
     @Test public void interruptedAndOversizedBodiesKeepAcceptedRotation() throws Exception {

@@ -1,12 +1,14 @@
 import { NativeTransport, createNativeFetch, NATIVE_AUTH_DESTINATIONS } from './transport';
 import { flushSync } from 'react-dom';
+import { isLocalNativeLink, nativeExternalLink } from './externalLinks';
+import { Capacitor } from '@capacitor/core';
 
 let installed = false;
 export async function installNativeTransport() {
   if (installed) return;
   installed = true;
   const original = window.fetch.bind(window);
-  window.fetch = createNativeFetch(original, window.location.origin);
+  window.fetch = createNativeFetch(original, `${window.location.protocol}//${window.location.host}`);
   await NativeTransport.addListener('authComplete', async result => {
     // A return link is never a session. AuthProvider must verify /api/auth/me.
     // Unmount the previous account before opening native's identity-change gate.
@@ -25,19 +27,31 @@ export async function installNativeTransport() {
   await NativeTransport.addListener('authError', () => {
     window.dispatchEvent(new Event('pinevela-native-auth-error'));
   });
+  const appURL = new URL(location.href);
+  const iosContactLinks = Capacitor.getPlatform() === 'ios';
+  const openExternal = (url: URL) => {
+    const destination = nativeExternalLink(url, iosContactLinks);
+    if (destination) void NativeTransport.openExternal({ url: destination }).catch(() => {
+      if (iosContactLinks) window.alert('Unable to open this link on your device. Check that an app for this link is installed.');
+    });
+  };
   document.addEventListener('click', event => {
     const anchor = event.target instanceof Element ? event.target.closest('a[href]') : null;
     if (!anchor) return;
-    const url = new URL(anchor.getAttribute('href') || '', location.href);
-    if (url.origin === location.origin) return;
+    let url: URL;
+    try { url = new URL(anchor.getAttribute('href') || '', location.href); }
+    catch { event.preventDefault(); return; }
+    if (isLocalNativeLink(url, appURL)) return;
     event.preventDefault();
-    if (url.protocol === 'https:' && !url.username && !url.password) void NativeTransport.openExternal({ url: url.href }).catch(() => {});
+    openExternal(url);
   }, true);
   window.open = (url) => {
     if (url) {
-      const destination = new URL(String(url), location.href);
-      if (destination.origin === location.origin) location.assign(destination.href);
-      else if (destination.protocol === 'https:' && !destination.username && !destination.password) void NativeTransport.openExternal({ url: destination.href }).catch(() => {});
+      let destination: URL;
+      try { destination = new URL(String(url), location.href); }
+      catch { return null; }
+      if (isLocalNativeLink(destination, appURL)) location.assign(destination.href);
+      else openExternal(destination);
     }
     return null;
   };

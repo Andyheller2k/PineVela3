@@ -35,6 +35,9 @@
       if (!app && route === '/privacy.html') item = ['Privacy policy', true];
       if (!app && (route === '/terms.html' || /^\/legal\/terms-\d{4}-\d{2}-\d{2}\.html$/.test(route))) { item = ['Terms of service', true]; safePath = '/terms.html'; }
       if (app && /^\/pinemarket\/stores\/[a-zA-Z0-9_-]+$/.test(route)) { item = ['Marketplace store', true]; safePath = '/pinemarket/stores/store'; }
+      if (app && /^\/(?:pinemarket|user\/dashboard)\/items\/[a-zA-Z0-9_-]+$/.test(route)) { item = ['Marketplace listing', route.indexOf('/pinemarket/') === 0]; safePath = '/pinemarket/items/listing'; }
+      if (app && /^\/user\/dashboard\/stores\/[a-zA-Z0-9_-]+$/.test(route)) { item = ['Marketplace store']; safePath = '/pinemarket/stores/store'; }
+      if (app && route === '/user/dashboard/merchant') { item = ['Merchant information']; }
       if (!item) return null;
       // The raw route is used only for in-memory deduplication. Only safePath is sent.
       return { key: route, path: safePath, title: 'PineVela | ' + item[0], publicPage: item[1] === true };

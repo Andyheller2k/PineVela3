@@ -1,0 +1,36 @@
+name: PineVela isolated release runtime audit
+on:
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  runtime:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [auth, rls, support]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run lint
+      - uses: supabase/setup-cli@v3
+        with:
+          version: 2.122.1
+      - name: Verify real local providers and application security boundaries
+        run: python3 scripts/run-release-runtime-audit.py ${{ matrix.suite }}
+      - name: Retain aggregate results only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pinevela-release-runtime-${{ matrix.suite }}-${{ github.run_number }}
+          path: artifacts/runtime-${{ matrix.suite }}/report.json
+          if-no-files-found: error
+          retention-days: 7

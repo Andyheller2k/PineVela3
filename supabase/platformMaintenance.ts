@@ -1,8 +1,10 @@
 import type { Express, RequestHandler } from 'express';
+import type { PoolClient } from 'pg';
 import { ApiError, uuid } from './db.js';
 import type { SupabaseAuth, AuthRequest } from './auth.js';
 import { bodyFields } from './adminSettings.js';
 import { MAINTENANCE_MESSAGE } from '../platformSettings.js';
+import { checkAccountUpdateContext } from './accountAccess.js';
 
 export const maintenanceError = () => new ApiError(503,MAINTENANCE_MESSAGE,'platform_maintenance');
 /** Runs before upload/body parsing. Exempt authentication paths still verify their
@@ -33,14 +35,15 @@ export function maintenanceBoundary(auth: SupabaseAuth): RequestHandler {
       }).catch(next);
   };
 }
-export async function recoveryNotice(auth: SupabaseAuth, actor: AuthRequest['actor']) {
-  return auth.db.readActor(actor,async c=>{
-    const serverTime=(await c.query('select clock_timestamp() as time')).rows[0].time;
-    const notice=(await c.query(`select n.id,n.message,n.expires_at as "expiresAt" from private.maintenance_recovery_notices n
+export async function readRecoveryNotice(client: PoolClient, actor: AuthRequest['actor']) {
+  const serverTime=(await client.query('select clock_timestamp() as time')).rows[0].time;
+  const notice=(await client.query(`select n.id,n.message,n.expires_at as "expiresAt" from private.maintenance_recovery_notices n
       join private.maintenance_recovery_recipients r on r.notice_id=n.id where r.context_id=$1 and r.dismissed_at is null
       and n.id=private.latest_maintenance_notice() and n.created_at<=clock_timestamp() and n.expires_at>clock_timestamp()`,[actor.contextId])).rows[0] || null;
-    return {serverTime,notice};
-  });
+  return {serverTime,notice};
+}
+export function recoveryNotice(auth: SupabaseAuth, actor: AuthRequest['actor']) {
+  return auth.db.readActor(actor, client => readRecoveryNotice(client, actor));
 }
 export async function dismissRecoveryNotice(auth: SupabaseAuth, actor: AuthRequest['actor'], body: unknown) {
   bodyFields(body,['noticeId']);const id=uuid((body as any).noticeId);
@@ -54,6 +57,12 @@ export async function dismissRecoveryNotice(auth: SupabaseAuth, actor: AuthReque
 }
 export function installRecoveryNotice(app: Express, auth: SupabaseAuth) {
   const route=(work:(req:AuthRequest,res:any)=>Promise<unknown>):RequestHandler=>(req,res,next)=>{work(req as AuthRequest,res).catch(next);};
-  app.get('/api/auth/maintenance-notice',auth.require(),route(async(req,res)=>res.json(await recoveryNotice(auth,req.actor))));
-  app.post('/api/auth/maintenance-notice/dismiss',auth.require(),route(async(req,res)=>res.json(await dismissRecoveryNotice(auth,req.actor,req.body))));
+  app.get('/api/auth/maintenance-notice',auth.require(),route(async(req,res)=>{
+    checkAccountUpdateContext(req.actor, req.headers['x-pinevela-profile-context']);
+    return res.json(await recoveryNotice(auth,req.actor));
+  }));
+  app.post('/api/auth/maintenance-notice/dismiss',auth.require(),route(async(req,res)=>{
+    checkAccountUpdateContext(req.actor, req.headers['x-pinevela-profile-context']);
+    return res.json(await dismissRecoveryNotice(auth,req.actor,req.body));
+  }));
 }

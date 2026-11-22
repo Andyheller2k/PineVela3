@@ -34,6 +34,22 @@ test('unmount or logout cancels pending reconnection', async () => {
   assert.equal(opened, 1); assert.equal(closed, 1);
 });
 
+test('backgrounding cancels a pending reconnection and returning opens one stream', async () => {
+  let opened = 0, closed = 0;
+  const lifecycle = new RealtimeLifecycle(() => { opened++; return () => { closed++; }; });
+  try {
+    lifecycle.start();
+    lifecycle.retryAfter(20);
+    lifecycle.pause();
+    await delay(60);
+    assert.equal(opened, 1);
+    assert.equal(closed, 1);
+    lifecycle.start(); lifecycle.start();
+    assert.equal(opened, 2);
+  } finally { lifecycle.stop(); }
+  assert.equal(closed, 2);
+});
+
 test('late old-scope failures cannot reopen it or close its replacement', async () => {
   let oldOpened = 0, oldClosed = 0, newOpened = 0, newClosed = 0;
   const old = new RealtimeLifecycle(() => { oldOpened++; return () => { oldClosed++; }; });

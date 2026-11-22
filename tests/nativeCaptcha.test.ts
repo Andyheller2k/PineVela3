@@ -8,12 +8,13 @@ import type { AddressInfo } from 'node:net';
 import vm from 'node:vm';
 import express from 'express';
 import { installNativeCaptcha, nativeCaptchaPath } from '../supabase/nativeCaptcha.js';
-import { readNativeCaptchaMessage, NATIVE_CAPTCHA_URL } from '../src/native/NativeCaptcha.js';
+import { inspectNativeCaptchaDocument } from '../scripts/check-ios-backend.mjs';
+import { readNativeCaptchaMessage, NATIVE_CAPTCHA_URL, isNativeCaptchaParent } from '../src/native/NativeCaptcha.js';
 
 const channel = 'a'.repeat(43), publicKey = 'public-sitekey-fixture-only';
 const parentOrigin = 'https://localhost', hostOrigin = 'https://pinevela.app';
 const init = (overrides: Record<string, unknown> = {}) => ({ type: 'pinevela:captcha:init', channel, action: 'login', theme: 'dark', ...overrides });
-function widgetVm(html: string) {
+function widgetVm(html: string, parentOrigin = 'https://localhost') {
   const match = html.match(/<script nonce="[^"]+">([\s\S]*?)<\/script>/);
   assert.ok(match, 'The response contains one nonce-protected protocol script');
   const listeners = new Map<string, Set<(event?: any) => void>>();
@@ -51,7 +52,7 @@ test('hosted native CAPTCHA document restricts its embedding, exposes no credent
   assert.equal(first.headers.get('x-frame-options'), null); assert.equal(first.headers.getSetCookie().length, 0);
   assert.equal(first.headers.get('access-control-allow-origin'), null);
   const policy = first.headers.get('content-security-policy') || '';
-  assert.match(policy, /(?:^|; )frame-ancestors https:\/\/localhost(?:;|$)/);
+  assert.match(policy, /(?:^|; )frame-ancestors https:\/\/localhost capacitor:\/\/localhost(?:;|$)/);
   assert.match(policy, /default-src 'none'/); assert.match(policy, /base-uri 'none'/); assert.match(policy, /form-action 'none'/);
   assert(!policy.includes("script-src 'unsafe-inline'"));
   const nonce = policy.match(/script-src 'nonce-([^']+)'/)?.[1]; assert.ok(nonce);
@@ -63,6 +64,27 @@ test('hosted native CAPTCHA document restricts its embedding, exposes no credent
   for (const query of ['?siteKey=untrusted', '?parent=https%3A%2F%2Fforeign.invalid', '?channel=untrusted'])
     assert.equal((await get(query)).status, 400, 'URL input cannot change the key, parent or proof channel');
 
+  await t.test('deployment readiness rejects stale origins and conflicting proxy headers', () => {
+    const inspected = { status: first.status, headers: first.headers, body: html };
+    assert(inspectNativeCaptchaDocument(inspected).every(check => check.passed));
+    const variants: Array<{ headers?: Record<string, string>; body?: string }> = [
+      { headers: { 'content-security-policy': policy.replace('https://localhost capacitor://localhost', 'https://localhost') } },
+      { headers: { 'content-security-policy': policy.replace('frame-ancestors https://localhost capacitor://localhost', 'frame-ancestors *') } },
+      { headers: { 'content-security-policy': policy + "; frame-ancestors 'none'" } },
+      { headers: { 'content-security-policy': policy + ", frame-ancestors 'none'" } },
+      { headers: { 'x-frame-options': 'DENY' } },
+      { headers: { 'set-cookie': 'synthetic=fixture; Secure; HttpOnly' } },
+      { headers: { 'cache-control': 'public, max-age=3600' } },
+      { body: html.replace('const parentOrigins=["https://localhost","capacitor://localhost"]', 'const parentOrigins=["https://localhost"]') },
+      { body: html.replace('<script nonce="' + nonce + '">', '<script nonce="wrong">') },
+    ];
+    for (const variant of variants) {
+      const headers = new Headers(first.headers);
+      for (const [key, value] of Object.entries(variant.headers || {})) headers.set(key, value);
+      assert(inspectNativeCaptchaDocument({ ...inspected, headers, body: variant.body ?? html }).some(check => !check.passed),
+        'Readiness must reject stale/broad origins, proxy restrictions, cookies, caching and mismatched script protection');
+    }
+  });
   await t.test('child remains idle until one exact localhost parent and valid init', () => {
     const frame = widgetVm(html); assert.equal(frame.scripts.length, 0, 'Opening a document alone starts no widget work');
     for (const event of [
@@ -85,6 +107,20 @@ test('hosted native CAPTCHA document restricts its embedding, exposes no credent
     assert.deepEqual(JSON.parse(JSON.stringify(frame.messages[0])), { target: parentOrigin,
       value: { type: 'pinevela:captcha:complete', channel, token: 'synthetic-shape-only-proof' } });
     frame.hide(); assert.deepEqual(frame.removed, ['synthetic-widget']); assert.equal(frame.listeners.get('message')!.size, 0);
+  });
+  await t.test('iOS parent is exact and replies stay bound to its original origin', () => {
+    const frame = widgetVm(html, 'capacitor://localhost');
+    for (const foreign of ['null', 'capacitor://localhost:444', 'capacitor://foreign.invalid', 'http://localhost', 'https://localhost.foreign.invalid'])
+      frame.dispatch({ source: frame.parent, origin: foreign, data: init() });
+    frame.dispatch({ source: {}, origin: 'capacitor://localhost', data: init() });
+    assert.equal(frame.scripts.length, 0, 'Foreign and sibling frames cannot initialize the child widget');
+    frame.initialize(); assert.equal(frame.scripts.length, 1);
+    frame.scripts[0].onload(); frame.rendered[0].callback('synthetic-ios-proof');
+    assert.equal(frame.messages.length, 1); assert.equal(frame.messages[0].target, 'capacitor://localhost');
+    assert.equal(isNativeCaptchaParent('capacitor://localhost'), true);
+    assert.equal(isNativeCaptchaParent('https://localhost'), true);
+    for (const foreign of ['null', 'capacitor://localhost:444', 'capacitor://foreign.invalid', 'http://localhost', 'https://localhost.foreign.invalid'])
+      assert.equal(isNativeCaptchaParent(foreign), false);
   });
   await t.test('child cancels before SDK load and never reflects malformed proof text', () => {
     const cancelled = widgetVm(html); cancelled.initialize(); cancelled.hide(); cancelled.scripts[0].onload();

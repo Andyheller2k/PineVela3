@@ -1,3 +1,4 @@
+import { timeoutSignal } from '../lib/abortSignals';
 import {useEffect,useRef,useState} from 'react';
 import DashboardOverlay from './DashboardOverlay';
 import {useAuth} from '../context/AuthContext';
@@ -11,7 +12,7 @@ export default function AcademicYearRoomReset({residenceId,onClose,onComplete}:{
  useEffect(()=>{setPreview(null);setConfirmation('');setError('');},[user?.id,residenceId]);
  const request=async(path:string,options:RequestInit={})=>{
   const captured=current.current,headers=new Headers(options.headers);if(user?.id)headers.set('X-PineVela-Account-Context',user.id);
-  const response=await sessionFetch(path,{...options,headers,signal:AbortSignal.timeout(45000)});const data=await response.json();
+  const response=await sessionFetch(path,{...options,headers,signal:timeoutSignal(45000)});const data=await response.json();
   if(!mounted.current||current.current!==captured)throw Error('Your active account changed.');
   if(!response.ok)throw Error(data.error||'The room reset could not complete.');return data;
  };

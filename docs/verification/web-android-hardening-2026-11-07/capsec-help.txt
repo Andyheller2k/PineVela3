@@ -1,0 +1,21 @@
+Usage: capsec scan [options] [path]
+
+Scan a Capacitor project for security issues
+
+Arguments:
+  path                           Path to the Capacitor project (default: ".")
+
+Options:
+  -o, --output <format>          Output format: cli, json, html (default:
+                                 "cli")
+  -f, --output-file <file>       Write output to a file
+  -s, --severity <level>         Minimum severity to report: critical, high,
+                                 medium, low, info (default: "low")
+  -c, --categories <categories>  Categories to scan (comma-separated) (default:
+                                 "")
+  -e, --exclude <patterns>       Additional patterns to exclude
+                                 (comma-separated) (default: "")
+  --ci                           CI mode: exit with code 1 if high or critical
+                                 issues found (default: false)
+  -v, --verbose                  Verbose output (default: false)
+  -h, --help                     display help for command

@@ -1,0 +1,22 @@
+# Landing carousel artwork
+
+Built-in ImageGen used the landing portrait as the identity reference for all three scenes. The site uses 1,320 × 880 WebP copies of the artwork.
+
+## Marketplace
+
+[Saved artwork](../../assets/marketing-artwork/landing-feature-marketplace.webp)
+
+> Use case: ads-marketing. Create a single high-end photorealistic editorial lifestyle photograph for a PineVela website feature card, 3:2 landscape. Image 1 is an identity reference for the adult Ghanaian student only. Match her warm medium-brown skin, face, large dark copper-highlighted corkscrew curls, delicate round metal glasses, and white T-shirt. Use daylight, authentic natural expressions, real skin and fabric texture, and a clean light set with subtle blue accents. Keep the faces and main gesture grouped in the middle 60% of the frame for a mobile crop; leave the lowest 18% free of important detail for a separate website caption. The deliverable is the full-bleed photograph only, with no lettering, wordmarks, watermarks, borders, or website chrome. Scene: The woman is sitting comfortably on a light ivory couch against a clean white studio wall, happily finishing a sale from a slim silver laptop on her lap. In this medium seated shot, show her smiling down at the laptop and both hands working naturally at its keyboard, with the top of the laptop clearly visible. Keep the image background bright white with small areas of soft shadow and a restrained deep-blue couch cushion. Leave clean negative space around her shoulders for separately animated delivery and sale-complete icons. Do not draw interface panels or icons in the photo.
+
+## Rooms and repairs
+
+[Saved artwork](../../assets/marketing-artwork/landing-feature-rooms.webp)
+
+> Use case: ads-marketing. Create a single high-end photorealistic editorial lifestyle photograph for a PineVela website feature card, 3:2 landscape. Image 1 is an identity reference for the adult Ghanaian student only. Match her warm medium-brown skin, face, large dark copper-highlighted corkscrew curls, delicate round metal glasses, and white T-shirt. Use daylight, authentic natural expressions, real skin and fabric texture, and a clean light set with subtle blue accents. Keep the faces and main gesture grouped in the middle 60% of the frame for a mobile crop; leave the lowest 18% free of important detail for a separate website caption. The deliverable is the full-bleed photograph only, with no lettering, wordmarks, watermarks, borders, or website chrome. Scene: The woman is in a sunlit student residence, smiling with relief as she looks at the smartphone she holds in her hands after a repair request is resolved. Frame her from the waist up, in a slight three-quarter view with both her face and phone legible, with the phone at chest height. Use a quiet cool pale-blue room with soft natural window light and gentle blurred details. Leave space for separate animated room-key and repair-complete icons. Do not draw interface panels or icons in the photo.
+
+## Hostel management
+
+[Saved artwork](../../assets/marketing-artwork/landing-feature-management.webp)
+
+> Use case: ads-marketing. Create a single high-end photorealistic editorial lifestyle photograph for a PineVela website feature card, 3:2 landscape. Image 1 is an identity reference for the adult Ghanaian student only. Match her warm medium-brown skin, face, large dark copper-highlighted corkscrew curls, delicate round metal glasses, and white T-shirt. Use daylight, authentic natural expressions, real skin and fabric texture, and a clean light set with subtle blue accents. Keep the faces and main gesture grouped in the middle 60% of the frame for a mobile crop; leave the lowest 18% free of important detail for a separate website caption. The deliverable is the full-bleed photograph only, with no lettering, wordmarks, watermarks, borders, or website chrome. Scene: In a bright contemporary Ghanaian hostel reception with simple blue accents, the woman warmly shakes hands with a Black African hostel manager in a tailored navy suit and white shirt. He has a neat short haircut and a friendly professional smile. Show both faces and an anatomically natural right-hand handshake, centered at chest-to-waist height. Place them close together in a medium two-shot so both halves of the handshake and both faces survive a narrower crop. Use restrained warm daylight and an understated reception backdrop. Keep the scene free of UI graphics.
+

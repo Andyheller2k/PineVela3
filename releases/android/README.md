@@ -4,7 +4,23 @@ These APKs are intentionally stored inside the project so `/tmp/` cleanup does
 not erase them. APK binaries are ignored by Git; keep this directory when
 copying or backing up the project.
 
-- **Latest:** `pinevela-android-screen-fit-20261101.apk` — shared status/cutout/
+## Latest signed APK
+
+[PineVela 1.0, build 2](pinevela-1.0-build-2-20261119.apk) was built on 19 November
+2026. It includes the current marketplace pages, catalog pagination and the
+consolidated account-update flow. It uses the same `app.pinevela.mobile` package
+and signing certificate as the 18 November marketplace APK. Android 7.0 (API 24)
+or later is required.
+
+The APK signature, 16 KiB alignment and bundled web files passed validation.
+The 11 Java unit tests and 47 mobile-flow tests passed. Phone runtime, Google
+sign-in and push delivery still need device verification. The new catalog API
+awaits the web server rollout. Installed apps can use the current server's
+legacy catalog responses during the rollout.
+
+## Earlier development APKs
+
+- `pinevela-android-screen-fit-20261101.apk` — shared status/cutout/
   navigation containment, direct Google account chooser and centered profile
   confirmation. Apply the companion hosting ZIP for the Google handoff update.
 - **Previous:** `pinevela-catalog-image-cache-20261031.apk` — retained Market/Residences
@@ -22,9 +38,9 @@ copying or backing up the project.
 - **Previous:** `pinevela-mobile-welcome-20261030.apk` — restored native Welcome,
   glass card/artwork, sliding login/signup switch and compact signup controls.
 
-Latest device verification is in `docs/verification/android-safe-area-2026-11-01/`.
-Install the latest APK over the previous development build to test. All use the
-same development package and debug signature; these are development builds.
+Device verification for the older builds is in
+`docs/verification/android-safe-area-2026-11-01/`. The development APKs in this
+section use the same development package and debug signature.
 
 Run `sha256sum -c SHA256SUMS.txt` in this folder to verify the saved files.
 Details: [screen fit and Google update](../../docs/android-screen-fit-google-update-2026-11-01.md),

@@ -63,7 +63,7 @@ module.exports = async ({ viewport, load, evaluate, until, test, capture, comman
       assert(b.caption.textTop >= b.caption.y - 1 && b.caption.textBottom <= b.caption.bottom + 1, b.id + ' caption glyphs fit without vertical clipping');
       assert.equal(b.caption.transform, 'none', b.id + ' caption stays still while the icon moves');
     }
-    const surface = theme === 'light' ? 'rgb(255, 255, 255)' : 'rgb(0, 53, 102)';
+    const surface = theme === 'light' ? 'rgba(255, 255, 255, 0.8)' : 'rgba(0, 29, 61, 0.82)';
     const accent = theme === 'light' ? 'rgb(0, 53, 102)' : 'rgb(255, 214, 10)';
     assert([m.surface?.background, m.surface?.fill].includes(surface), 'Navigation surface follows the approved theme: ' + JSON.stringify(m.surface));
     const selectedCaption=m.buttons.find(b=>b.id===m.active)?.caption;

@@ -55,6 +55,7 @@ test('native Google exchanges only a nonce-bound, one-use verified identity into
     if (sql.startsWith('select display_name, email, phone, avatar_path')) return row([{ display_name: 'Local fixture', email: 'fixture@test.edu.gh', account_access: access() }]);
     if (sql.startsWith('select 1 from private.support_memberships')) return row();
     if (sql.includes('from private.account_enrollments e')) return row([{ full_name: 'Fixture officer' }]);
+    if (sql.startsWith('select owner.email from private.resident_pin_credentials k')) { assert.deepEqual(values, [contextId, subject]); return row(); }
     if (sql.includes('from public.stores') || sql.includes('from public.allocations')) return row();
     assert.fail('Unexpected database fixture query: ' + sql.slice(0, 100));
   } };
@@ -149,6 +150,22 @@ test('native Google exchanges only a nonce-bound, one-use verified identity into
     assert.equal(readCookie({ headers: { cookie } } as express.Request, 'pv_sb_access'), session.access_token);
     assert.equal((await complete(flow)).status, 400, 'Successful flow cannot be replayed');
   });
+  await t.test('iOS uses the same nonce, PKCE, live account projection and private cookie contract', async () => {
+    reset(); const flow = await begin('login', 'ios'), response = await complete(flow);
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), { authenticated: true, redirectTo: '/user/dashboard' });
+    assert.equal(response.headers.getSetCookie().length, 2);
+    assert(queries.some(sql => sql.startsWith('insert into private.account_sessions')));
+    assert(queries.some(sql => sql.startsWith('select display_name, email')));
+    assert.equal((await complete(flow)).status, 400);
+    reset(); state.profile = false;
+    const signup = await begin('signup', 'ios');
+    assert.equal((await complete(signup)).status, 200);
+    assert.equal(receipts.length, 1);
+    reset(); const rejected = await begin('login', 'ios');
+    assert.equal((await complete(rejected, { idToken: token(rejected, { nonce: random() }) })).status, 400);
+    assert.equal(providerCalls.filter(call => call.route.startsWith('/token')).length, 0);
+  });
   await t.test('explicit signup uses retained identity semantics and creates only the bound current agreement receipt', async () => {
     reset(); state.profile = false;
     const flow = await begin('signup', 'android'), response = await complete(flow);
@@ -169,7 +186,7 @@ test('native Google exchanges only a nonce-bound, one-use verified identity into
     reset(); const base = { mode: 'login', client: 'android', challenge: hash(random()) };
     for (const extra of [{ userId: subject }, { contextId }, { preferredKind: 'admin' }, { nonce: random() }, { serverClientId: 'foreign' }, { redirectTo: 'https://foreign.test' }, { termsAcceptance: acceptance }])
       assert.equal((await request('start', { ...base, ...extra })).status, 400);
-    for (const body of [null, [], {}, { ...base, mode: 'enroll' }, { ...base, client: 'ios' }, { ...base, challenge: random() + 'x' }])
+    for (const body of [null, [], {}, { ...base, mode: 'enroll' }, { ...base, client: 'unsupported' }, { ...base, challenge: random() + 'x' }])
       assert.equal((await request('start', body)).status, 400);
     assert.equal(providerCalls.length, 0);
     const flow = await begin();
@@ -254,9 +271,9 @@ test('native Google exchanges only a nonce-bound, one-use verified identity into
     assert.equal(admin.status, 200); assert.deepEqual(await admin.json(), { authenticated: true, redirectTo: '/admin/dashboard' });
   });
   await t.test('role routing comes from the verified binding and every role still projects before cookie issuance', async () => {
-    for (const [kind, redirectTo] of Object.entries({ manager: '/manager/dashboard', officer: '/field-officer', resident: '/student/dashboard', seller: '/digital-market', staff: '/staff/dashboard' })) {
-      reset(); state.kind = kind; const response = await complete(await begin());
-      assert.equal(response.status, 200); assert.deepEqual(await response.json(), { authenticated: true, redirectTo });
+    for (const client of ['ios', 'android']) for (const [kind, redirectTo] of Object.entries({ manager: '/manager/dashboard', officer: '/field-officer', resident: '/student/dashboard', seller: '/digital-market', staff: '/staff/dashboard' })) {
+      reset(); state.kind = kind; const response = await complete(await begin('login', client));
+      assert.equal(response.status, 200, kind + ': ' + await response.clone().text()); assert.deepEqual(await response.json(), { authenticated: true, redirectTo });
     }
   });
   await t.test('client-ID override is public configuration, validated and pinned per flow', async () => {

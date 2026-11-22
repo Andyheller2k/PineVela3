@@ -1,0 +1,28 @@
+/* Real cards travel once each around a slow horizontal loop; no cloned
+   buttons, repeated IDs, JavaScript frame loop or blurred content. */
+.public-catalog-orbit-track {
+  display: grid; grid-template-columns: minmax(0, 1fr); overflow: hidden;
+  mask-image: linear-gradient(to right, transparent, #000 36px, #000 calc(100% - 36px), transparent);
+}
+.public-catalog-orbit-track > [data-catalog-orbit-card] {
+  grid-area: 1 / 1; width: var(--catalog-card-width, 208px); min-width: 0;
+  animation: public-catalog-orbit var(--catalog-duration, 48s) linear infinite both;
+  animation-delay: calc(-1 * var(--catalog-duration, 48s) * var(--catalog-index) / var(--catalog-count));
+  animation-play-state: paused;
+}
+.public-catalog-orbit-track > [data-catalog-orbit-card] > * { height: 100%; }
+.public-catalog-rail[data-catalog-orbit="true"][data-motion-active="true"] [data-catalog-orbit-card] { animation-play-state: running; }
+.public-catalog-rail[data-orbit-direction="right"] [data-catalog-orbit-card] { animation-direction: reverse; }
+.public-catalog-orbit-track:hover > [data-catalog-orbit-card],
+.public-catalog-orbit-track:focus-within > [data-catalog-orbit-card],
+body:has(dialog[open]) [data-catalog-orbit-card] { animation-play-state: paused !important; }
+.public-catalog-rail[data-orbit-keyboard="true"] .public-catalog-orbit-track { display: flex; overflow-x: auto; }
+.public-catalog-rail[data-orbit-keyboard="true"] [data-catalog-orbit-card] { animation: none; transform: none; opacity: 1; flex: 0 0 var(--catalog-card-width, 208px); }
+@keyframes public-catalog-orbit {
+  0% { transform: translate3d(calc(var(--catalog-width, 100vw) + 14px), 0, 0); }
+  100% { transform: translate3d(var(--catalog-loop-end, -222px), 0, 0); }
+}
+@media (prefers-reduced-motion: reduce), (forced-colors: active) {
+  .public-catalog-orbit-track { display: flex; overflow-x: auto; }
+  .public-catalog-orbit-track > [data-catalog-orbit-card] { animation: none !important; transform: none; opacity: 1; flex: 0 0 var(--catalog-card-width, 208px); }
+}

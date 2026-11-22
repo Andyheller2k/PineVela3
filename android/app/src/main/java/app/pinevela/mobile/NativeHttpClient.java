@@ -58,6 +58,7 @@ final class NativeHttpClient {
     private final Map<String, Call> calls = new ConcurrentHashMap<>();
     private final AtomicLong mediaIds = new AtomicLong();
     private final Semaphore sessionLease = new Semaphore(1, true);
+    private final Semaphore publicPhotoLease = new Semaphore(3, true);
     private long sessionGeneration;
     private boolean closingSession;
     private String logoutRequestId;
@@ -140,13 +141,17 @@ final class NativeHttpClient {
     }
 
     private void acquireLease(long expectedEpoch, BooleanSupplier cancelled) throws Exception {
+        acquireLease(sessionLease, expectedEpoch, cancelled);
+    }
+
+    private void acquireLease(Semaphore lease, long expectedEpoch, BooleanSupplier cancelled) throws Exception {
         long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
         while (true) {
             synchronized (this) {
                 if (cancelled.getAsBoolean() || expectedEpoch != sessionGeneration || closingSession)
                     throw new java.io.InterruptedIOException("Session request is no longer current.");
             }
-            if (sessionLease.tryAcquire(100, TimeUnit.MILLISECONDS)) return;
+            if (lease.tryAcquire(100, TimeUnit.MILLISECONDS)) return;
             if (System.nanoTime() >= deadline) throw new java.io.InterruptedIOException("Session request queue timed out.");
         }
     }
@@ -169,12 +174,25 @@ final class NativeHttpClient {
 
     /** Images stream directly to WebView; no base64 or decoded image buffers cross the bridge. */
     MediaResult media(String path) throws Exception {
-        long expectedEpoch = epoch(); acquireLease(expectedEpoch, () -> false);
-        try { return performMedia(path, expectedEpoch); }
+        TransportPolicy.path(path); TransportPolicy.mediaPath(path);
+        long expectedEpoch = epoch();
+        // Published catalogue variants need no credentials. Their headers may
+        // load concurrently without queuing behind account requests or adopting
+        // cookie rotations. An unpublished seller/hostel photo falls back to
+        // the existing serialized, authorized path after a non-revealing 404.
+        if (path.endsWith("?size=card") || path.endsWith("?size=thumb")) {
+            acquireLease(publicPhotoLease, expectedEpoch, () -> false);
+            MediaResult publicResult;
+            try { publicResult = performMedia(path, expectedEpoch, true); }
+            finally { publicPhotoLease.release(); }
+            if (publicResult != null) return publicResult;
+        }
+        acquireLease(expectedEpoch, () -> false);
+        try { return performMedia(path, expectedEpoch, false); }
         finally { sessionLease.release(); }
     }
 
-    private MediaResult performMedia(String path, long expectedEpoch) throws Exception {
+    private MediaResult performMedia(String path, long expectedEpoch, boolean publicOnly) throws Exception {
         TransportPolicy.path(path);
         TransportPolicy.mediaPath(path);
         HttpUrl url = HttpUrl.get(origin + path);
@@ -184,7 +202,9 @@ final class NativeHttpClient {
         synchronized (this) {
             if (closingSession || identityTransition || expectedEpoch != sessionGeneration) throw new IllegalStateException("Session is changing.");
             generation = sessionGeneration;
-            String cookies = cookieHeader(url.host()); if (!cookies.isEmpty()) builder.header("Cookie", cookies);
+            if (!publicOnly) {
+                String cookies = cookieHeader(url.host()); if (!cookies.isEmpty()) builder.header("Cookie", cookies);
+            }
         }
         String requestId = "media-" + mediaIds.incrementAndGet();
         Call call = mediaClient.newCall(builder.build()); call.timeout().timeout(20, TimeUnit.SECONDS);
@@ -201,11 +221,15 @@ final class NativeHttpClient {
                 // metadata must never replay a previous cookie rotation.
                 Headers liveHeaders = response.cacheResponse() != null
                     ? (response.networkResponse() == null ? null : response.networkResponse().headers()) : response.headers();
-                if (!redirect(response) && liveHeaders != null) mergeCookies(url, liveHeaders);
+                if (!publicOnly && !redirect(response) && liveHeaders != null) mergeCookies(url, liveHeaders);
+            }
+            if (publicOnly && response.code() == 404) {
+                response.close(); calls.remove(requestId, call); return null;
             }
             ResponseBody body = response.body();
             String contentType = response.header("Content-Type");
-            if (response.code() != 200 || body == null || !("image/png".equals(contentType) || "image/webp".equals(contentType)) || body.contentLength() > TransportPolicy.MEDIA_LIMIT) {
+            if (response.code() != 200 || body == null || !("image/png".equals(contentType) || "image/webp".equals(contentType)) || body.contentLength() > TransportPolicy.MEDIA_LIMIT
+                || publicOnly && !PublicMediaCacheInterceptor.verifiedPublicPhoto(builder.build(), response)) {
                 int status = response.code(); response.close(); calls.remove(requestId, call);
                 return new MediaResult(status >= 400 && status <= 599 ? status : 502, "image/png", new java.io.ByteArrayInputStream(new byte[0]));
             }

@@ -8,10 +8,11 @@ import { ArrowUpRight, Shield, Landmark, ShoppingBag } from 'lucide-react';
 import welcomeArtwork from '../../assets/landing-welcome-transparent.png';
 import { useLandingReveal } from '../hooks/useLandingReveal';
 import { useMotionActivity } from '../hooks/useMotionActivity';
-import ArtworkLayers from './ArtworkLayers';
+import WindDust from './WindDust';
 import { useAuth } from '../context/AuthContext';
 import LogoutConfirmationModal from './LogoutConfirmationModal';
 import CompanyStory from './CompanyStory';
+import LandingFeatures from './LandingFeatures';
 import type { CompanySection } from './companyStoryContent';
 import '../landingMotion.css';
 import '../whyUs.css';
@@ -30,7 +31,7 @@ export default function Page1Public() {
   useLandingReveal();
   const scrollToSection = (id: string) => {
     const section = document.getElementById(id);
-    section?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start' });
+    section?.scrollIntoView({ behavior: 'instant', block: 'start' });
     section?.querySelector<HTMLElement>('h2')?.focus({ preventScroll: true });
   };
   const goToCompanySection = (id: CompanySection['id']) => scrollToSection(`story-${id}`);
@@ -101,6 +102,7 @@ export default function Page1Public() {
           className="landing-peak-hero relative z-10 w-full scroll-mt-0"
           aria-labelledby="welcome-title"
         >
+          <WindDust variant="hero" />
           <div className="landing-peak-content">
             <div className="landing-peak-copy">
               <h1 id="welcome-title">
@@ -128,9 +130,8 @@ export default function Page1Public() {
             <div className="landing-peak-artwork">
               <div className="landing-peak-scene">
                 <img className="landing-peak-image" src={welcomeArtwork}
-                  width={1448} height={1086} fetchPriority="high" decoding="async"
+                  width={1448} height={1086} loading="eager" fetchPriority="high" decoding="async"
                   alt="A student connecting with campus life through shopping, conversations, and property management." />
-                <ArtworkLayers variant="landing" />
               </div>
               <div className="landing-peak-brand">
                 <div className="landing-peak-brand-card" ref={glassCard}>
@@ -145,6 +146,7 @@ export default function Page1Public() {
 
       {/* Main Container */}
       <div className="landing-sections w-full pt-0 space-y-16">
+        <LandingFeatures />
 
         <section id="catalogs-section" className="relative max-w-7xl mx-auto px-4 sm:px-6 md:px-12 w-full mt-4 scroll-mt-32 grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-0">
           <div id="pinemarket-section" className="min-w-0 lg:pr-8"><PublicMarketCatalog preview searchQuery={searchQuery} /></div>

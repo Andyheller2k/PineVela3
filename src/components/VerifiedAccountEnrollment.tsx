@@ -1,3 +1,4 @@
+import { timeoutSignal } from '../lib/abortSignals';
 import React,{ useEffect,useId,useState,useRef } from 'react';
 import { sessionFetch as fetch } from '../lib/session';
 import {useAuth} from '../context/AuthContext';
@@ -48,7 +49,7 @@ export default function VerifiedAccountEnrollment({ kind,initialName = '',initia
   const shared = kind !== 'manager' && records.some(e => e.kind === (kind === 'resident' ? 'seller' : 'resident') &&
     e.email.toLowerCase() === email.trim().toLowerCase() && e.verified_at && ['pending_review','completed'].includes(e.status));
   const load = async () => {
-    const result=await ownRequest(kind==='manager'?'/api/users/manager-onboarding':'/api/auth/enrollments',kind==='manager'?{signal:AbortSignal.timeout(30000)}:{});
+    const result=await ownRequest(kind==='manager'?'/api/users/manager-onboarding':'/api/auth/enrollments',kind==='manager'?{signal:timeoutSignal(30000)}:{});
     const data=kind==='manager'?result.enrollments:result;
     if(!Array.isArray(data)||kind==='manager'&&typeof result.policy?.googleManagerEnrollment!=='boolean')throw Error('Could not confirm your account registration. Please retry.');
     if(kind==='manager')setGoogleManager(result.policy.googleManagerEnrollment);

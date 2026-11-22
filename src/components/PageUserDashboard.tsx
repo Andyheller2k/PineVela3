@@ -1,3 +1,4 @@
+import { anySignal, timeoutSignal } from '../lib/abortSignals';
 import OrderTimeline from './OrderTimeline';
 import OrderNotifications from './OrderNotifications';
 import OrderCancelButton from './OrderCancelButton';
@@ -6,7 +7,7 @@ import SupportNotificationLink from './SupportNotificationLink';
 import HelpLink from './HelpLink';
 import AppearanceSettings from './AppearanceSettings';
 import PineVelaCompanion from './PineVelaCompanion';
-import { isMarketService,marketListingAvailable } from '../../marketListingAvailability';
+import { isMarketService } from '../../marketListingAvailability';
 import { activateOnKeyboard } from '../lib/keyboardActivation';
 
 import { useQuery } from '@tanstack/react-query';
@@ -55,9 +56,14 @@ Wrench,
 X
 } from 'lucide-react';
 import { AnimatePresence,motion } from 'motion/react';
-import React,{ useCallback,useEffect,useId,useMemo,useRef,useState } from 'react';
-import { useNavigate,useSearchParams } from 'react-router-dom';
-import { compareMarketPriority } from '../../marketPlans';
+import React,{ useCallback,useEffect,useId,useRef,useState } from 'react';
+import { useLocation, useMatch, useNavigate, useSearchParams } from 'react-router-dom';
+import { listingPage, storePage } from '../lib/marketPages';
+import { useListingPrice } from '../hooks/useListingPrice';
+import { usePublicListing, usePublicMarket, usePublicResidence, usePublicResidences, useSavedListings } from '../hooks/usePublicCatalog';
+import MarketListingDetails from './MarketListingDetails';
+import CatalogLoadMore from './CatalogLoadMore';
+import '../marketPages.css';
 import { servicePoint } from '../../serviceLocation';
 import { useAuth } from '../context/AuthContext';
 import { useNotifications } from '../context/NotificationContext';
@@ -66,21 +72,19 @@ import { safeJson } from '../lib/api';
 import { routePopupFeedback } from '../lib/feedback';
 import { useClipboardFeedback } from '../lib/useClipboardFeedback';
 import { optimizeImageDisplayUrl } from '../lib/imageOptimizer';
-import { matchesMarketCategory } from '../lib/marketCatalog';
 import { marketNoticeKind } from '../lib/marketNotifications';
 import { useSidebarLayout } from '../lib/useSidebarLayout';
 import { queryClient } from '../lib/queryClient';
 import { managerRegistrationStatus,merchantRegistrationStatus,type ManagerRegistration } from '../lib/registrationStatus';
-import { filterResidences } from '../lib/residenceCatalog';
 import { sessionFetch as fetch } from '../lib/session';
-import { DigitalMarketApplication,DigitalMarketOrder,DigitalMarketProduct,DigitalMarketStore,HostelRoomKey,IssueReport } from '../types';
+import { DigitalMarketApplication,DigitalMarketOrder,DigitalMarketStore,HostelRoomKey,IssueReport } from '../types';
 import AccountStatusDialog from './AccountStatusDialog';
 import CampusMeetupMapPicker from './LazyCampusMeetupMapPicker';
 import DashboardOverlay from './DashboardOverlay';
 import ListingPlanBadge from './ListingPlanBadge';
 import ManagerRegistrationCard from './ManagerRegistrationCard';
-import MarketImageGallery from './MarketImageGallery';
-import MarketItemCard,{ getServiceActionLabel } from './MarketItemCard';
+import MarketItemCard,{ getServiceActionLabel, type MarketProductItem } from './MarketItemCard';
+import MarketPriceOptions from './MarketPriceOptions';
 import PurchaseCard from './PurchaseCard';
 import ResidentPinReset from './ResidentPinReset';
 import MarketplaceFilters from './MarketplaceFilters';
@@ -98,6 +102,7 @@ import OnboardingProgress,{ MARKET_APPLICATION_STEPS,ROOM_ACTIVATION_STEPS } fro
 import PasswordStrengthGauge from './PasswordStrengthGauge';
 import PineLogo, { PineWordmark } from './PineLogo';
 import WelcomePopup from './WelcomePopup';
+import { watchWelcomePopup } from '../lib/welcomePopup';
 import RegistrationStatusButton from './RegistrationStatusButton';
 import ResidenceCard from './ResidenceCard';
 import ResidenceDetails from './ResidenceDetails';
@@ -114,8 +119,6 @@ export interface PageUserDashboardProps {
 
 type PrimaryDashboardSnapshot = {
   profile: { user: any; rooms: any[]; roomKeyDetails?: HostelRoomKey | null };
-  residences: any[];
-  catalog: DigitalMarketProduct[];
   orders: DigitalMarketOrder[];
 };
 
@@ -137,15 +140,22 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
 
   const requestedTab = searchParams.get('tab');
   const queryTab = ['home', 'notifications', 'options', 'overview', 'issues', 'announcements', 'settings', 'register-resident', 'login-room', 'digital-market'].includes(requestedTab || '') ? requestedTab as any : undefined;
-  const [companionNavigationTarget, setCompanionNavigationTarget] = useState<HTMLDivElement | null>(null);
+  const location = useLocation();
+  const listingId = useMatch('/user/dashboard/items/:listingId')?.params.listingId;
+  const storeId = useMatch('/user/dashboard/stores/:storeId')?.params.storeId;
+  const merchantPage = Boolean(useMatch('/user/dashboard/merchant'));
+  const openListing = (product: { id: string }) => { setShowNearbyServices(false); navigate(listingPage(product.id, true)); };
+  const openStore = (id: string, message = false) => { setShowNearbyServices(false); navigate(`${storePage(id, true)}${message ? '?message=1' : ''}`); };
+  const goBackFromMarket = () => { if (Number(window.history.state?.idx) > 0) navigate(-1); else navigate('/user/dashboard', { replace: true }); };
   const requestedMode = searchParams.get('mode');
   const queryMode = ['catalog', 'vendor', 'orders', 'chats'].includes(requestedMode || '') ? requestedMode as any : undefined;
   const isMerchantUser = user?.role === 'merchant';
 
   // Navigation tabs
-  const [activeTab, setActiveTab] = useState<'home' | 'notifications' | 'options' | 'overview' | 'issues' | 'announcements' | 'settings' | 'register-resident' | 'login-room' | 'digital-market'>(
+  const [dashboardTab, setActiveTab] = useState<'home' | 'notifications' | 'options' | 'overview' | 'issues' | 'announcements' | 'settings' | 'register-resident' | 'login-room' | 'digital-market'>(
     (queryTab || initialTab) === 'register-resident' ? 'home' : queryTab || initialTab || (isMerchantUser ? 'digital-market' : 'home')
   );
+  const activeTab = listingId ? 'listing' : storeId ? 'store' : merchantPage ? 'merchant' : dashboardTab;
   const [purchasesVisitedFor, setPurchasesVisitedFor] = useState<string|undefined>();
   useEffect(() => {
     if (activeTab === 'digital-market' && user?.id) setPurchasesVisitedFor(user.id);
@@ -154,12 +164,12 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
   // Registration status comes from the current authenticated account, including deletions.
   const merchantRegistration = useQuery<{ application: DigitalMarketApplication | null; store: DigitalMarketStore | null }>({
     queryKey: ['digital-market', 'registration', user?.id],
-    queryFn: async ({signal}) => { const data = await apiFetch('/api/digital-market/status',{signal:AbortSignal.any([signal,AbortSignal.timeout(30000)])}); if (!data || !('application' in data) || !('store' in data)) throw new Error('Could not check merchant registration.'); return data; },
+    queryFn: async ({signal}) => { const data = await apiFetch('/api/digital-market/status',{signal:anySignal([signal,timeoutSignal(30000)])}); if (!data || !('application' in data) || !('store' in data)) throw new Error('Could not check merchant registration.'); return data; },
     enabled: Boolean(user), staleTime: 15000, refetchInterval: 30000, refetchOnWindowFocus: true,
   });
   const managerRegistration = useQuery<{ managerAccount: ManagerRegistration | null }>({
     queryKey: ['userData', 'registration', user?.id],
-    queryFn: async ({signal}) => { const data = await apiFetch('/api/users/my-registered-accounts',{signal:AbortSignal.any([signal,AbortSignal.timeout(30000)])}); if (!data || !('managerAccount' in data)) throw new Error('Could not check manager registration.'); return data; },
+    queryFn: async ({signal}) => { const data = await apiFetch('/api/users/my-registered-accounts',{signal:anySignal([signal,timeoutSignal(30000)])}); if (!data || !('managerAccount' in data)) throw new Error('Could not check manager registration.'); return data; },
     enabled: Boolean(user), staleTime: 15000, refetchInterval: 30000, refetchOnWindowFocus: true,
   });
   const digitalMarketApp = merchantRegistration.data?.application || null;
@@ -167,7 +177,7 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
   const managerAccount = managerRegistration.data?.managerAccount || null;
   const merchantStatus = merchantRegistrationStatus(digitalMarketApp, digitalMarketStore);
   const managerStatus = managerRegistrationStatus(managerAccount);
-  const [showMerchantCard, setShowMerchantCard] = useState(false);
+  const setShowMerchantCard = (show: boolean) => { if (show) navigate('/user/dashboard/merchant'); };
   const [showManagerCard, setShowManagerCard] = useState(false);
   const [showMarketChat, setShowMarketChat] = useState(false);
   const [checkingMerchant, setCheckingMerchant] = useState(false);
@@ -175,8 +185,6 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
   const [orderCursor,setOrderCursor]=useState<string|null|undefined>(undefined),[olderOrdersLoading,setOlderOrdersLoading]=useState(false);
   const [savedMarketOrders, setDigitalMarketOrders] = useState<DigitalMarketOrder[]>(cachedDashboard?.orders || []);
   const digitalMarketOrders=marketOrdersAccount===user?.id ? savedMarketOrders : [];
-  const [digitalMarketProducts, setDigitalMarketProducts] = useState<DigitalMarketProduct[]>([]);
-  const [publicCatalog, setPublicCatalog] = useState<DigitalMarketProduct[]>(cachedDashboard?.catalog || []);
 
   // Store Rating States for Buyers
   const [ratingOrderTarget, setRatingOrderTarget] = useState<DigitalMarketOrder | null>(null);
@@ -209,7 +217,7 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
   }, [user, queryTab, searchParams, navigate]);
   
   // Order placement & PIN verification state
-  const [selectedProdForOrder, setSelectedProdForOrder] = useState<DigitalMarketProduct | null>(null);
+  const [orderListingId, setOrderListingId] = useState<string | null>(null);
   const [orderMeetupLocation, setOrderMeetupLocation] = useState<string>((''));
   const [orderMeetupLat, setOrderMeetupLat] = useState<number | null>((null));
   const [orderMeetupLng, setOrderMeetupLng] = useState<number | null>((null));
@@ -221,7 +229,7 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
   const [buyerPhoneInput, setBuyerPhoneInput] = useState<string>('');
   const [submittingOrder, setSubmittingOrder] = useState<boolean>(false);
   const [verifyingOrderTarget, setVerifyingOrderTarget] = useState<DigitalMarketOrder | null>(null);
-  useEffect(()=>{orderRequest.current=null;setDigitalMarketOrders([]);setMarketOrdersAccount(undefined);setMarketReadError('');setSelectedProdForOrder(null);setVerifyingOrderTarget(null);setSubmittingOrder(false);setPinSubmitting(false);setShowMarketChat(false);setActiveChatEmail(null);setActiveChatStore(undefined);setRatingOrderTarget(null);setIsSubmittingRating(false);},[user?.id]);
+  useEffect(()=>{orderRequest.current=null;setDigitalMarketOrders([]);setMarketOrdersAccount(undefined);setMarketReadError('');setOrderListingId(null);setVerifyingOrderTarget(null);setSubmittingOrder(false);setPinSubmitting(false);setShowMarketChat(false);setActiveChatEmail(null);setActiveChatStore(undefined);setRatingOrderTarget(null);setIsSubmittingRating(false);},[user?.id]);
   // Old registration/chat links open their relocated dialog instead of restoring retired tabs.
   useEffect(() => {
     const tab = queryTab || initialTab;
@@ -313,17 +321,18 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
   const [priceSortOption, setPriceSortOption] = useState<'featured' | 'price-asc' | 'price-desc' | 'newest'>('featured');
   const [showPriceFilterPanel, setShowPriceFilterPanel] = useState<boolean>(false);
   const [marketActionError, setMarketActionError] = useState('');
-  const [viewingStoreId, setViewingStoreId] = useState<string | null>(null);
-  const [storeMessageOnOpen, setStoreMessageOnOpen] = useState(false);
-  const [selectedProductForBuy, setSelectedProductForBuy] = useState<DigitalMarketProduct | null>(null);
+  const listing = usePublicListing(listingId);
+  const selectedProductForBuy = listing.data ?? null;
   const [showNearbyServices, setShowNearbyServices] = useState(false);
   const [nearbyDirections, setNearbyDirections] = useState('');
-  const previousInspection = useRef(false);
+  const selectedProdForOrder = orderListingId === listingId ? selectedProductForBuy : null;
+  const listingPrice = useListingPrice(selectedProductForBuy?.priceCategories);
+  const selectedPriceCategory = listingPrice.option;
+
   useEffect(() => {
-    if (previousInspection.current && !selectedProductForBuy) { setShowNearbyServices(false); setNearbyDirections(''); }
-    previousInspection.current = !!selectedProductForBuy;
-  }, [selectedProductForBuy]);
-  const [selectedPriceCategory, setSelectedPriceCategory] = useState<{ id?: string; name: string; price: number; imageUrl?: string } | null>(null);
+    setOrderListingId(null);
+    setShowMarketChat(false);
+  }, [listingId, selectedProductForBuy?.id]);
 
   // Data states
   const [issueReports, setIssueReports] = useState<IssueReport[]>([]);
@@ -334,7 +343,6 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
   const [dashboardLoadError,setDashboardLoadError]=useState('');
   const [dashboardRefreshing,setDashboardRefreshing]=useState(false);
   const dashboardRead=useRef<{accountId:string|undefined;controller:AbortController}|null>(null);
-  const [availableHostels, setAvailableHostels] = useState<any[]>(cachedDashboard?.residences || []);
   const [viewingHostelModal, setViewingHostelModal] = useState<any | null>(null);
 
   // Add Room Modal states (Up to 5 rooms)
@@ -353,7 +361,7 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
     id: user?.id || (studentProfile?.id)
   };
 
-  const handleStartChat = (product: DigitalMarketProduct) => {
+  const handleStartChat = (product: MarketProductItem) => {
     if (!user?.id) {
       triggerToast("Please log in first to message the merchant.");
       return;
@@ -363,7 +371,6 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
     setShowMarketChat(true);
     setActiveChatEmail(product.sellerEmail || null);
     setActiveChatStore({ id: product.storeId, name: product.storeName });
-    setSelectedProductForBuy(null);
     triggerToast('Write an encrypted message in the inbox.');
   };
   const [showSignoutConfirmModal, setShowSignoutConfirmModal] = useState<boolean>(false);
@@ -417,33 +424,23 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
   const [deletingAccount, setDeletingAccount] = useState<boolean>(false);
 
   useEffect(() => {
-    if (user && user.id && !searchParams.has('residence') && !searchParams.has('marketItem') && !searchParams.has('marketStore')) {
-      const shown = localStorage.getItem(`pinevela_welcome_shown_${user.id}`);
-      if (!shown) {
-        setShowWelcomePopup(true);
-        localStorage.setItem(`pinevela_welcome_shown_${user.id}`, 'true');
-      }
+    setShowWelcomePopup(false);
+    if (user?.id && !listingId && !storeId && !merchantPage && !searchParams.has('residence') && !searchParams.has('marketItem') && !searchParams.has('marketStore')) {
+      return watchWelcomePopup(user.id, setShowWelcomePopup);
     }
   }, [user?.id]);
 
+  // Preserve old links from notifications and OAuth without restoring the retired popup.
   useEffect(() => {
     const itemId = searchParams.get('marketItem');
-    if (showWelcomePopup || !itemId || user?.role !== 'user' || !publicCatalog.length) return;
-    const product = publicCatalog.find(item => item.id === itemId);
-    if (product) {
-      setActiveTab('home');
-      setSelectedProductForBuy(product);
-      const priceIndex = Number(searchParams.get('marketPrice'));
-      setSelectedPriceCategory((Number.isSafeInteger(priceIndex) && priceIndex >= 0 ? product.priceCategories?.[priceIndex] : null) || product.priceCategories?.[0] || null);
-    }
-    const next = new URLSearchParams(searchParams);
-    next.delete('marketItem');
-    next.delete('marketPrice');
-    setSearchParams(next, { replace: true });
-  }, [searchParams, setSearchParams, publicCatalog, user?.role, showWelcomePopup]);
+    if (!itemId || user?.role !== 'user') return;
+    const price = Number(searchParams.get('marketPrice')) || 0;
+    navigate(`${listingPage(itemId, true)}?price=${Math.max(0, Math.floor(price))}`, { replace: true });
+  }, [searchParams, user?.role, navigate]);
 
   const [claimHostelId, setClaimHostelId] = useState<string | undefined>();
-  const [residencesLoaded, setResidencesLoaded] = useState(!!cachedDashboard);
+  const requestedResidenceId = searchParams.get('residence');
+  const requestedResidence = usePublicResidence(requestedResidenceId, user?.role === 'user');
   function openResidenceActivation(hostel: { id: string }) {
     setViewingHostelModal(null);
     setClaimHostelId(hostel.id);
@@ -455,27 +452,23 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
   }
   useEffect(() => { if (!showClaimModal) setClaimHostelId(undefined); }, [showClaimModal]);
   useEffect(() => {
-    const residenceId = searchParams.get('residence');
-    if (!residenceId || user?.role !== 'user' || !residencesLoaded) return;
-    const hostel = filterResidences(availableHostels, '').find(hostel => hostel.id === residenceId);
+    if (!requestedResidenceId || user?.role !== 'user' || requestedResidence.isPending) return;
+    const hostel = requestedResidence.data;
     setActiveTab('home');
     setHomeFilterType('hostels');
     if (hostel) {
       if (searchParams.get('residenceAction') === 'activate') openResidenceActivation(hostel);
       else setViewingHostelModal(hostel);
-    } else triggerToast('This residence is no longer available.', 'error');
+    } else triggerToast(requestedResidence.isError ? 'This residence could not load. Please try again.' : 'This residence is no longer available.', 'error');
     const next = new URLSearchParams(searchParams);
     next.delete('residence'); next.delete('residenceAction');
     setSearchParams(next, { replace: true });
-  }, [searchParams, setSearchParams, availableHostels, residencesLoaded, user?.role]);
+  }, [searchParams, setSearchParams, requestedResidenceId, requestedResidence.data, requestedResidence.isPending, requestedResidence.isError, user?.role]);
 
   useEffect(() => {
     const id = searchParams.get('marketStore');
-    if (!id || user?.role !== 'user') return;
-    setViewingStoreId(id); setStoreMessageOnOpen(searchParams.get('storeAction') === 'message');
-    const next = new URLSearchParams(searchParams); next.delete('marketStore'); next.delete('storeAction');
-    setSearchParams(next, { replace: true });
-  }, [searchParams, setSearchParams, user?.role]);
+    if (id && user?.role === 'user') navigate(`${storePage(id, true)}${searchParams.get('storeAction') === 'message' ? '?message=1' : ''}`, { replace: true });
+  }, [searchParams, user?.role, navigate]);
 
   // Image zoom viewer modal
   const [zoomedImage, setZoomedImage] = useState<string | null>(null);
@@ -486,26 +479,27 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
   // Catalog selection for the home tab
   const [homeFilterType, setHomeFilterType] = useState<'hostels' | 'market'>('market');
   const [visitedCatalogs, setVisitedCatalogs] = useState({ market: true, hostels: false });
-  const [marketVisibleCount, setMarketVisibleCount] = useState<number>(24);
+  const marketFeed = usePublicMarket({ search: catalogSearch, category: catalogCategory, sort: priceSortOption,
+    min: minPriceFilter, max: maxPriceFilter, available: true }, activeTab === 'home');
+  const residenceFeed = usePublicResidences('', undefined, activeTab === 'home' && (visitedCatalogs.hostels || homeFilterType === 'hostels'));
+  const filteredProducts = marketFeed.items, filteredHostels = residenceFeed.items;
 
   useEffect(() => {
     setVisitedCatalogs(previous => previous[homeFilterType] ? previous : { ...previous, [homeFilterType]: true });
     if (activeTab !== 'home' || homeFilterType !== 'market') setShowPriceFilterPanel(false);
   }, [homeFilterType, activeTab]);
 
-  useEffect(() => {
-    setMarketVisibleCount(24);
-  }, [catalogCategory, catalogSearch, minPriceFilter, maxPriceFilter, priceSortOption]);
-
   // Persistent wishlist states for market items
   const [wishlist, setWishlist] = useState<string[]>(() => {
     try {
       const stored = localStorage.getItem(`pv_wishlist_${user?.id || 'guest'}`);
-      return stored ? JSON.parse(stored) : [];
+      const ids = stored ? JSON.parse(stored) : [];
+      return Array.isArray(ids) ? [...new Set<string>(ids.filter(id => typeof id === 'string'))] : [];
     } catch (e) {
       return [];
     }
   });
+  const savedListings = useSavedListings(user?.id, wishlist, activeTab === 'options');
 
   const toggleFavorite = useCallback((productId: string) => {
     setWishlist(prev => {
@@ -520,41 +514,7 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
   }, [user?.id]);
 
   const mainScrollRef = React.useRef<HTMLDivElement>(null);
-  useDashboardScroll(mainScrollRef, user?.id, activeTab === 'home' ? `home:${homeFilterType}` : activeTab, !loadingData);
-
-  // Memoized search and filter results for high performance 60fps scrolling
-  const filteredProducts = useMemo(() => {
-    const query = catalogSearch.toLowerCase().trim();
-    return publicCatalog
-      .filter(p => {
-        if (catalogCategory !== 'All') {
-          const isServ = isMarketService(p);
-          if (catalogCategory === 'Services') {
-            if (!isServ) return false;
-          } else {
-            if (isServ) return false;
-            if (!matchesMarketCategory(p.category, catalogCategory)) return false;
-          }
-        }
-        if (query) {
-          if (!p.title.toLowerCase().includes(query) && !p.description.toLowerCase().includes(query) && !p.storeName.toLowerCase().includes(query)) {
-            return false;
-          }
-        }
-        const itemPrice = Number(p.price) || 0;
-        if (itemPrice < minPriceFilter) return false;
-        if (maxPriceFilter < 5000 && itemPrice > maxPriceFilter) return false;
-        return true;
-      })
-      .sort((a, b) => {
-        if (priceSortOption === 'price-asc') return (a.price || 0) - (b.price || 0);
-        if (priceSortOption === 'price-desc') return (b.price || 0) - (a.price || 0);
-        if (priceSortOption === 'newest') return (b.id || '').localeCompare(a.id || '');
-        return compareMarketPriority(a, b);
-      });
-  }, [publicCatalog, catalogCategory, catalogSearch, minPriceFilter, maxPriceFilter, priceSortOption]);
-
-  const filteredHostels = useMemo(() => filterResidences(availableHostels, ''), [availableHostels]);
+  useDashboardScroll(mainScrollRef, user?.id, listingId ? `listing:${listingId}` : storeId ? `store:${storeId}` : activeTab === 'home' ? `home:${homeFilterType}` : activeTab, !loadingData);
 
   const scrollToSection = (id: string, sectionKey: string) => {
     if (sectionKey === 'market') setHomeFilterType('market');
@@ -590,7 +550,7 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
     dashboardRead.current?.controller.abort();
     const request={accountId,controller:new AbortController()};dashboardRead.current=request;
     const current=()=>dashboardRead.current===request&&!request.controller.signal.aborted&&marketAccountCurrent(accountId,generation);
-    const signal=AbortSignal.any([request.controller.signal,AbortSignal.timeout(30000)]);
+    const signal=anySignal([request.controller.signal,timeoutSignal(30000)]);
     setDashboardRefreshing(true);
     if(!isSilent){setLoadingData(!readDashboardSnapshot('primary',accountId));setDashboardLoadError('');}
     const failedMessage='Some account information could not load. Your connection may be slow or temporarily unavailable. Retry to refresh it.';
@@ -601,8 +561,7 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
       }catch{
         if(current())setDashboardLoadError(failedMessage);return false;
       }finally{
-        // Only the account profile gates the initial page. Catalog/order reads
-        // finish independently and cannot keep the whole dashboard on a skeleton.
+        // Orders finish independently and cannot keep the dashboard on a skeleton.
         if(opensDashboard&&current()&&!isSilent)setLoadingData(false);
       }
     };
@@ -613,18 +572,6 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
           snapshot.profile=data;
           setStudentProfile(data.user);setUserRooms(data.rooms);setRoomKeyDetails(data.roomKeyDetails||null);
         },true),
-        read('/api/hostels',data=>{
-          if(!Array.isArray(data))throw Error('Could not read residences.');
-          snapshot.residences=data;
-          setAvailableHostels(data);setResidencesLoaded(true);
-        }),
-        read('/api/digital-market/products?includeAll=true',data=>{
-          if(!Array.isArray(data))throw Error('Could not read market listings.');
-          snapshot.catalog=data.filter(marketListingAvailable);
-          setPublicCatalog(data.filter(marketListingAvailable));
-          const storeId=merchantRegistration.data?.store?.id,email=user?.email?.toLowerCase();
-          setDigitalMarketProducts(data.filter(p=>storeId&&p.storeId===storeId||email&&p.sellerEmail?.toLowerCase()===email));
-        }),
         read('/api/digital-market/my-orders?paged=1',raw=>{
           const data=readOrderHistoryPage<DigitalMarketOrder>(raw);
           snapshot.orders=data.orders;
@@ -647,28 +594,8 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
     const accountId=user?.id,epoch=marketEpoch.current;
     const current=()=>marketAccountCurrent(accountId) && marketEpoch.current===epoch;
     try {
-      const targetEmail = currentUser?.email || user?.email || '';
-      const targetId = currentUser?.id || user?.id || '';
-      const { data: statusRes } = await merchantRegistration.refetch();
+      await merchantRegistration.refetch();
       if(!current())return;
-      if (statusRes) {
-
-      }
-
-      const productsRes = await apiFetch('/api/digital-market/products?includeAll=true');
-      if(!current())return;
-      if (Array.isArray(productsRes)) {
-        const availableCatalog = productsRes.filter(marketListingAvailable);
-        setPublicCatalog(prev => JSON.stringify(prev) === JSON.stringify(availableCatalog) ? prev : availableCatalog);
-        const currentStoreId = statusRes?.store?.id;
-        if (currentStoreId || targetEmail) {
-          const myStoreProducts = productsRes.filter((p: any) => 
-            (currentStoreId && p.storeId === currentStoreId) ||
-            (targetEmail && p.sellerEmail?.toLowerCase() === targetEmail.toLowerCase())
-          );
-          setDigitalMarketProducts(prev => JSON.stringify(prev) === JSON.stringify(myStoreProducts) ? prev : myStoreProducts);
-        }
-      }
 
       const ordersRes = readOrderHistoryPage<DigitalMarketOrder>(await apiFetch('/api/digital-market/my-orders?paged=1'));
       if(!current())return;
@@ -690,8 +617,7 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
   useEffect(() => {
     const saved=readDashboardSnapshot<PrimaryDashboardSnapshot>('primary',user?.id);
     setDashboardLoadError('');setStudentProfile(saved?.profile.user || null);setUserRooms(saved?.profile.rooms || []);
-    setRoomKeyDetails(saved?.profile.roomKeyDetails || null);setAvailableHostels(saved?.residences || []);
-    setPublicCatalog(saved?.catalog || []);setResidencesLoaded(!!saved);setDigitalMarketOrders(saved?.orders || []);
+    setRoomKeyDetails(saved?.profile.roomKeyDetails || null);setDigitalMarketOrders(saved?.orders || []);
     setMarketOrdersAccount(saved ? user?.id : undefined);setOrderCursor(undefined);setOlderOrdersLoading(false);setLoadingData(!saved);
     loadStudentData(!!saved);
     const refreshVisible = () => { if (!document.hidden) void loadStudentData(true); };
@@ -858,9 +784,10 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
     unreadNotificationsCount);
 
   const handleNavClick = (tabId: string) => {
+    if (tabId === 'merchant') { navigate('/user/dashboard/merchant'); return; }
     setActiveTab(tabId as any);
-    // Replace stale mode links when navigating so reloads stay on the selected destination.
-    setSearchParams(prev => { const next = new URLSearchParams(prev); next.set('tab', tabId); next.delete('mode'); return next; });
+    if (location.pathname !== '/user/dashboard') navigate(`/user/dashboard?tab=${encodeURIComponent(tabId)}`);
+    else setSearchParams(prev => { const next = new URLSearchParams(prev); next.set('tab', tabId); next.delete('mode'); return next; });
   };
 
   const startMerchantRegistration = () => {
@@ -1021,7 +948,7 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
         quantity: orderQtyInput,
         priceCategoryId: selectedPriceCategory?.id || undefined,
         priceCategoryName: selectedPriceCategory?.name || undefined,
-        ...(({})),
+        expectedUnitPrice: Number(selectedPriceCategory?.price ?? selectedProdForOrder.price),
         buyerPhone: buyerPhoneInput || currentUser?.phone || '',
         meetingLocation: orderMeetupLocation,
         meetingLatitude: orderMeetupLat,
@@ -1040,7 +967,7 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
       marketEpoch.current++;
       if (res && res.success) {
         orderRequest.current=null;
-        setSelectedProdForOrder(null);
+        setOrderListingId(null);
         handleNavClick('digital-market');
         triggerToast("Campus Meetup Coordinates Transmitted to Seller! 📍🛍️");
         await loadDigitalMarketData();
@@ -1048,7 +975,10 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
         setMarketActionError(res?.error || "Failed to place order.");
       }
     } catch (err: any) {
-      if(marketAccountCurrent(accountId,generation))setMarketActionError(err.message || "Failed to place order.");
+      if (marketAccountCurrent(accountId,generation)) {
+        setMarketActionError(err.message || 'Failed to place order.');
+        if (err.code === 'listing_price_changed') void listing.refetch();
+      }
     } finally {
       if(marketAccountCurrent(accountId,generation))setSubmittingOrder(false);
     }
@@ -1196,7 +1126,7 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
   if (loadingData && issueReports.length === 0) return <RouteSkeleton />;
 
   return (
-    <div data-dashboard-shell data-navigation-layout={isSidebarCompact ? 'compact' : 'sidebar'} className="user-dashboard page-canvas min-h-screen h-screen flex flex-col lg:flex-row text-slate-800 overflow-hidden font-sans relative">
+    <div data-dashboard-shell data-market-detail-route={Boolean(listingId) || undefined} data-navigation-layout={isSidebarCompact ? 'compact' : 'sidebar'} className="user-dashboard page-canvas min-h-screen h-screen flex flex-col lg:flex-row text-slate-800 overflow-hidden font-sans relative">
       {/* Toast Notification */}
       <AnimatePresence>
         {toastMessage && (
@@ -1216,7 +1146,7 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
       <UserDashboardNavigation items={navItems} activeTab={activeTab} onSelect={handleNavClick}
         isSidebarCompact={isSidebarCompact} onLayoutChange={setIsSidebarCompact} profile={currentUser}
         hostelName={user?.hostelName} unreadCount={unreadNotificationsCount} badgeFor={tabUnreadCount}
-        navigationId={navigationId} onCompanionTarget={setCompanionNavigationTarget} onSignOut={() => setShowSignoutConfirmModal(true)} />
+        navigationId={navigationId} onSignOut={() => setShowSignoutConfirmModal(true)} />
 
       {/* MAIN CONTENT AREA */}
       <main ref={mainScrollRef} data-dashboard-view={activeTab} className={`user-dashboard-content hide-scrollbar flex-1 p-6 pb-28 lg:px-10 lg:pb-10 space-y-8 overflow-y-auto h-full relative z-10 lg:pt-10`}>
@@ -1224,6 +1154,38 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
         {(dashboardLoadError)&&<section role="alert" className="space-y-3 rounded-2xl border border-blue-200 bg-[var(--pv-panel)] p-5 text-[var(--pv-text)]">
           <h2 className="text-lg font-semibold">Could not refresh your dashboard</h2><p className="text-sm">{dashboardLoadError}</p>
           <button type="button" disabled={dashboardRefreshing} onClick={()=>void loadStudentData(false)} className="min-h-11 rounded-xl bg-blue-700 px-5 font-semibold text-white disabled:opacity-60">{dashboardRefreshing?'Refreshing…':'Retry dashboard'}</button>
+        </section>}
+
+        {listingId && (listing.isPending ? <p role="status" className="p-8">Loading listing…</p>
+          : listing.isError ? <section role="alert" className="market-page-section"><p>This listing could not load.</p><button type="button" className="market-text-button" onClick={() => void listing.refetch()}>Try again</button></section>
+          : selectedProductForBuy ? <MarketListingDetails key={listingId} product={selectedProductForBuy}
+          selectedPriceIndex={listingPrice.index} showOptionPhoto={listingPrice.explicit} onPriceChange={listingPrice.select}
+          onBack={goBackFromMarket} onInspect={openListing} onStore={id => openStore(id)}
+          onChat={() => handleStartChat(selectedProductForBuy)} wishlist={wishlist} onToggleFavorite={toggleFavorite}
+          onBook={() => {
+            const product = selectedProductForBuy;
+            setMarketActionError(''); setOrderListingId(product.id); setOrderQtyInput(1); setBuyerPhoneInput(currentUser?.phone || '');
+            const service = isMarketService(product), mode = product.serviceLocationMode || 'flexible';
+            const sellerLocation = service && (mode === 'fixed' || mode === 'hybrid');
+            setServiceLocationOption(sellerLocation ? 'seller-location' : 'buyer-location');
+            setOrderMeetupLocation(sellerLocation ? product.location || product.meetingLocation || 'Provider service location' : '');
+            const pin = sellerLocation ? servicePoint(product.lat, product.lng) : null;
+            setOrderMeetupLat(pin?.lat ?? null); setOrderMeetupLng(pin?.lng ?? null);
+          }} /> : <section className="market-page-section" aria-live="polite"><button type="button" className="market-back-button" onClick={goBackFromMarket}>← Back</button><h1>Listing unavailable</h1><p>This listing may have been removed or is no longer published.</p></section>)}
+
+        {storeId && <section className="market-full-store"><header className="market-page-heading"><button type="button" className="market-back-button" onClick={goBackFromMarket}><ArrowLeft size={20} />Back</button><span>PineMarket store</span></header>
+          <MarketStorefront key={storeId} storeId={storeId} initialMessage={searchParams.get('message') === '1'} onInspect={openListing} />
+        </section>}
+
+        {merchantPage && <section className="market-merchant-page" data-registration-status={merchantStatus} aria-label="Merchant account">
+          <header className="market-page-heading"><button type="button" className="market-back-button" onClick={goBackFromMarket}><ArrowLeft size={20} />Back</button><span>PineVela Merchant</span></header>
+          <div className="market-merchant-intro">
+            <h1>{merchantStatus === 'unregistered' ? 'Open your PineVela store' : 'Your store. Your next opportunity.'}</h1>
+            <p>{merchantStatus === 'unregistered' ? 'Sell goods and services on campus and across Ghana.' : 'Showcase your goods and services to students across campus and Ghana.'}</p>
+          </div>
+          {merchantRegistration.isPending ? <p role="status">Checking registration…</p> : merchantRegistration.isError ? <div role="alert"><p>Could not check your merchant registration.</p><button type="button" className="market-text-button" onClick={() => void merchantRegistration.refetch()}>Try again</button></div> :
+            <MerchantAccountPanel digitalMarketApp={digitalMarketApp} digitalMarketStore={digitalMarketStore} registrationFee={marketPrices?.registrationFee} checkingRegistration={checkingMerchant}
+              onRegister={() => void openMerchantRegistration()} handleQuickMerchantLogin={handleQuickMerchantLogin} />}
         </section>}
 
         {/* TAB 0: HOME TAB (Residents View, Staff View & Gateways) */}
@@ -1241,11 +1203,13 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
                     maxPriceFilter={maxPriceFilter} setMaxPriceFilter={setMaxPriceFilter}
                     priceSortOption={priceSortOption} setPriceSortOption={setPriceSortOption}
                     showPriceFilterPanel={activeTab === 'home' && homeFilterType === 'market' && showPriceFilterPanel} setShowPriceFilterPanel={setShowPriceFilterPanel}
-                    itemCount={filteredProducts.length} />
+                    itemCount={filteredProducts.length} hasMore={marketFeed.query.hasNextPage} />
 
                   {/* Main Marketplace Grid */}
                   <div className="space-y-4">
-                    {filteredProducts.length === 0 ? (
+                    {marketFeed.query.isPending ? <p role="status" className="p-8 text-center text-sm text-slate-500">Loading PineMarket…</p>
+                      : marketFeed.query.isError && !marketFeed.query.data ? <p role="alert">PineMarket could not load. <button type="button" className="market-text-button" onClick={() => void marketFeed.query.refetch()}>Try again</button></p>
+                      : filteredProducts.length === 0 ? (
                       <div className="p-8 text-center bg-slate-50/60 rounded-2xl border border-dashed border-slate-200 space-y-2">
                         <Store className="w-8 h-8 text-slate-300 mx-auto" />
                         <div className="text-sm font-bold text-slate-700">No items match your criteria</div>
@@ -1254,35 +1218,18 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
                     ) : (
                       <div className="space-y-4">
                         <div className="market-catalog-grid pb-2">
-                          {filteredProducts.slice(0, marketVisibleCount).map(product => (
+                          {filteredProducts.map(product => (
                             <MarketItemCard
                               key={product.id}
-                              product={product as any}
+                              product={product}
                               isFavorite={wishlist.includes(product.id)}
                               onToggleFavorite={toggleFavorite}
-                              onInspect={(prod) => {
-                                setSelectedProductForBuy(prod as any);
-                                const cats = (prod as any).priceCategories;
-                                setSelectedPriceCategory(Array.isArray(cats) && cats.length > 0 ? cats[0] : null);
-                              }}
+                              onInspect={openListing}
                             />
                           ))}
                         </div>
 
-                        {marketVisibleCount < filteredProducts.length && (
-                          <div className="flex justify-center pt-2 pb-4">
-                            <button
-                              type="button"
-                              onClick={() => setMarketVisibleCount(prev => prev + 32)}
-                              className="px-5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-black rounded-xl border border-slate-200 transition-all shadow-xs cursor-pointer flex items-center gap-1.5"
-                            >
-                              <span>Load More Items</span>
-                              <span className="text-[10px] text-slate-400 font-bold">
-                                (Showing {Math.min(marketVisibleCount, filteredProducts.length)} of {filteredProducts.length})
-                              </span>
-                            </button>
-                          </div>
-                        )}
+                        <CatalogLoadMore label="Load more items" query={marketFeed.query} />
                       </div>
                     )}
                   </div>
@@ -1306,12 +1253,14 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
                     <RegistrationStatusButton kind="manager" status={managerStatus} loading={managerRegistration.isPending || checkingManager}
                       error={managerRegistration.isError} onClick={() => void openManagerRegistration()} />
                     <span className="px-3 py-1 bg-blue-100/70 text-blue-900 border border-blue-200/70 font-black text-xs rounded-full animate-pulse-subtle">
-                      {filteredHostels.length} {filteredHostels.length === 1 ? 'Residence' : 'Residences'} Found
+                      {filteredHostels.length}{residenceFeed.query.hasNextPage ? '+' : ''} {filteredHostels.length === 1 && !residenceFeed.query.hasNextPage ? 'Residence' : 'Residences'} Found
                     </span>
                     </div>
                   </div>
 
-                  {filteredHostels.length === 0 ? (
+                  {residenceFeed.query.isPending ? <p role="status" className="p-8 text-center text-sm text-slate-500">Loading residences…</p>
+                    : residenceFeed.query.isError && !residenceFeed.query.data ? <p role="alert">Residences could not load. <button type="button" className="market-text-button" onClick={() => void residenceFeed.query.refetch()}>Try again</button></p>
+                    : filteredHostels.length === 0 ? (
                     <div className="p-8 text-center bg-slate-50/60 rounded-2xl border border-dashed border-slate-200 space-y-2">
                       <Building2 className="w-8 h-8 text-slate-400 mx-auto animate-bounce-subtle" />
                       <div className="text-sm font-bold text-slate-700">No matching residences found</div>
@@ -1322,6 +1271,7 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
                       {filteredHostels.map(hostel => <ResidenceCard key={hostel.id} hostel={hostel} onInspect={setViewingHostelModal} onActivate={openResidenceActivation} />)}
                     </div>
                   )}
+                  <CatalogLoadMore label="Load more residences" query={residenceFeed.query} />
                 </div>
             )}
 
@@ -1719,7 +1669,7 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
                               ) : null}
                             </div>
 
-                            {order.status==='Expired'&&<div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-blue-950"><p>This reservation has ended. No payment was charged by PineVela. A new request checks current price and availability.</p><button type="button" className="mt-2 font-bold underline" onClick={()=>{const product=publicCatalog.find(item=>item.id===order.productId);if(product)setSelectedProductForBuy(product as DigitalMarketProduct);else{setActiveTab('home');triggerToast('This listing is no longer available. Browse the current market.');}}}>View current listing</button></div>}
+                            {order.status==='Expired'&&<div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-blue-950"><p>This reservation has ended. No payment was charged by PineVela. A new request checks current price and availability.</p><button type="button" className="mt-2 font-bold underline" onClick={() => openListing({ id: order.productId })}>View current listing</button></div>}
                             {/* Seller Location Agreement Action Box / Buyer Status Notice */}
                             {!isBuyer && (order.status === 'Awaiting Seller Confirmation' || !order.sellerConfirmed) && (
                               <div className="p-3.5 bg-amber-50 border border-amber-200 rounded-2xl space-y-2.5">
@@ -1825,12 +1775,6 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
           </div>
         )}
 
-        {showMerchantCard && <AccountStatusDialog title="Merchant Registration" overlayClassName="pv-merchant-registration-overlay" onClose={() => setShowMerchantCard(false)}>
-          {merchantRegistration.isPending ? <p role="status">Checking registration…</p> : merchantRegistration.isError ?
-            <p role="alert">Could not refresh your merchant registration. Close this card and retry the status button.</p> :
-            <MerchantAccountPanel digitalMarketApp={digitalMarketApp} digitalMarketStore={digitalMarketStore} marketPrices={marketPrices}
-              onRegister={() => void openMerchantRegistration()} handleQuickMerchantLogin={handleQuickMerchantLogin} />}
-        </AccountStatusDialog>}
         {showManagerCard && <AccountStatusDialog title="Manager Registration" onClose={() => setShowManagerCard(false)}>
           {managerRegistration.isPending ? <p role="status">Checking registration…</p> : managerRegistration.isError ?
             <p role="alert">Could not refresh your manager registration. Close this card and retry the status button.</p> :
@@ -2041,253 +1985,10 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
           </DashboardOverlay>
         )}
 
-        {showNearbyServices && <NearbyServicesMap products={publicCatalog} onClose={() => { setShowNearbyServices(false); setNearbyDirections(''); }} onInspect={(product, url) => {
-          setSelectedProductForBuy(product as DigitalMarketProduct);
-          setSelectedPriceCategory(product.priceCategories?.[0] || null);
+        {showNearbyServices && <NearbyServicesMap onViewStore={id => openStore(id)} onClose={() => { setShowNearbyServices(false); setNearbyDirections(''); }} onInspect={(product, url) => {
+          openListing(product);
           setNearbyDirections(url);
         }} />}
-
-        {/* BUY / INSPECT / SERVICE PRODUCT MODAL */}
-        {viewingStoreId && <DashboardOverlay aria-label="Merchant storefront" onClose={() => setViewingStoreId(null)} className="fixed inset-0 bg-slate-950/65 backdrop-blur-xl flex items-center justify-center p-2 sm:p-5"><section className="relative w-full max-w-6xl max-h-[94dvh] overflow-y-auto rounded-3xl border border-blue-200 bg-white/75 backdrop-blur-2xl p-4 sm:p-7"><div className="flex justify-end mb-3"><button type="button" aria-label="Close storefront" onClick={() => setViewingStoreId(null)} className="p-2 text-slate-600"><X size={20} /></button></div><MarketStorefront key={viewingStoreId} storeId={viewingStoreId} initialMessage={storeMessageOnOpen} onInspect={product => { setSelectedProductForBuy(product as DigitalMarketProduct); setSelectedPriceCategory(product.priceCategories?.[0] as any || null); }} /></section></DashboardOverlay>}
-
-        {selectedProductForBuy && (() => {
-          const isSelectedService = isMarketService(selectedProductForBuy);
-          const serviceActionLabel = isSelectedService ? getServiceActionLabel(selectedProductForBuy as any) : 'Request to Buy';
-          const displayLoc = (selectedProductForBuy as any).location || (selectedProductForBuy as any).meetingLocation;
-          const serviceCallLine = (selectedProductForBuy as any).callLine || selectedProductForBuy.sellerPhone;
-          const serviceSchedule = (selectedProductForBuy as any).isOpen247
-            ? 'Available 24/7'
-            : [(selectedProductForBuy as any).workingDays,
-               [(selectedProductForBuy as any).openingTime, (selectedProductForBuy as any).closingTime].filter(Boolean).join(' – ')
-              ].filter(Boolean).join(' · ');
-
-          return (
-            <DashboardOverlay aria-label={`Inspect ${selectedProductForBuy.title}`} onClose={() => setSelectedProductForBuy(null)} className="fixed inset-0 bg-slate-950/80 backdrop-blur-xl flex items-center justify-center p-2 sm:p-4">
-              <div className="bg-white rounded-3xl max-w-[calc(100vw-1rem)] sm:max-w-lg w-full max-h-[88dvh] sm:max-h-[92vh] overflow-y-auto p-3 sm:p-6 shadow-2xl border border-slate-200 space-y-3 sm:space-y-4 animate-scaleIn">
-                {marketActionError && <p data-market-action-error role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-semibold text-rose-800">{marketActionError}</p>}
-                <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                  <div className="flex items-center gap-2 min-w-0 pr-2">
-                    <h3 className="text-base font-black text-slate-900 break-words">{selectedProductForBuy.title}</h3>
-                    {isSelectedService && (
-                      <span className="px-2 py-0.5 bg-gradient-to-r from-blue-700 via-blue-600 to-indigo-700 text-white text-[9px] font-black rounded-md shadow-2xs shrink-0 flex items-center gap-1 border border-blue-400/30">
-                        <PineWordmark />
-                        <span>(Service)</span>
-                      </span>
-                    )}
-                  </div>
-                  <button aria-label="Close dialog" type="button" onClick={() => setSelectedProductForBuy(null)} className="text-slate-400 hover:text-slate-600 cursor-pointer shrink-0">
-                    <X className="w-5 h-5" />
-                  </button>
-                </div>
-
-                <div className="space-y-3">
-                  {isSelectedService && nearbyDirections && <a href={nearbyDirections} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" className="block text-xs font-bold text-blue-700">Open Google Maps directions</a>}
-                  <ReportButton targetType="listing" targetId={selectedProductForBuy.id} targetName={selectedProductForBuy.title} />
-                  <MarketImageGallery title={selectedProductForBuy.title} imageUrl={selectedPriceCategory?.imageUrl || selectedProductForBuy.imageUrl}
-                    additionalImages={isSelectedService ? [selectedProductForBuy.imageUrl, ...(selectedProductForBuy.priceCategories || []).map(c => c.imageUrl || '')] : selectedProductForBuy.additionalImages} />
-
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-baseline gap-1.5">
-                      <span className="text-xl font-black text-emerald-600">
-                        GHS {selectedPriceCategory ? selectedPriceCategory.price : selectedProductForBuy.price}
-                      </span>
-                      {selectedPriceCategory ? (
-                        <span className="text-[10px] font-bold text-blue-700 bg-blue-100/90 px-2 py-0.5 rounded-md">
-                          {selectedPriceCategory.name}
-                        </span>
-                      ) : isSelectedService ? (
-                        <span className="text-[10px] font-bold text-slate-400">(starting rate)</span>
-                      ) : null}
-                    </div>
-                    <span className="px-2.5 py-1 bg-blue-100 text-blue-800 text-xs font-bold rounded-lg">
-                      {selectedProductForBuy.sellerUniversity}
-                    </span>
-                  </div>
-
-                  {/* Price Categories Selection in Inspect Modal */}
-                  {Array.isArray((selectedProductForBuy as any).priceCategories) && (selectedProductForBuy as any).priceCategories.length > 0 && (
-                    <div className="p-2 sm:p-3 bg-blue-50/70 border border-blue-200/90 rounded-2xl space-y-2">
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs font-black text-slate-900 flex items-center gap-1.5">
-                          <Tag className="w-3.5 h-3.5 text-blue-600" />
-                          <span>Choose Price Category:</span>
-                        </span>
-                        <span className="text-[10px] font-bold text-blue-700 bg-white px-2 py-0.5 rounded-full border border-blue-200 shadow-2xs">
-                          In Cedis (GH₵)
-                        </span>
-                      </div>
-                      <div className="grid grid-cols-2 gap-2">
-                        {(selectedProductForBuy as any).priceCategories.map((cat: any, idx: number) => {
-                          const isSelected = selectedPriceCategory?.name === cat.name;
-                          return (
-                            <button
-                              key={cat.id || idx}
-                              type="button"
-                              onClick={() => setSelectedPriceCategory(cat)}
-                              className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer flex items-center justify-between gap-2 ${
-                                isSelected
-                                  ? 'bg-blue-600 border-blue-600 text-white shadow-sm ring-2 ring-blue-400/30'
-                                  : 'bg-white border-slate-200 text-slate-800 hover:border-blue-300 hover:bg-slate-50'
-                              }`}
-                            >
-                              {cat.imageUrl && <img src={cat.imageUrl} alt={cat.name} className="h-12 w-12 shrink-0 rounded-lg object-cover" />}
-                              <div className="min-w-0">
-                                <div className={`text-xs font-black truncate ${isSelected ? 'text-white' : 'text-slate-900'}`}>
-                                  {cat.name}
-                                </div>
-                                <div className={`text-[10px] font-semibold ${isSelected ? 'text-blue-100' : 'text-slate-400'}`}>
-                                  Option
-                                </div>
-                              </div>
-                              <div className={`text-xs font-black font-mono shrink-0 px-2 py-0.5 rounded-lg ${
-                                isSelected ? 'bg-white/20 text-white' : 'bg-emerald-50 text-emerald-700 border border-emerald-100'
-                              }`}>
-                                GH₵ {cat.price}
-                              </div>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Campus Service Details: Location & Call Line */}
-                  {isSelectedService && (displayLoc || serviceCallLine || serviceSchedule) && (
-                    <div className="p-3 bg-blue-50/70 border border-blue-200/80 rounded-xl space-y-2">
-                      <div className="text-[10px] font-black text-blue-900 uppercase tracking-wider flex items-center gap-1">
-                        <span>Campus Service Provider Info</span>
-                      </div>
-                      {serviceSchedule && (
-                        <p className="text-xs text-slate-700 font-semibold break-words">Hours: {serviceSchedule}</p>
-                      )}
-                      {displayLoc && (
-                        <div className="flex items-center gap-1.5 text-xs text-slate-700 font-semibold">
-                          <MapPin className="w-3.5 h-3.5 text-blue-600 shrink-0" />
-                          <span>Campus Location: <strong>{displayLoc}</strong></span>
-                        </div>
-                      )}
-                      {serviceCallLine && (
-                        <div className="flex items-center justify-between gap-2 pt-1 border-t border-blue-100">
-                          <div className="flex items-center gap-1.5 text-xs text-emerald-800 font-bold">
-                            <Phone className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                            <span className="font-mono">Call Line: {serviceCallLine}</span>
-                          </div>
-                          <a
-                            href={`tel:${serviceCallLine}`}
-                            className="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-black rounded-lg transition-colors shadow-2xs"
-                          >
-                            Call Provider
-                          </a>
-                        </div>
-                      )}
-                    </div>
-                  )}
-
-                  {selectedProductForBuy.storeId && <button type="button" onClick={() => { setStoreMessageOnOpen(false); setViewingStoreId(selectedProductForBuy.storeId); setSelectedProductForBuy(null); }} className="w-full rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-xs font-black text-blue-800">View Store</button>}
-                  <p className="text-[11px] sm:text-xs text-slate-600 leading-relaxed whitespace-pre-wrap break-words font-medium">
-                    {selectedProductForBuy.description || 'No description provided.'}
-                  </p>
-
-                  {/* Seller Information Block */}
-                  <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-600 flex items-center justify-center overflow-hidden border border-blue-400/20 shrink-0 shadow-xs">
-                          {(selectedProductForBuy as any).storeLogoUrl ? (
-                            <img src={(selectedProductForBuy as any).storeLogoUrl} alt={selectedProductForBuy.storeName} className="w-full h-full object-cover" />
-                          ) : (
-                            <Store className="w-5 h-5 text-white" />
-                          )}
-                        </div>
-                        <div className="min-w-0">
-                          <div className="text-xs font-black text-slate-900 truncate">{selectedProductForBuy.storeName}</div>
-                          <div className="text-[10px] font-bold text-slate-500 truncate">
-                            {isSelectedService ? 'Service Provider' : 'Merchant'}: {selectedProductForBuy.sellerName || 'Verified Merchant'}
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Calculated Average Star Rating */}
-                      <div className="flex items-center gap-1.5 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-xl text-amber-900 shadow-2xs shrink-0">
-                        <Star className="w-4 h-4 fill-amber-400 text-amber-500 shrink-0" />
-                        <div className="flex flex-col items-start leading-none">
-                          <span className="text-xs font-black">
-                            {(selectedProductForBuy as any).ratingCount
-                              ? Number((selectedProductForBuy as any).storeRating).toFixed(1)
-                              : 'Unrated'}
-                          </span>
-                          <span className="text-[8.5px] text-amber-700/80 font-extrabold">
-                            {(selectedProductForBuy as any).ratingCount ? `${(selectedProductForBuy as any).ratingCount} ratings` : 'New Store'}
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-                    <div className="border-t border-slate-100 pt-2 text-[11px] font-semibold text-slate-500 space-y-1 pl-1">
-                      <div>Email: <span className="text-slate-700 font-bold">{selectedProductForBuy.sellerEmail}</span></div>
-                      {(selectedProductForBuy.sellerPhone || (selectedProductForBuy as any).callLine) && (
-                        <div>Phone / WhatsApp: <span className="text-slate-700 font-bold">{(selectedProductForBuy as any).callLine || selectedProductForBuy.sellerPhone}</span></div>
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs font-semibold text-amber-900 flex items-start gap-2">
-                    <ShieldAlert className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-                    <div>
-                      {isSelectedService ? (
-                        <span><strong>Service Safety Guarantee:</strong> Confirm details and meet the student service provider on campus. Never make unverified advance payments.</span>
-                      ) : (
-                        <span><strong>Anti-Scam Guarantee:</strong> Meet the student merchant at a safe campus location to inspect this item before paying.</span>
-                      )}
-                    </div>
-                  </div>
-                </div>
-
-                <div className="pt-3 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3">
-                  <div className="text-xs text-slate-500 font-bold self-start sm:self-center">
-                    Contact: <span className="text-slate-900 font-black">{selectedProductForBuy.sellerEmail}</span>
-                  </div>
-                  <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
-                    <button
-                      type="button"
-                      onClick={() => handleStartChat(selectedProductForBuy)}
-                      className="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl cursor-pointer flex items-center gap-1.5"
-                    >
-                      <MessageSquare className="w-3.5 h-3.5 text-slate-500" />
-                      <span>Chat</span>
-                    </button>
-                    <button disabled={!marketListingAvailable(selectedProductForBuy)}
-                      type="button"
-                      onClick={() => {
-                        setSelectedProdForOrder(selectedProductForBuy);
-                        setOrderQtyInput(1);
-                        setBuyerPhoneInput(currentUser?.phone || '');
-                        const isService = isMarketService(selectedProductForBuy);
-                        const serviceMode = (selectedProductForBuy as any).serviceLocationMode || 'flexible';
-                        const useSellerLocation = isService && (serviceMode === 'fixed' || serviceMode === 'hybrid');
-                        setServiceLocationOption(useSellerLocation ? 'seller-location' : 'buyer-location');
-                        if (useSellerLocation) {
-                          setOrderMeetupLocation((selectedProductForBuy as any).location || selectedProductForBuy.meetingLocation || 'Provider service location');
-                          const pin = servicePoint(selectedProductForBuy.lat, selectedProductForBuy.lng);
-                          setOrderMeetupLat(pin?.lat ?? null);
-                          setOrderMeetupLng(pin?.lng ?? null);
-                        } else if (isService) {
-                          setOrderMeetupLocation('');
-                          setOrderMeetupLat(null);
-                          setOrderMeetupLng(null);
-                        }
-                        setSelectedProductForBuy(null);
-                      }}
-                      className="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow-md cursor-pointer flex items-center gap-1.5"
-                    >
-                      <span>{!marketListingAvailable(selectedProductForBuy) ? isSelectedService ? 'Unavailable' : 'Sold out' : serviceActionLabel}</span>
-                      <ChevronRight className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </DashboardOverlay>
-          );
-        })()}
 
         {/* ORDER / MEETUP / SERVICE REQUEST MODAL */}
         {selectedProdForOrder && (() => {
@@ -2300,7 +2001,7 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
           const buyerChoosesLocation = !isOrderService || serviceLocationMode === 'flexible' || (serviceLocationMode === 'hybrid' && serviceLocationOption === 'buyer-location');
 
           return (
-            <DashboardOverlay aria-label="Request to Buy or Book" onClose={() => setSelectedProdForOrder(null)} layer={200} className="fixed inset-0 bg-slate-950/75 backdrop-blur-xl flex items-center justify-center p-2 sm:p-4">
+            <DashboardOverlay aria-label="Request to Buy or Book" onClose={() => setOrderListingId(null)} layer={200} className="fixed inset-0 bg-slate-950/75 backdrop-blur-xl flex items-center justify-center p-2 sm:p-4">
               <div className={`bg-white rounded-3xl w-full p-4 sm:p-6 shadow-2xl border border-slate-200 space-y-4 animate-scaleIn max-h-[calc(100dvh-1rem)] sm:max-h-[90vh] overflow-y-auto overscroll-contain scroll-pb-24 ${
                 isOrderService ? 'max-w-[calc(100vw-1rem)] sm:max-w-2xl lg:max-w-4xl pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:pb-6' : 'max-w-md'
               }`}>
@@ -2311,7 +2012,7 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
                     </h3>
                     <p className="text-[10px] text-slate-500 font-bold">{selectedProdForOrder.title}</p>
                   </div>
-                  <button aria-label="Close dialog" type="button" onClick={() => setSelectedProdForOrder(null)} className="text-slate-400 hover:text-slate-600 cursor-pointer">
+                  <button aria-label="Close dialog" type="button" onClick={() => setOrderListingId(null)} className="text-slate-400 hover:text-slate-600 cursor-pointer">
                     <X className="w-5 h-5" />
                   </button>
                 </div>
@@ -2319,42 +2020,11 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
                 <form onSubmit={handlePlaceOrder} className={isOrderService ? 'grid gap-4 lg:grid-cols-2 lg:gap-x-6 lg:gap-y-4' : 'space-y-4'}>
                 {marketActionError && <p data-market-action-error role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-semibold text-rose-800">{marketActionError}</p>}
                   {/* Price Categories Choice in Order Modal */}
-                  {Array.isArray((selectedProdForOrder as any).priceCategories) && (selectedProdForOrder as any).priceCategories.length > 0 && (
-                    <div className={`p-3 bg-blue-50/80 border border-blue-200/90 rounded-2xl space-y-2 ${isOrderService ? 'lg:col-span-2' : ''}`}>
-                      <div className="flex items-center justify-between">
-                        <label className="text-xs font-black text-slate-900 flex items-center gap-1.5">
-                          <Tag className="w-3.5 h-3.5 text-blue-600" />
-                          <span>Price Category Selected:</span>
-                        </label>
-                        <span className="text-[9.5px] font-bold text-blue-700 bg-white px-2 py-0.5 rounded-full border border-blue-200 shadow-2xs">
-                          In Cedis (GH₵)
-                        </span>
-                      </div>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                        {(selectedProdForOrder as any).priceCategories.map((cat: any, idx: number) => {
-                          const isSelected = selectedPriceCategory?.name === cat.name;
-                          return (
-                            <button
-                              key={cat.id || idx}
-                              type="button"
-                              onClick={() => setSelectedPriceCategory(cat)}
-                              className={`p-2 rounded-xl border text-left transition-all cursor-pointer flex items-center justify-between gap-1.5 ${
-                                isSelected
-                                  ? 'bg-blue-600 border-blue-600 text-white shadow-xs ring-2 ring-blue-400/30'
-                                  : 'bg-white border-slate-200 text-slate-800 hover:border-blue-300'
-                              }`}
-                            >
-                              {cat.imageUrl && <img src={cat.imageUrl} alt={cat.name} className="h-12 w-12 shrink-0 rounded-lg object-cover" />}
-                              <span className={`text-[11px] font-black truncate ${isSelected ? 'text-white' : 'text-slate-900'}`}>{cat.name}</span>
-                              <span className={`text-[11px] font-bold font-mono shrink-0 ${isSelected ? 'text-white' : 'text-emerald-700'}`}>
-                                GH₵ {cat.price}
-                              </span>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  )}
+                  <div className={isOrderService ? 'lg:col-span-2' : ''}>
+                    <MarketPriceOptions options={selectedProdForOrder.priceCategories || []}
+                      selectedIndex={listingPrice.index}
+                      onSelect={(_option, index) => listingPrice.select(index)} />
+                  </div>
 
                   <div className="space-y-1.5">
                     <label className="text-xs font-bold text-slate-700">
@@ -2466,7 +2136,7 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
                   <div className={`pt-3 border-t border-slate-100 flex items-center justify-end gap-2 ${isOrderService ? 'lg:col-span-2' : ''}`}>
                     <button
                       type="button"
-                      onClick={() => setSelectedProdForOrder(null)}
+                      onClick={() => setOrderListingId(null)}
                       className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-xs rounded-xl transition-all cursor-pointer"
                     >
                       Cancel
@@ -2617,12 +2287,6 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
         {activeTab === 'options' && (
           <div className="space-y-6 animate-fadeIn relative z-10 max-w-[1400px]">
             <AppearanceSettings />
-            <section className="user-merchant-settings rounded-2xl border border-blue-200 bg-white p-4 space-y-3" aria-labelledby="merchant-settings-title">
-              <div><h3 id="merchant-settings-title" className="font-bold text-slate-900">Merchant account</h3>
-                <p className="mt-1 text-sm text-slate-600">Apply, track your registration or open your store.</p></div>
-              <RegistrationStatusButton kind="merchant" status={merchantStatus} loading={merchantRegistration.isPending || checkingMerchant}
-                error={merchantRegistration.isError} onClick={() => void openMerchantRegistration()} />
-            </section>
             <div className="user-options-card bg-white/90 border border-slate-200/80 rounded-3xl p-6 sm:p-8 shadow-xl space-y-6 backdrop-blur-md">
               <div className="flex items-center justify-between border-b border-slate-100 pb-4">
                 <div>
@@ -2793,9 +2457,12 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
                           Explore Marketplace
                         </button>
                       </div>
-                    ) : (
+                    ) : savedListings.query.isPending ? <p role="status" className="text-xs">Loading saved items…</p>
+                      : savedListings.query.isError && !savedListings.query.data ? <p role="alert" className="text-xs">Saved items could not load. <button type="button" className="font-bold underline" onClick={() => void savedListings.query.refetch()}>Try again</button></p>
+                      : <>
+                      {!savedListings.items.length && <p className="text-xs text-slate-600">These saved items are no longer available.</p>}
                       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3.5">
-                        {publicCatalog.filter(p => wishlist.includes(p.id)).map(product => (
+                        {savedListings.items.map(product => (
                           <div 
                             key={product.id}
                             data-market-plan={product.subscriptionPlan || 'default'}
@@ -2828,8 +2495,7 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
                               <button
                                 type="button"
                                 onClick={() => {
-                                  setSelectedProductForBuy(product);
-                                  setSelectedPriceCategory(product.priceCategories?.[0] || null);
+                                  openListing(product);
                                 }}
                                 className="w-full py-1 bg-rose-50 hover:bg-rose-100 text-rose-700 text-[10px] font-black rounded-lg transition-colors text-center border border-rose-100 cursor-pointer"
                               >
@@ -2841,7 +2507,8 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
                           </div>
                         ))}
                       </div>
-                    )}
+                      <CatalogLoadMore label="Load more saved items" query={savedListings.query} />
+                    </>}
                   </div>
                 </div>
               </div>
@@ -2853,7 +2520,7 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
         {/* TAB 1: NOTIFICATIONS TAB */}
       </main>
 
-      <PineVelaCompanion unreadCount={unreadNotificationsCount} navigationTarget={companionNavigationTarget} />
+      <PineVelaCompanion unreadCount={unreadNotificationsCount} />
 
       {/* ========================================================================= */}
       {/* MODAL 1: REPORT MAINTENANCE ISSUE (WITH PICTURE PROOF & GLASSY FINISH) */}

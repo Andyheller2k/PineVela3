@@ -46,6 +46,9 @@ html[data-theme="dark"] .native-welcome {
 .native-welcome-card > .native-welcome-restoring { font-size: 11px; }
 .native-welcome-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 18px; padding: 4px 16px 12px; background: var(--welcome-header); color: var(--welcome-ink); }
 .native-welcome-footer a { display: inline-flex; align-items: center; min-height: 32px; color: inherit; font-size: 11px; text-decoration: underline; text-underline-offset: 3px; }
+/* Native shells supply their own insets. Installed web apps use browser insets. */
+html[data-app-mode="installed"]:not([data-native-platform]) .native-welcome-header { padding-top: calc(16px + env(safe-area-inset-top, 0px)); }
+html[data-app-mode="installed"]:not([data-native-platform]) .native-welcome-footer { padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px)); }
 @media (max-width: 370px) {
   .native-welcome-header { padding-inline: 12px; gap: 4px; }
   .native-welcome-header .pinevela-wordmark { font-size: 18px; }

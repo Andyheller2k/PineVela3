@@ -1,3 +1,4 @@
+import { anySignal, timeoutSignal } from '../lib/abortSignals';
 import HelpLink from './HelpLink';
 import AppearanceSettings from './AppearanceSettings';
 import { activateOnKeyboard } from '../lib/keyboardActivation';
@@ -144,7 +145,7 @@ function OfficerWorkspace() {
         setIsLoadingInspections(true);
         const token = officerSession.token || '';
         const res = await fetch('/api/verification-team/my-inspections', {
-          signal: AbortSignal.any([cancellation, AbortSignal.timeout(30000)]),
+          signal: anySignal([cancellation, timeoutSignal(30000)]),
           headers: { 'Authorization': `Bearer ${token}`,
             ...(({ 'X-PineVela-Profile-Context': officerSession.id })) },
         });

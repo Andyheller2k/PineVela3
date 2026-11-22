@@ -78,3 +78,20 @@ test('ambiguous paths and upload overflows never reach native', async () => {
   assert.equal(requests, 0);
   assert.equal(nativeApiPath('/api/auth/me?tab=market', origin), '/api/auth/me?tab=market');
 });
+
+
+test('iOS custom-scheme API dispatch compares exact origin components', async () => {
+  const ios = 'capacitor://localhost';
+  let count = 0;
+  const fetch = createNativeFetch(globalThis.fetch, ios, mock(async options => {
+    count++; assert.equal(options.path, '/api/auth/me');
+    return { status: 401, headers: {}, bodyBase64: encode('{"error":"Sign in"}') };
+  }));
+  assert.equal((await fetch('/api/auth/me')).status, 401);
+  assert.equal(count, 1);
+  assert.equal(nativeApiPath('capacitor://foreign.invalid/api/auth/me', ios), null);
+  assert.equal(nativeApiPath('another://localhost/api/auth/me', ios), null);
+  assert.equal(nativeApiPath('capacitor://localhost:444/api/auth/me', ios), null);
+  assert.equal(nativeApiPath('https://pinevela.app/api/auth/me', ios), null);
+  assert.throws(() => nativeApiPath('capacitor://user@localhost/api/auth/me', ios), TypeError);
+});

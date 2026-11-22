@@ -1,3 +1,4 @@
+import { anySignal, timeoutSignal } from '../lib/abortSignals';
 import {useEffect,useRef,useState,type FormEvent} from 'react';
 import {useAuth} from '../context/AuthContext';
 import {sessionFetch} from '../lib/session';
@@ -20,7 +21,7 @@ export default function ManagerApplicationCorrections({onClose,onSubmitted}:{onC
     const controller=new AbortController(),captured=user?.id;
     setLoading(true);setError('');setAccount(null);setProperty(null);setConfirmed(false);setMustReload(false);
     void (async()=>{
-      const response=await sessionFetch('/api/users/my-registered-accounts',{signal:AbortSignal.any([controller.signal,AbortSignal.timeout(45000)])});
+      const response=await sessionFetch('/api/users/my-registered-accounts',{signal:anySignal([controller.signal,timeoutSignal(45000)])});
       const data=await response.json();if(!response.ok)throw Error(data.error||'Could not load your manager application.');
       const saved=data.managerAccount,p=saved?.property;
       if(!saved?.canCorrectRegistration||saved.status!=='more_info_required'||!saved.enrollmentId||!saved.verificationId)
@@ -40,7 +41,7 @@ export default function ManagerApplicationCorrections({onClose,onSubmitted}:{onC
         headers:{'content-type':'application/json','X-PineVela-Profile-Context':String(captured)},
         body:JSON.stringify({enrollmentId:account.enrollmentId,hostelName:property.name,location:property.location,
           latitude:property.latitude,longitude:property.longitude,landmark:property.landmark,description:property.description,knustAccreditedConfirmed:confirmed}),
-        signal:AbortSignal.any([controller.signal,AbortSignal.timeout(45000)])});
+        signal:anySignal([controller.signal,timeoutSignal(45000)])});
       const result=await response.json();if(!response.ok)throw Error(result.error||'Your corrections could not be saved.');
       if(!result.success||result.verification?.id!==account.verificationId||result.verification?.status!=='inspection_pending')
         throw Error('The saved result could not be confirmed.');

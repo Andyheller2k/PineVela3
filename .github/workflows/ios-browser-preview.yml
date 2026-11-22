@@ -1,0 +1,67 @@
+name: PineVela browser iPhone preview (Simulator)
+
+# Prepare an ARM Simulator ZIP for owner-reviewed browser testing.
+# This workflow does not upload to a testing service or change production.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pinevela-ios-browser-preview-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  preview:
+    runs-on: macos-15
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Select Xcode 26
+        run: |
+          python3 - <<'PY'
+          import os, pathlib, re
+          apps = []
+          for path in pathlib.Path('/Applications').glob('Xcode_26*.app'):
+              match = re.fullmatch(r'Xcode_(26(?:\.\d+)*)\.app', path.name)
+              if match:
+                  apps.append((tuple(map(int, match[1].split('.'))), path))
+          if not apps:
+              raise SystemExit('The hosted image needs a stable Xcode 26 installation.')
+          selected = max(apps, key=lambda item: item[0])[1] / 'Contents/Developer'
+          with open(os.environ['GITHUB_ENV'], 'a') as file:
+              file.write(f'DEVELOPER_DIR={selected}\n')
+          print(f'Selected {selected}')
+          PY
+      - run: xcodebuild -version
+      - run: npm ci --no-audit --no-fund
+      - run: npm run lint
+      - name: Test durable native preferences and session policies
+        run: |
+          mkdir -p artifacts/browser-preview
+          set -o pipefail
+          swift test --package-path ios/PineVelaNativeCore 2>&1 | tee artifacts/browser-preview/swift-tests.log
+      - run: npm run ios:sync
+      - run: npm run test:mobile
+      - run: npm run check:private-data
+      - name: Test Keychain and startup in the exact preview build
+        run: python3 scripts/verify-ios-simulators.py --browser-preview
+      - name: Verify and package browser preview
+        run: python3 scripts/package-ios-browser-preview.py
+      - name: Save preview for owner review
+        uses: actions/upload-artifact@v4
+        with:
+          name: pinevela-ios-browser-preview-${{ github.run_number }}
+          path: artifacts/browser-preview/
+          if-no-files-found: error
+          retention-days: 3

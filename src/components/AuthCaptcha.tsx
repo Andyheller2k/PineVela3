@@ -1,3 +1,4 @@
+import { anySignal, timeoutSignal } from '../lib/abortSignals';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { sessionFetch } from '../lib/session';
 import { NATIVE_APP } from '../native/environment';
@@ -116,7 +117,7 @@ export function useAuthCaptcha(scope: string, active = true) {
     const timer = window.setTimeout(() => settle(id, undefined, 'Security check is taking longer than expected. Please submit again.'), 45000);
     pending.current = { id, identity, promise, resolve, reject, controller, timer };
     setChecking(true); setChallenge(null); setError('');
-    void sessionFetch('/api/auth/captcha', { cache: 'no-store', signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]) })
+    void sessionFetch('/api/auth/captcha', { cache: 'no-store', signal: anySignal([controller.signal, timeoutSignal(15000)]) })
       .then(async response => {
         const value = await response.json();
         if (!response.ok || typeof value?.enabled !== 'boolean' ||
