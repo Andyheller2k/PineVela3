@@ -13,6 +13,13 @@
 }
 .pinevela-brand { max-width: 100%; }
 .pinevela-brand-mark { display: block; object-fit: contain; max-width: 100%; max-height: 100%; background: transparent; }
+:root[data-theme="dark"] .pinevela-brand-mark,
+[data-brand-surface="inverse"] .pinevela-brand-mark {
+  filter: drop-shadow(0 0 .65px #dfe9ff);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .pinevela-brand-mark { filter: drop-shadow(0 0 .65px #dfe9ff); }
+}
 html .pinevela-wordmark {
   display: inline-flex;
   align-items: stretch;
@@ -37,6 +44,19 @@ html .pinevela-wordmark .vela-label {
   -webkit-text-fill-color: var(--pv-wordmark-ink);
   padding: .12em .28em .12em .08em;
   border-radius: 0 .3em .3em 0;
+}
+@media screen and (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  #public-header .public-header-brand .pinevela-wordmark,
+  .site-header .brand .pinevela-wordmark {
+    clip-path: inset(0 -6px);
+    transition: clip-path 480ms cubic-bezier(.22, 1, .36, 1), opacity 270ms ease, translate 480ms cubic-bezier(.22, 1, .36, 1);
+  }
+  #public-header[data-scrolled] .public-header-brand:not(:focus-visible) .pinevela-wordmark,
+  .site-header[data-scrolled] .brand:not(:focus-visible) .pinevela-wordmark {
+    clip-path: inset(0 100% 0 0);
+    opacity: 0;
+    translate: -8px 0;
+  }
 }
 @media (forced-colors: active) {
   html .pinevela-wordmark :is(.pine-label, .vela-label) { background: Canvas; color: CanvasText; -webkit-text-fill-color: CanvasText; }

@@ -6,6 +6,7 @@ import {readOrderHistoryPage,mergeOrderHistory} from '../lib/orderHistory';
 import SupportNotificationLink from './SupportNotificationLink';
 import HelpLink from './HelpLink';
 import AppearanceSettings from './AppearanceSettings';
+import AccountErasureSettings from './AccountErasureSettings';
 import PineVelaCompanion from './PineVelaCompanion';
 import { isMarketService } from '../../marketListingAvailability';
 import { activateOnKeyboard } from '../lib/keyboardActivation';
@@ -23,6 +24,7 @@ CheckCircle,
 CheckCircle2,
 ChevronRight,
 Clock,
+ClipboardList,
 Compass,
 Copy,
 Eye,
@@ -56,7 +58,7 @@ Wrench,
 X
 } from 'lucide-react';
 import { AnimatePresence,motion } from 'motion/react';
-import React,{ useCallback,useEffect,useId,useRef,useState } from 'react';
+import React,{ useCallback,useEffect,useRef,useState } from 'react';
 import { useLocation, useMatch, useNavigate, useSearchParams } from 'react-router-dom';
 import { listingPage, storePage } from '../lib/marketPages';
 import { useListingPrice } from '../hooks/useListingPrice';
@@ -98,6 +100,9 @@ import { readDashboardSnapshot, saveDashboardSnapshot } from '../lib/dashboardSn
 import { currentSessionGeneration } from '../lib/session';
 import { useDashboardScroll } from '../hooks/useDashboardScroll';
 import UserCatalogSwitcher from './UserCatalogSwitcher';
+import CustomerWishlist from './CustomerWishlist';
+import { isWishlistLink, validWishId, WISHLIST_NOTICE } from '../../marketWishlist';
+import { useMarketSearchCount } from '../hooks/useMarketSearchCount';
 import OnboardingProgress,{ MARKET_APPLICATION_STEPS,ROOM_ACTIVATION_STEPS } from './OnboardingProgress';
 import PasswordStrengthGauge from './PasswordStrengthGauge';
 import PineLogo, { PineWordmark } from './PineLogo';
@@ -123,7 +128,6 @@ type PrimaryDashboardSnapshot = {
 };
 
 export default function PageUserDashboard({ initialTab, initialMarketMode }: PageUserDashboardProps = {}) {
-  const navigationId = useId();
   const { user, logout, apiFetch, updateUser, setSessionUser } = useAuth();
   const clipboard = useClipboardFeedback();
   const cachedDashboard = readDashboardSnapshot<PrimaryDashboardSnapshot>('primary', user?.id);
@@ -137,6 +141,17 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
   const { notifications, unreadCount, registeredAccounts, markAsRead, pushToast, refreshNotifications } = useNotifications();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
+  const [showCustomerWishlist, setShowCustomerWishlist] = useState(false);
+  const wishFromNotice = searchParams.get('wishlist');
+  const selectedWish = validWishId(wishFromNotice) ? wishFromNotice : undefined;
+  const closeCustomerWishlist = () => {
+    setShowCustomerWishlist(false);
+    if (selectedWish) setSearchParams(previous => {
+      const next = new URLSearchParams(previous);
+      next.delete('wishlist');
+      return next;
+    }, { replace: true });
+  };
 
   const requestedTab = searchParams.get('tab');
   const queryTab = ['home', 'notifications', 'options', 'overview', 'issues', 'announcements', 'settings', 'register-resident', 'login-room', 'digital-market'].includes(requestedTab || '') ? requestedTab as any : undefined;
@@ -156,6 +171,8 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
     (queryTab || initialTab) === 'register-resident' ? 'home' : queryTab || initialTab || (isMerchantUser ? 'digital-market' : 'home')
   );
   const activeTab = listingId ? 'listing' : storeId ? 'store' : merchantPage ? 'merchant' : dashboardTab;
+  const [homeFilterType, setHomeFilterType] = useState<'hostels' | 'market'>('market');
+  const [showManagerCard, setShowManagerCard] = useState(false);
   const [purchasesVisitedFor, setPurchasesVisitedFor] = useState<string|undefined>();
   useEffect(() => {
     if (activeTab === 'digital-market' && user?.id) setPurchasesVisitedFor(user.id);
@@ -165,12 +182,13 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
   const merchantRegistration = useQuery<{ application: DigitalMarketApplication | null; store: DigitalMarketStore | null }>({
     queryKey: ['digital-market', 'registration', user?.id],
     queryFn: async ({signal}) => { const data = await apiFetch('/api/digital-market/status',{signal:anySignal([signal,timeoutSignal(30000)])}); if (!data || !('application' in data) || !('store' in data)) throw new Error('Could not check merchant registration.'); return data; },
-    enabled: Boolean(user), staleTime: 15000, refetchInterval: 30000, refetchOnWindowFocus: true,
+    enabled: Boolean(user) && merchantPage, staleTime: 15000, refetchInterval: 30000, refetchOnWindowFocus: true,
   });
   const managerRegistration = useQuery<{ managerAccount: ManagerRegistration | null }>({
     queryKey: ['userData', 'registration', user?.id],
     queryFn: async ({signal}) => { const data = await apiFetch('/api/users/my-registered-accounts',{signal:anySignal([signal,timeoutSignal(30000)])}); if (!data || !('managerAccount' in data)) throw new Error('Could not check manager registration.'); return data; },
-    enabled: Boolean(user), staleTime: 15000, refetchInterval: 30000, refetchOnWindowFocus: true,
+    enabled: Boolean(user) && (showManagerCard || (activeTab === 'home' && homeFilterType === 'hostels')),
+    staleTime: 15000, refetchInterval: 30000, refetchOnWindowFocus: true,
   });
   const digitalMarketApp = merchantRegistration.data?.application || null;
   const digitalMarketStore = merchantRegistration.data?.store || null;
@@ -178,7 +196,6 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
   const merchantStatus = merchantRegistrationStatus(digitalMarketApp, digitalMarketStore);
   const managerStatus = managerRegistrationStatus(managerAccount);
   const setShowMerchantCard = (show: boolean) => { if (show) navigate('/user/dashboard/merchant'); };
-  const [showManagerCard, setShowManagerCard] = useState(false);
   const [showMarketChat, setShowMarketChat] = useState(false);
   const [checkingMerchant, setCheckingMerchant] = useState(false);
   const [checkingManager, setCheckingManager] = useState(false);
@@ -477,12 +494,14 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
   const [isSidebarCompact, setIsSidebarCompact] = useSidebarLayout('user-dashboard-sidebar');
 
   // Catalog selection for the home tab
-  const [homeFilterType, setHomeFilterType] = useState<'hostels' | 'market'>('market');
   const [visitedCatalogs, setVisitedCatalogs] = useState({ market: true, hostels: false });
   const marketFeed = usePublicMarket({ search: catalogSearch, category: catalogCategory, sort: priceSortOption,
-    min: minPriceFilter, max: maxPriceFilter, available: true }, activeTab === 'home');
-  const residenceFeed = usePublicResidences('', undefined, activeTab === 'home' && (visitedCatalogs.hostels || homeFilterType === 'hostels'));
+    min: minPriceFilter, max: maxPriceFilter, available: true }, activeTab === 'home' && homeFilterType === 'market');
+  const residenceFeed = usePublicResidences('', undefined, activeTab === 'home' && homeFilterType === 'hostels');
   const filteredProducts = marketFeed.items, filteredHostels = residenceFeed.items;
+  useMarketSearchCount(user?.role === 'user' ? user.id : undefined, catalogSearch, marketFeed.searchText,
+    filteredProducts, activeTab === 'home' && homeFilterType === 'market' && marketFeed.query.isSuccess);
+  useEffect(() => { setShowCustomerWishlist(false); }, [user?.id]);
 
   useEffect(() => {
     setVisitedCatalogs(previous => previous[homeFilterType] ? previous : { ...previous, [homeFilterType]: true });
@@ -1146,7 +1165,7 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
       <UserDashboardNavigation items={navItems} activeTab={activeTab} onSelect={handleNavClick}
         isSidebarCompact={isSidebarCompact} onLayoutChange={setIsSidebarCompact} profile={currentUser}
         hostelName={user?.hostelName} unreadCount={unreadNotificationsCount} badgeFor={tabUnreadCount}
-        navigationId={navigationId} onSignOut={() => setShowSignoutConfirmModal(true)} />
+        onSignOut={() => setShowSignoutConfirmModal(true)} />
 
       {/* MAIN CONTENT AREA */}
       <main ref={mainScrollRef} data-dashboard-view={activeTab} className={`user-dashboard-content hide-scrollbar flex-1 p-6 pb-28 lg:px-10 lg:pb-10 space-y-8 overflow-y-auto h-full relative z-10 lg:pt-10`}>
@@ -1192,7 +1211,12 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
         {/* Retain visited catalogue DOM so navigating back reuses decoded photos.
             Data still refreshes normally, including hidden panels and removals. */}
           <div key={user?.id} hidden={activeTab !== 'home'} data-home-catalog={homeFilterType} className="user-home-content space-y-8 relative z-10">
-            <UserCatalogSwitcher value={homeFilterType} onChange={setHomeFilterType} />
+            <div className="user-home-toolbar">
+              <UserCatalogSwitcher value={homeFilterType} onChange={setHomeFilterType} />
+              {user?.role === 'user' && <button type="button" className="user-wishlist-button wishlist-action" aria-label="Customer wishlist" title="Customer wishlist" onClick={() => setShowCustomerWishlist(true)}>
+                <ClipboardList size={18} aria-hidden="true" /><span>Wishlist</span>
+              </button>}
+            </div>
 
             {/* Pinevela Digital Marketplace Section */}
             {(visitedCatalogs.market || homeFilterType === 'market') && (
@@ -1331,6 +1355,10 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
                         {notif.message}
                       </p>
                       <SupportNotificationLink notification={notif} />
+                      {notif.category === WISHLIST_NOTICE && isWishlistLink(notif.link) && <button type="button" className="wishlist-action mt-2" onClick={() => {
+                        if (!notif.read) void markAsRead(notif.id);
+                        navigate(notif.link!);
+                      }}>View wishlist offer</button>}
                     </div>
                   </div>
                 ))}
@@ -2286,6 +2314,96 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
         {/* TAB 2: OPTIONS TAB */}
         {activeTab === 'options' && (
           <div className="space-y-6 animate-fadeIn relative z-10 max-w-[1400px]">
+            <section aria-label="My Saved Wishlist" className="user-options-card p-5 bg-gradient-to-br from-rose-50/70 to-amber-50/50 border border-rose-100 rounded-2xl space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-rose-100 pb-3">
+                <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                  <div className="shrink-0 p-2 rounded-xl bg-rose-50 text-rose-600 shadow-md shadow-rose-500/20">
+                    <Heart data-semantic-icon="favorite" className="w-4 h-4" fill="currentColor" />
+                  </div>
+                  <div className="min-w-0">
+                    <h4 className="text-xs font-black text-slate-900">My Saved Wishlist</h4>
+                    <p className="text-[10px] text-slate-500">
+                      Your saved marketplace products and room gear.
+                    </p>
+                  </div>
+                </div>
+                <span className="px-2.5 py-1 bg-rose-100 text-rose-800 text-[10px] font-black uppercase rounded-lg">
+                  {wishlist.length} {wishlist.length === 1 ? 'Item' : 'Items'} Saved
+                </span>
+              </div>
+
+              {wishlist.length === 0 ? (
+                <div className="p-6 text-center bg-white/70 rounded-xl border border-dashed border-rose-200/60 space-y-2">
+                  <Heart data-semantic-icon="favorite" className="w-6 h-6 text-rose-600 mx-auto" />
+                  <div className="text-xs font-bold text-slate-700">Your wishlist is empty</div>
+                  <p className="text-[11px] text-slate-500 font-medium">
+                    Browse the Student Digital Market on the Home tab and tap the heart icon to save products!
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveTab('home');
+                      setHomeFilterType('market');
+                      scrollToSection('home-market-section', 'market');
+                    }}
+                    className="px-3.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-[10px] font-bold rounded-lg transition-colors cursor-pointer"
+                  >
+                    Explore Marketplace
+                  </button>
+                </div>
+              ) : savedListings.query.isPending ? <p role="status" className="text-xs">Loading saved items…</p>
+                : savedListings.query.isError && !savedListings.query.data ? <p role="alert" className="text-xs">Saved items could not load. <button type="button" className="font-bold underline" onClick={() => void savedListings.query.refetch()}>Try again</button></p>
+                : <>
+                {!savedListings.items.length && <p className="text-xs text-slate-600">These saved items are no longer available.</p>}
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3.5">
+                  {savedListings.items.map(product => (
+                    <div
+                      key={product.id}
+                      data-market-plan={product.subscriptionPlan || 'default'}
+                      className="market-plan-card bg-white/75 border border-slate-200/60 rounded-3xl overflow-hidden shadow-2xs hover:bg-white/90 hover:border-rose-400 hover:shadow-xs transition-all duration-200 flex flex-col justify-between transform-gpu"
+                    >
+                      <div className="relative h-28 bg-slate-900/5 overflow-hidden flex items-center justify-center p-1 shrink-0">
+                        <ListingPlanBadge plan={product.subscriptionPlan} />
+                        <img
+                          src={optimizeImageDisplayUrl(product.imageUrl, 220, 30)}
+                          alt={product.title}
+                          className="w-full h-full object-contain"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => toggleFavorite(product.id)}
+                          className="absolute top-1.5 right-1.5 p-1.5 rounded-full bg-white/90 text-rose-500 border border-rose-100 hover:scale-110 shadow-xs transition-transform cursor-pointer"
+                          title="Remove item"
+                        >
+                          <Heart data-semantic-icon="favorite" className="w-3 h-3" fill="currentColor" strokeWidth={0} />
+                        </button>
+                        <div className="absolute bottom-1.5 left-1.5 px-1.5 py-0.5 bg-emerald-600 text-white text-[9px] font-black rounded-md shadow-xs">
+                          GHS {product.price}
+                        </div>
+                      </div>
+                      <div className="p-3 flex-1 flex flex-col justify-between gap-2">
+                        <div>
+                          <h5 className="text-[11px] font-black text-slate-900 line-clamp-1">{product.title}</h5>
+                          <p className="text-[9px] text-slate-500 line-clamp-1 mt-0.5">{product.storeName}</p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            openListing(product);
+                          }}
+                          className="w-full py-1 bg-rose-50 hover:bg-rose-100 text-rose-700 text-[10px] font-black rounded-lg transition-colors text-center border border-rose-100 cursor-pointer"
+                        >
+                          {(product.isService || product.category === 'Services' || (product as any).serviceCategory || product.category?.toLowerCase().includes('service'))
+                            ? getServiceActionLabel(product as any)
+                            : 'Inspect & Buy'}
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <CatalogLoadMore label="Load more saved items" query={savedListings.query} />
+              </>}
+            </section>
             <AppearanceSettings />
             <div className="user-options-card bg-white/90 border border-slate-200/80 rounded-3xl p-6 sm:p-8 shadow-xl space-y-6 backdrop-blur-md">
               <div className="flex items-center justify-between border-b border-slate-100 pb-4">
@@ -2334,62 +2452,6 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
               </div>
 
               <div className="space-y-4 pt-4 xl:pt-0 xl:border-t-0 border-t border-slate-100">
-                {/* REGISTERED RESIDENT ACCOUNT MANAGEMENT */}
-                {registeredAccounts.residentAccount?.active && (
-                  <div className="p-5 bg-gradient-to-br from-blue-50/80 to-indigo-50/60 border border-blue-200 rounded-2xl space-y-4">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                      <div className="flex items-center gap-2.5">
-                        <div className="p-2 rounded-xl bg-blue-600 text-white">
-                          <Key className="w-4 h-4" />
-                        </div>
-                        <div>
-                          <h4 className="text-xs font-black text-slate-900">Registered Resident Account</h4>
-                          <p className="text-[10px] text-blue-700 font-bold">
-                            {roomKeyDetails?.hostelName || registeredAccounts.residentAccount?.hostelName || 'PineVela Student Residence'}
-                          </p>
-                        </div>
-                      </div>
-                      <span className="px-2 py-0.5 bg-emerald-100 text-emerald-800 border border-emerald-200 rounded-full text-[10px] font-black">
-                        Room Active
-                      </span>
-                    </div>
-
-                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs bg-white/70 p-3 rounded-xl border border-blue-100">
-                      <div>
-                        <span className="text-slate-400 block text-[10px]">Room & Block</span>
-                        <span className="font-bold text-slate-800">{roomKeyDetails?.blockName || 'Block A'}, Room {roomKeyDetails?.roomNumber || '101'}</span>
-                      </div>
-                      <div>
-                        <span className="text-slate-400 block text-[10px]">Digital Room Key</span>
-                        <span className="font-bold text-slate-800 font-mono text-[11px]">{roomKeyDetails?.roomKey || currentUser?.roomKey}</span>
-                      </div>
-                      <div>
-                        <span className="text-slate-400 block text-[10px]">Student / Resident ID</span>
-                        <span className="font-bold text-slate-800">{roomKeyDetails?.assignedStudentId || currentUser?.studentId || 'Resident'}</span>
-                      </div>
-                    </div>
-
-                    <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-blue-100">
-                      <button
-                        type="button"
-                        onClick={() => setActiveTab('login-room')}
-                        className="px-3.5 py-1.5 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 font-bold text-xs rounded-xl transition-all flex items-center gap-1 cursor-pointer"
-                      >
-                        <KeyRound className="w-3.5 h-3.5" />
-                        <span>Manage active room</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => openDeleteAccountModal('resident', registeredAccounts.residentAccount?.email || currentUser?.email || '')}
-                        className="px-3.5 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-xs rounded-xl transition-all flex items-center gap-1 cursor-pointer"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                        <span>{('Resident room access')}</span>
-                      </button>
-                    </div>
-                  </div>
-                )}
-
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="p-4 bg-white border border-slate-200 rounded-2xl space-y-2">
                     <h4 className="text-xs font-black text-slate-900">Digital Room Key Activation</h4>
@@ -2418,108 +2480,75 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
                   </div>
                 </div>
 
-                {/* MY SAVED WISHLIST CARD */}
-                <div className="mt-6 pt-6 border-t border-slate-100">
-                  <div className="p-5 bg-gradient-to-br from-rose-50/70 to-amber-50/50 border border-rose-100 rounded-2xl space-y-4">
-                    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-rose-100 pb-3">
-                      <div className="flex min-w-0 flex-1 items-center gap-2.5">
-                        <div className="shrink-0 p-2 rounded-xl bg-rose-50 text-rose-600 shadow-md shadow-rose-500/20">
-                          <Heart data-semantic-icon="favorite" className="w-4 h-4" fill="currentColor" />
-                        </div>
-                        <div className="min-w-0">
-                          <h4 className="text-xs font-black text-slate-900">My Saved Wishlist</h4>
-                          <p className="text-[10px] text-slate-500">
-                            Your saved marketplace products and room gear.
-                          </p>
-                        </div>
-                      </div>
-                      <span className="px-2.5 py-1 bg-rose-100 text-rose-800 text-[10px] font-black uppercase rounded-lg">
-                        {wishlist.length} {wishlist.length === 1 ? 'Item' : 'Items'} Saved
-                      </span>
-                    </div>
-
-                    {wishlist.length === 0 ? (
-                      <div className="p-6 text-center bg-white/70 rounded-xl border border-dashed border-rose-200/60 space-y-2">
-                        <Heart data-semantic-icon="favorite" className="w-6 h-6 text-rose-600 mx-auto" />
-                        <div className="text-xs font-bold text-slate-700">Your wishlist is empty</div>
-                        <p className="text-[11px] text-slate-500 font-medium">
-                          Browse the Student Digital Market on the Home tab and tap the heart icon to save products!
-                        </p>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setActiveTab('home');
-                            setHomeFilterType('market');
-                            scrollToSection('home-market-section', 'market');
-                          }}
-                          className="px-3.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-[10px] font-bold rounded-lg transition-colors cursor-pointer"
-                        >
-                          Explore Marketplace
-                        </button>
-                      </div>
-                    ) : savedListings.query.isPending ? <p role="status" className="text-xs">Loading saved items…</p>
-                      : savedListings.query.isError && !savedListings.query.data ? <p role="alert" className="text-xs">Saved items could not load. <button type="button" className="font-bold underline" onClick={() => void savedListings.query.refetch()}>Try again</button></p>
-                      : <>
-                      {!savedListings.items.length && <p className="text-xs text-slate-600">These saved items are no longer available.</p>}
-                      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3.5">
-                        {savedListings.items.map(product => (
-                          <div 
-                            key={product.id}
-                            data-market-plan={product.subscriptionPlan || 'default'}
-                            className="market-plan-card bg-white/75 border border-slate-200/60 rounded-3xl overflow-hidden shadow-2xs hover:bg-white/90 hover:border-rose-400 hover:shadow-xs transition-all duration-200 flex flex-col justify-between transform-gpu"
-                          >
-                            <div className="relative h-28 bg-slate-900/5 overflow-hidden flex items-center justify-center p-1 shrink-0">
-                              <ListingPlanBadge plan={product.subscriptionPlan} />
-                              <img 
-                                src={optimizeImageDisplayUrl(product.imageUrl, 220, 30)}
-                                alt={product.title}
-                                className="w-full h-full object-contain"
-                              />
-                              <button
-                                type="button"
-                                onClick={() => toggleFavorite(product.id)}
-                                className="absolute top-1.5 right-1.5 p-1.5 rounded-full bg-white/90 text-rose-500 border border-rose-100 hover:scale-110 shadow-xs transition-transform cursor-pointer"
-                                title="Remove item"
-                              >
-                                <Heart data-semantic-icon="favorite" className="w-3 h-3" fill="currentColor" strokeWidth={0} />
-                              </button>
-                              <div className="absolute bottom-1.5 left-1.5 px-1.5 py-0.5 bg-emerald-600 text-white text-[9px] font-black rounded-md shadow-xs">
-                                GHS {product.price}
-                              </div>
-                            </div>
-                            <div className="p-3 flex-1 flex flex-col justify-between gap-2">
-                              <div>
-                                <h5 className="text-[11px] font-black text-slate-900 line-clamp-1">{product.title}</h5>
-                                <p className="text-[9px] text-slate-500 line-clamp-1 mt-0.5">{product.storeName}</p>
-                              </div>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  openListing(product);
-                                }}
-                                className="w-full py-1 bg-rose-50 hover:bg-rose-100 text-rose-700 text-[10px] font-black rounded-lg transition-colors text-center border border-rose-100 cursor-pointer"
-                              >
-                                {(product.isService || product.category === 'Services' || (product as any).serviceCategory || product.category?.toLowerCase().includes('service')) 
-                                  ? getServiceActionLabel(product as any) 
-                                  : 'Inspect & Buy'}
-                              </button>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                      <CatalogLoadMore label="Load more saved items" query={savedListings.query} />
-                    </>}
-                  </div>
-                </div>
               </div>
               </div>
             </div>
+
+            {/* REGISTERED RESIDENT ACCOUNT MANAGEMENT */}
+            {registeredAccounts.residentAccount?.active && (
+              <div className="p-5 bg-gradient-to-br from-blue-50/80 to-indigo-50/60 border border-blue-200 rounded-2xl space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div className="flex items-center gap-2.5">
+                    <div className="p-2 rounded-xl bg-blue-600 text-white">
+                      <Key className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <h4 className="text-xs font-black text-slate-900">Registered Resident Account</h4>
+                      <p className="text-[10px] text-blue-700 font-bold">
+                        {roomKeyDetails?.hostelName || registeredAccounts.residentAccount?.hostelName || 'PineVela Student Residence'}
+                      </p>
+                    </div>
+                  </div>
+                  <span className="px-2 py-0.5 bg-emerald-100 text-emerald-800 border border-emerald-200 rounded-full text-[10px] font-black">
+                    Room Active
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs bg-white/70 p-3 rounded-xl border border-blue-100">
+                  <div>
+                    <span className="text-slate-400 block text-[10px]">Room & Block</span>
+                    <span className="font-bold text-slate-800">{roomKeyDetails?.blockName || 'Block A'}, Room {roomKeyDetails?.roomNumber || '101'}</span>
+                  </div>
+                  <div>
+                    <span className="text-slate-400 block text-[10px]">Digital Room Key</span>
+                    <span className="font-bold text-slate-800 font-mono text-[11px]">{roomKeyDetails?.roomKey || currentUser?.roomKey}</span>
+                  </div>
+                  <div>
+                    <span className="text-slate-400 block text-[10px]">Student / Resident ID</span>
+                    <span className="font-bold text-slate-800">{roomKeyDetails?.assignedStudentId || currentUser?.studentId || 'Resident'}</span>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-blue-100">
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('login-room')}
+                    className="px-3.5 py-1.5 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 font-bold text-xs rounded-xl transition-all flex items-center gap-1 cursor-pointer"
+                  >
+                    <KeyRound className="w-3.5 h-3.5" />
+                    <span>Manage active room</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => openDeleteAccountModal('resident', registeredAccounts.residentAccount?.email || currentUser?.email || '')}
+                    className="px-3.5 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-xs rounded-xl transition-all flex items-center gap-1 cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span>{('Resident room access')}</span>
+                  </button>
+                </div>
+              </div>
+            )}
+            <AccountErasureSettings key={user?.id} />
           </div>
         )}
 
         {/* TAB 1: NOTIFICATIONS TAB */}
       </main>
 
+      {user?.role === 'user' && user.id && activeTab === 'home' && (showCustomerWishlist || selectedWish) && <CustomerWishlist
+        key={`${user.id}:${selectedWish ?? 'all'}`} account={user.id} initialWish={selectedWish} onClose={closeCustomerWishlist}
+        onChat={id => { setShowCustomerWishlist(false); openStore(id, true); }} />}
       <PineVelaCompanion unreadCount={unreadNotificationsCount} />
 
       {/* ========================================================================= */}

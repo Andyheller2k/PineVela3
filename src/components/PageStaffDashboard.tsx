@@ -7,18 +7,14 @@ import AppearanceSettings from './AppearanceSettings';
 import {
 AlertCircle,
 Bell,
-Briefcase,
 Camera,Check,
 CheckCircle2,
-ChevronRight,
 Clock,
 Loader2,
 LogOut as LogOutIcon,
-PanelLeftClose,
 RefreshCw,
 Scale,
 Settings,
-ShieldCheck,
 Wrench,
 X,
 XCircle
@@ -38,7 +34,7 @@ import { } from '../utils/pdfHelper';
 import DashboardOverlay from './DashboardOverlay';
 import LogoutConfirmationModal from './LogoutConfirmationModal';
 import MobileNavigation from './MobileNavigation';
-import CompactSidebarNavigation from './CompactSidebarNavigation';
+import DesktopSidebarNavigation from './DesktopSidebarNavigation';
 import PineLogo, { PineWordmark } from './PineLogo';
 import TopNavBadge from './TopNavBadge';
 
@@ -85,7 +81,6 @@ export default function PageStaffDashboard() {
   // Staff maintenance, notifications and account settings.
   const [activeTab, setActiveTab] = useState<'notifications' | 'settings' | 'maintenance'>('maintenance');
   // Expanded sidebar and compact side rail share a device preference.
-  const isSidebarCollapsed = false;
   const [loading, setLoading] = useState(true);
   const [toastMessage, setToastMessage] = useState<{ text: string; type: 'success' | 'error' | 'info' } | null>(null);
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
@@ -545,207 +540,26 @@ export default function PageStaffDashboard() {
 
       {/* LEFT SIDEBAR NAVIGATION */}
 
-      {isSidebarCompact && <CompactSidebarNavigation id="staff-dashboard-sidebar" label="Staff navigation sidebar"
-        activeTab={activeTab} onExpand={() => setIsSidebarCompact(false)} items={[
-          { id: 'maintenance', label: 'Orders', icon: Wrench, badge: employment ? assignedIssues.filter(i => !i.withdrawn && i.status !== 'Resolved' && !i.staffCompleted).length : 0 },
-          { id: 'notifications', label: 'Alerts', icon: Bell, badge: unreadCount },
-          { id: 'settings', label: 'Settings', icon: Settings }
-        ]} onSelect={id => setActiveTab(id as any)} onSignOut={() => setShowLogoutConfirm(true)} />}
-      {!isSidebarCompact && <aside id="staff-dashboard-sidebar" data-portal-navigation="sidebar" data-sidebar-collapsed="false" data-brand-surface="inverse" aria-label="Staff navigation sidebar" className={`hidden lg:flex ${isSidebarCollapsed ? 'w-20 p-4' : 'w-72 p-6'} my-6 ml-6 h-[calc(100vh-3rem)] bg-gradient-to-br from-sky-100/90 via-blue-100/85 to-amber-50/40 backdrop-blur-3xl border border-sky-200/80 shadow-2xl rounded-3xl flex flex-col justify-between shrink-0 overflow-y-auto z-20 transition-all duration-300 relative`}>
-        <button onClick={() => setIsSidebarCompact(true)} title="Minimize sidebar" aria-label="Minimize sidebar" data-sidebar-toggle aria-controls="staff-dashboard-sidebar" aria-expanded="true" className="absolute top-3 right-3 p-2 rounded-xl text-slate-500 hover:text-blue-700 hover:bg-white/70 cursor-pointer"><PanelLeftClose className="w-4 h-4" /></button>
-
-        <div className="space-y-6">
-          {/* Logo & Header */}
-          <div className={`flex items-center ${isSidebarCollapsed ? 'justify-center' : 'space-x-3 px-2'}`}>
-            <PineLogo size={isSidebarCollapsed ? 30 : 36} hideText={isSidebarCollapsed} />
-            {!isSidebarCollapsed && (
-              <div>
-                <h1 className="text-sm font-extrabold tracking-tight bg-gradient-to-r from-blue-900 to-cyan-800 bg-clip-text text-transparent">
-                  PineVela Staff
-                </h1>
-                <p className="text-[10px] font-medium text-blue-600/70 uppercase tracking-widest">Team Operations</p>
-              </div>
-            )}
-          </div>
-
-          {/* Staff Member Profile Card */}
-          <div className={`p-3.5 bg-sky-50/60 border border-white/80 rounded-2xl flex items-center ${isSidebarCollapsed ? 'justify-center' : 'justify-between'} shadow-sm overflow-hidden`}>
-            <div className="flex items-center gap-3 overflow-hidden">
-              {settingsPhoto || user?.photo || user?.avatar ? (
-                <img 
-                  src={settingsPhoto || user?.photo || user?.avatar} 
-                  alt="Staff Avatar" 
-                  className="w-10 h-10 rounded-xl object-cover border border-blue-200 shadow-sm shrink-0"
-                  onError={(e) => {
-                    (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=200&q=80';
-                  }}
-                />
-              ) : (
-                <div className="w-10 h-10 rounded-xl bg-blue-900 text-white flex items-center justify-center font-black text-sm shadow-sm shrink-0">
-                  {user?.name?.[0] || 'S'}
-                </div>
-              )}
-              {!isSidebarCollapsed && (
-                <div className="overflow-hidden">
-                  <div className="text-xs font-bold text-slate-900 truncate">{user?.name || 'Staff Member'}</div>
-                  <div className="text-[10px] font-semibold text-blue-700 flex items-center gap-1">
-                    {employment ? (
-                      <>
-                        <CheckCircle2 className="w-3 h-3 text-emerald-600 inline shrink-0" />
-                        <span className="truncate text-emerald-700 font-bold">{employment.role || 'Enrolled Staff'}</span>
-                      </>
-                    ) :(
-                      <>
-                        <Briefcase className="w-3 h-3 text-slate-500 inline shrink-0" />
-                        <span className="truncate text-slate-600 font-medium">Ready to Apply</span>
-                      </>
-                    )}
-                  </div>
-                </div>
-              )}
-            </div>
-            {!isSidebarCollapsed && (
-              <button
-                onClick={() => setActiveTab('settings')}
-                title="Staff Profile Settings"
-                className="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-100/50 rounded-lg transition-colors cursor-pointer"
-              >
-                <Settings className="w-4 h-4" />
-              </button>
-            )}
-          </div>
-
-          {/* Navigation Links */}
-          <nav className="space-y-2">
-            {!isSidebarCollapsed && (
-              <p className="px-3 text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-2">Staff Dashboard</p>
-            )}
-            
-            {/* Tab TOP: Assigned Maintenance Work Orders (Highlighted First) */}
-            <button
-              onClick={() => setActiveTab('maintenance')}
-              aria-current={activeTab === 'maintenance' ? 'page' : undefined}
-              title="Assigned Work Orders"
-              className={`w-full flex items-center ${isSidebarCollapsed ? 'justify-center p-3' : 'justify-between px-3.5 py-3.5'} rounded-2xl text-xs font-bold transition-all cursor-pointer shadow-md ${
-                activeTab === 'maintenance'
-                  ? 'bg-gradient-to-r from-blue-700 to-sky-800 text-white shadow-blue-900/30 border border-blue-400'
-                  : 'bg-gradient-to-r from-emerald-600 to-teal-700 text-white hover:from-emerald-700 hover:to-teal-800 border border-emerald-400/60'
-              }`}
-            >
-              <div className="flex items-center gap-3 overflow-hidden">
-                <Wrench className={`w-4 h-4 shrink-0 ${activeTab === 'maintenance' ? 'text-amber-300' : 'text-amber-200'} animate-bounce`} />
-                {!isSidebarCollapsed && (
-                  <div className="text-left overflow-hidden">
-                    <div className="flex items-center gap-1.5">
-                      <span className="text-sm font-black truncate">Assigned Work Orders</span>
-                      {assignedIssues.filter(i => !i.withdrawn && i.status !== 'Resolved' && !i.staffCompleted).length > 0 && (
-                        <span className="px-1.5 py-0.5 bg-rose-500 text-white rounded text-[9px] font-black uppercase animate-pulse shrink-0">
-                          {assignedIssues.filter(i => !i.withdrawn && i.status !== 'Resolved' && !i.staffCompleted).length} NEW
-                        </span>
-                      )}
-                    </div>
-                    <div className={`text-[10px] font-medium truncate ${activeTab === 'maintenance' ? 'text-blue-200' : 'text-emerald-100'}`}>
-                      Priority maintenance & repair tasks
-                    </div>
-                  </div>
-                )}
-              </div>
-              {!isSidebarCollapsed && assignedIssues.filter(i => !i.withdrawn && i.status !== 'Resolved' && !i.staffCompleted).length > 0 && (
-                <span className="px-2.5 py-1 rounded-full text-[10px] font-black bg-rose-500 text-white shadow-sm animate-ping shrink-0">
-                  !
-                </span>
-              )}
-            </button>
-
-
-            {/* Tab: Job Offers */}
-
-            <button
-              onClick={() => setActiveTab('notifications')}
-              aria-current={activeTab === 'notifications' ? 'page' : undefined}
-              title="Notifications"
-              className={`w-full flex items-center ${isSidebarCollapsed ? 'justify-center p-3' : 'justify-between px-3.5 py-3'} rounded-2xl text-xs font-bold transition-all cursor-pointer ${
-                activeTab === 'notifications'
-                  ? 'bg-blue-900 text-white shadow-lg shadow-blue-900/25'
-                  : 'bg-white/40 hover:bg-white/80 text-slate-700 border border-slate-200/40'
-              }`}
-            >
-              <div className="flex items-center gap-3 overflow-hidden">
-                <Bell className={`w-4 h-4 shrink-0 ${activeTab === 'notifications' ? 'text-amber-300' : 'text-blue-700'}`} />
-                {!isSidebarCollapsed && (
-                  <div className="text-left overflow-hidden">
-                    <div className="truncate">Notifications</div>
-                    <div className={`text-[10px] font-normal truncate ${activeTab === 'notifications' ? 'text-blue-200' : 'text-slate-500'}`}>
-                      Management alerts & updates
-                    </div>
-                  </div>
-                )}
-              </div>
-              {!isSidebarCollapsed && unreadCount > 0 && (
-                <span className={`px-2 py-0.5 rounded-full text-[9px] font-black shrink-0 ${
-                  activeTab === 'notifications' ? 'bg-amber-400 text-slate-950' : 'bg-blue-900 text-white'
-                }`}>
-                  {unreadCount}
-                </span>
-              )}
-            </button>
-
-            {/* Tab 3: Settings */}
-            <button
-              onClick={() => setActiveTab('settings')}
-              aria-current={activeTab === 'settings' ? 'page' : undefined}
-              title="Staff Settings"
-              className={`w-full flex items-center ${isSidebarCollapsed ? 'justify-center p-3' : 'justify-between px-3.5 py-3'} rounded-2xl text-xs font-bold transition-all cursor-pointer ${
-                activeTab === 'settings'
-                  ? 'bg-blue-900 text-white shadow-lg shadow-blue-900/25'
-                  : 'bg-white/40 hover:bg-white/80 text-slate-700 border border-slate-200/40'
-              }`}
-            >
-              <div className="flex items-center gap-3 overflow-hidden">
-                <Settings className={`w-4 h-4 shrink-0 ${activeTab === 'settings' ? 'text-amber-300' : 'text-blue-700'}`} />
-                {!isSidebarCollapsed && (
-                  <div className="text-left overflow-hidden">
-                    <div className="truncate">Staff Settings</div>
-                    <div className={`text-[10px] font-normal truncate ${activeTab === 'settings' ? 'text-blue-200' : 'text-slate-500'}`}>
-                      Profile & directory sync
-                    </div>
-                  </div>
-                )}
-              </div>
-              {!isSidebarCollapsed && <ChevronRight className={`w-3.5 h-3.5 shrink-0 ${activeTab === 'settings' ? 'text-blue-300' : 'text-slate-400'}`} />}
-            </button>
-
-            {/*  */}
-
-
-          </nav>
-        </div>
-
-        {/* Footer Actions */}
-        <div className="pt-6 border-t border-sky-200/80 space-y-3">
-          {!isSidebarCollapsed && (
-            <div className="p-3 bg-blue-50/60 rounded-xl border border-blue-200/40 text-[11px] text-blue-900 font-medium">
-              <div className="font-bold flex items-center gap-1.5 text-blue-950">
-                <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 animate-pulse" />
-                <span>PineVela Staff Network</span>
-              </div>
-              <p className="text-[10px] text-slate-600 mt-0.5">Accredited student housing personnel system.</p>
-            </div>
-          )}
-
-          <button
-            onClick={() => setShowLogoutConfirm(true)}
-            title="Log Out"
-            className={`w-full flex items-center justify-center ${isSidebarCollapsed ? 'p-2.5' : 'gap-2 px-4 py-2.5'} bg-white/60 hover:bg-rose-50 text-rose-700 hover:text-rose-800 border border-rose-200/60 rounded-xl text-xs font-bold transition-all cursor-pointer`}
-          >
-            <LogOutIcon className="w-4 h-4 shrink-0" />
-            {!isSidebarCollapsed && <span>Log Out</span>}
+      <DesktopSidebarNavigation id="staff-dashboard-sidebar" label="Staff navigation sidebar" heading="Staff Dashboard"
+        compact={isSidebarCompact} activeTab={activeTab} onLayoutChange={setIsSidebarCompact}
+        onSelect={id => setActiveTab(id as typeof activeTab)} onSignOut={() => setShowLogoutConfirm(true)}
+        profile={<>
+          {settingsPhoto || user?.photo || user?.avatar
+            ? <img src={settingsPhoto || user?.photo || user?.avatar} alt="" className="h-9 w-9 shrink-0 rounded-full object-cover"
+                onError={event => { event.currentTarget.src = 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=200&q=80'; }} />
+            : <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-900 text-sm font-bold text-white">{user?.name?.[0] || 'S'}</span>}
+          <div className="pv-sidebar-account"><span>{user?.name || 'Staff Member'}</span><span>{employment?.role || 'Staff account'}</span></div>
+          <button type="button" title="Staff Profile Settings" aria-label="Staff Profile Settings" onClick={() => setActiveTab('settings')}>
+            <Settings size={17} aria-hidden="true" />
           </button>
-        <div className="flex justify-center pt-3"><HelpLink compact={isSidebarCollapsed} /></div>
-        </div>
-
-      </aside>}
-
+        </>}
+        items={[
+          { id: 'maintenance', label: 'Assigned Work Orders', icon: Wrench,
+            badge: employment ? assignedIssues.filter(issue => !issue.withdrawn && issue.status !== 'Resolved' && !issue.staffCompleted).length : 0 },
+          { id: 'notifications', label: 'Notifications', icon: Bell, badge: unreadCount, hasUpdates: unreadCount > 0 },
+          { id: 'settings', label: 'Staff Settings', icon: Settings }
+        ]}
+      />
 
       {/* MAIN WORKSPACE CONTENT */}
       <main className={`dashboard-centered-content min-w-0 flex-1 m-4 mb-24 lg:mb-6 lg:my-6 lg:mr-6 h-auto lg:h-[calc(100vh-3rem)] overflow-y-auto pb-24 lg:pb-8 bg-gradient-to-br from-sky-100/65 via-blue-100/45 to-indigo-100/35 backdrop-blur-2xl border border-white/70 shadow-2xl shadow-blue-950/10 rounded-3xl p-6 md:p-8 space-y-8 relative z-10`}>

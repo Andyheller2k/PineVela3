@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generated from assets/branding/pinevela-mark.svg. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="288dp" android:height="288dp"
+    android:viewportWidth="512" android:viewportHeight="512">
+    <group android:translateX="79.36000000000001" android:translateY="79.36000000000001" android:scaleX="0.69" android:scaleY="0.69">
+        <path android:fillColor="#FA0D15" android:pathData="M124 95 190 117 247 200H200ZM388 95 322 117 265 200H312Z" />
+        <path android:fillColor="#081A69" android:pathData="M168 31 213 58 256 144 299 58 344 31 261 201H251Z" android:strokeColor="#E1E6FF" android:strokeWidth="5" android:strokeLineJoin="round" />
+        <path android:fillColor="#FFC410" android:pathData="M185 198H327a69 69 0 0 1 69 69v144a69 69 0 0 1-69 69H185a69 69 0 0 1-69-69V267a69 69 0 0 1 69-69Z" />
+        <path android:fillColor="#FFFFFF" android:pathData="M173 241h22a8 8 0 0 1 8 8v22a8 8 0 0 1-8 8h-22a8 8 0 0 1-8-8v-22a8 8 0 0 1 8-8Zm72 0h22a8 8 0 0 1 8 8v22a8 8 0 0 1-8 8h-22a8 8 0 0 1-8-8v-22a8 8 0 0 1 8-8Zm72 0h22a8 8 0 0 1 8 8v22a8 8 0 0 1-8 8h-22a8 8 0 0 1-8-8v-22a8 8 0 0 1 8-8ZM173 305h22a8 8 0 0 1 8 8v22a8 8 0 0 1-8 8h-22a8 8 0 0 1-8-8v-22a8 8 0 0 1 8-8Zm72 0h22a8 8 0 0 1 8 8v22a8 8 0 0 1-8 8h-22a8 8 0 0 1-8-8v-22a8 8 0 0 1 8-8Zm72 0h22a8 8 0 0 1 8 8v22a8 8 0 0 1-8 8h-22a8 8 0 0 1-8-8v-22a8 8 0 0 1 8-8ZM173 369h22a8 8 0 0 1 8 8v22a8 8 0 0 1-8 8h-22a8 8 0 0 1-8-8v-22a8 8 0 0 1 8-8Zm144 0h22a8 8 0 0 1 8 8v22a8 8 0 0 1-8 8h-22a8 8 0 0 1-8-8v-22a8 8 0 0 1 8-8Z" />
+        <path android:fillColor="#FFFFFF" android:pathData="M224 480v-72a32 32 0 0 1 64 0v72Z" />
+        <path android:fillColor="#081A69" android:pathData="M234 480v-72a22 22 0 0 1 44 0v72Z" />
+    </group>
+</vector>

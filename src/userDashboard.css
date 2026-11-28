@@ -32,11 +32,8 @@
   background: linear-gradient(115deg, #ffc300, #ffd60a);
   box-shadow: inset 0 1px 0 rgb(255 244 191 / .4), 0 3px 12px rgb(0 8 20 / .12);
 }
-.user-dashboard [data-user-navigation],
 .user-dashboard .user-catalog-switcher button { position: relative; isolation: isolate; }
-.user-dashboard [data-user-navigation] > :not(.user-navigation-highlight),
 .user-dashboard .user-catalog-switcher button > :not(.user-navigation-highlight) { position: relative; z-index: 1; }
-html[data-theme] .user-dashboard [data-user-navigation][aria-current="page"],
 html[data-theme] .user-bottom-navigation[data-animated-navigation] button[aria-current="page"],
 html[data-theme] .user-dashboard .user-catalog-switcher button[aria-pressed="true"] { background: transparent !important; box-shadow: none !important; }
 html[data-theme] .user-dashboard .user-catalog-switcher button[aria-pressed="true"] { border-color: transparent; }
@@ -56,17 +53,6 @@ html[data-theme] .user-dashboard .user-catalog-switcher button[aria-pressed="tru
 .user-dashboard-header :is(button, a) { min-height: 44px; min-width: 44px; }
 .user-dashboard-header .user-header-alerts { color: inherit; }
 .user-dashboard-header .user-header-alerts [data-notification-count] { right: 0; top: 0; }
-
-/* The expanded sidebar keeps its existing layout beside the compact side rail. */
-.user-dashboard-sidebar { transition: width .22s var(--user-motion), padding .22s var(--user-motion), margin .22s var(--user-motion), opacity .16s, border-width .22s; overflow-x: hidden; }
-.user-dashboard-sidebar > div { min-width: 14.875rem; }
-.user-dashboard-sidebar [data-user-navigation] { min-height: 68px; padding: 10px 12px; }
-.user-dashboard-sidebar [data-user-navigation] > div { width: 100%; }
-.user-dashboard-sidebar [data-user-navigation] > div > div:last-child > div:first-child { font-size: 13px; font-weight: 700; letter-spacing: 0; }
-.user-dashboard-sidebar [data-user-navigation] > div > div:last-child > div:last-child { font-size: 11px; margin-top: 3px; line-height: 1.4; }
-.user-dashboard-sidebar [data-user-navigation] .user-navigation-highlight::before {
-  content: ""; position: absolute; top: 17px; bottom: 17px; left: 5px; width: 3px; border-radius: 2px; background: #001d3d;
-}
 
 /* Content geometry remains unchanged; feedback is confined to the card itself. */
 .user-dashboard :is([data-listing-id], [data-residence-id]) { transition: transform .18s var(--user-motion), box-shadow .18s, border-color .18s; }
@@ -102,9 +88,11 @@ html[data-theme="dark"] .user-price-sheet .market-price-panel { background: #001
 .user-price-sheet .market-price-presets { padding-bottom: 4px; scrollbar-width: none; }
 .user-price-sheet .market-price-presets::-webkit-scrollbar { display: none; }
 
-/* The primary marketplace uses the same compact controls at every width.
-   Public catalogs and other account pages retain their own toolbar layouts. */
-.user-dashboard-content[data-dashboard-view="home"]:has([data-home-catalog="market"]) { padding-top: 24px; }
+/* Shared controls for the signed-in home catalog. */
+.user-dashboard-content[data-dashboard-view="home"] { padding-top: 24px; }
+.user-home-toolbar { display: flex; align-items: center; gap: 8px; }
+.user-home-toolbar .user-catalog-switcher { min-width: 0; }
+.user-home-toolbar .user-wishlist-button { min-width: 44px; min-height: 44px; flex: 0 0 auto; white-space: nowrap; }
 .user-dashboard .user-home-content[data-home-catalog="market"] { --user-home-gap: 12px; }
 .user-dashboard .user-home-content[data-home-catalog="market"] > :not(:last-child) { margin-block-end: var(--user-home-gap); }
 .user-dashboard .user-market-panel > :not(:last-child) { margin-block-end: 8px; }
@@ -127,6 +115,28 @@ html[data-theme="dark"] .user-price-sheet .market-price-panel { background: #001
 .user-dashboard .marketplace-filter-bar[data-compact-catalog] :is(.market-sort-control, .market-item-count) { display: none; }
 .user-dashboard .user-market-panel .market-categories { margin-inline: 0; padding: 0; }
 .user-dashboard .user-market-panel .market-categories button { padding-inline: 10px; }
+
+@media (min-width: 1024px) {
+  .user-home-toolbar {
+    gap: 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--pv-edge);
+  }
+  .user-home-toolbar .user-catalog-switcher { width: clamp(16rem, 33%, 24rem); }
+  .user-home-toolbar .user-wishlist-button {
+    margin-inline-start: auto;
+    padding-inline: 14px;
+    background: var(--pv-panel);
+    border-color: var(--pv-field-edge);
+  }
+  .user-home-toolbar .user-wishlist-button:hover { background: var(--pv-secondary-hover); }
+  .user-dashboard .user-market-panel .marketplace-filter-bar[data-compact-catalog] {
+    max-width: none;
+    gap: 12px;
+  }
+  .user-dashboard .user-market-panel .marketplace-filter-bar[data-compact-catalog] .marketplace-filter-controls { gap: 8px; }
+  .user-dashboard .user-market-panel .market-search-field input { font-size: .875rem; }
+}
 
 html[data-theme] .user-market-filters-overlay { align-items: center; padding: 24px; }
 html[data-theme] .user-market-filter-sheet { padding: 16px; display: flex; flex-direction: column; gap: 12px; background: var(--pv-panel); color: var(--pv-text); border: 1px solid var(--pv-dialog-edge); }
@@ -183,8 +193,11 @@ html[data-theme] .market-filter-heading h2 { margin: 0; font-size: 22px; font-we
   .user-dashboard .market-categories button { min-height: 40px; }
   .user-dashboard .user-section-title > [class*="rounded-full"] { font-size: 12px; line-height: 1.5; letter-spacing: .02em; }
 
-  .user-dashboard-content[data-dashboard-view="home"]:has([data-home-catalog="market"]) { padding-top: 12px; }
+  .user-dashboard-content[data-dashboard-view="home"] { padding-top: 12px; }
   html[data-theme] .user-market-filters-overlay { align-items: flex-end; padding: 10px; padding-bottom: max(10px, env(safe-area-inset-bottom)); }
+}
+@media (max-width: 359px) {
+  .user-wishlist-button span { display: none; }
 }
 @media (min-width: 640px) and (max-width: 1023px) {
 }
@@ -217,7 +230,6 @@ html[data-theme] .market-filter-heading h2 { margin: 0; font-size: 22px; font-we
 }
 @media (forced-colors: active) {
   .user-navigation-highlight { background: Highlight !important; background-image: none; border-color: Highlight; box-shadow: none; }
-  html[data-theme] .user-dashboard [data-user-navigation][aria-current="page"] :is(span, div, svg),
   html[data-theme] .user-bottom-navigation button[aria-current="page"] :is(span, svg),
   html[data-theme] .user-dashboard .user-catalog-switcher button[aria-pressed="true"] > span:not(.user-navigation-highlight) { color: HighlightText !important; }
   html[data-theme] .user-price-sheet .market-price-panel { background: Canvas; color: CanvasText; border-color: CanvasText; }

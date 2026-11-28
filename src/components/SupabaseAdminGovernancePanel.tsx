@@ -12,6 +12,8 @@ import { useClipboardFeedback } from '../lib/useClipboardFeedback';
 
 const control='w-full rounded-xl border border-blue-200 bg-white/80 px-3 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500';
 const button='rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-40';
+type InvitationReceipt={link:string;email:string;emailSent:boolean;issuerId:string|undefined};
+
 export default function SupabaseAdminGovernancePanel() {
   const {apiFetch,user}=useAuth(),client=useQueryClient(),feedback=useActionFeedback(),mounted=useRef(true);
   const clipboard=useClipboardFeedback();
@@ -20,7 +22,8 @@ export default function SupabaseAdminGovernancePanel() {
     queryFn:async({signal})=>{const ownerId=user!.id;const value=await apiFetch('/api/admin/governance',{signal,headers:{'X-PineVela-Account-Context':ownerId}});if(!Array.isArray(value?.members)||value.currentId!==ownerId)throw new Error('Administrator approvals could not load. Sign in again.');return value;}});
   const [key,setKey]=useState(''),[secret,setSecret]=useState(''),[busy,setBusy]=useState(false),[notice,setNotice]=useState('');
   const [target,setTarget]=useState(''),[action,setAction]=useState('reset-key'),[reason,setReason]=useState('');
-  const [inviteName,setInviteName]=useState(''),[inviteEmail,setInviteEmail]=useState(''),[inviteLink,setInviteLink]=useState('');
+  const [inviteName,setInviteName]=useState(''),[inviteEmail,setInviteEmail]=useState('');
+  const [inviteReceipt,setInviteReceipt]=useState<InvitationReceipt|null>(null);
   const [membershipTarget,setMembershipTarget]=useState<{id:string;name:string;active:boolean}|null>(null);
   async function act(path:string,body:unknown,enrollment=false) {
     if(busy)return;const origin=feedback.begin();setBusy(true);setNotice('');
@@ -29,8 +32,13 @@ export default function SupabaseAdminGovernancePanel() {
       if(!mounted.current)return;
       if(!result?.success)throw new Error('The approval action could not be saved.');
       if(enrollment){clipboard.reset();setSecret(result.privateKey);}
-      if(result.invitationToken){clipboard.reset();setInviteLink(`${publicAppBase()}#/admin-invitation?token=${encodeURIComponent(result.invitationToken)}`);setInviteName('');setInviteEmail('');}
-      setKey('');setNotice(result.message);
+      if(result.invitationToken){
+        clipboard.reset();
+        setInviteReceipt({link:`${publicAppBase()}#/admin-invitation?token=${encodeURIComponent(result.invitationToken)}`,
+          email:result.email,emailSent:result.emailSent===true,issuerId:user?.id});
+        setInviteName('');setInviteEmail('');
+      }else setNotice(result.message);
+      setKey('');
       setMembershipTarget(null);
       await client.invalidateQueries({queryKey:['adminGovernance']});
       await client.invalidateQueries({queryKey:['adminSettingsStatus']});
@@ -40,6 +48,7 @@ export default function SupabaseAdminGovernancePanel() {
   if(isPending)return <p role="status">Loading administrator approvals…</p>;
   if(error||!data)return <p role="alert" className="text-red-700">{error?.message||'Administrator approvals are unavailable.'}</p>;
   const self=data.members.find((m:any)=>m.id===data.currentId),root='/api/admin/governance';
+  const invitation=inviteReceipt?.issuerId===data.currentId?inviteReceipt:null;
   return <section aria-label="Administrator governance" onClickCapture={feedback.capture} onSubmitCapture={feedback.capture} className="space-y-6 text-slate-900">
     <header className="rounded-3xl border border-blue-200 bg-white/65 p-6"><h2 className="text-xl font-bold"><AdministratorLabel slot={self?.slot} name={self?.name}/></h2>
       <p className="mt-3 text-sm text-slate-600">Approval keys belong to each administrator and are separate from login passwords and settings keys. Two other administrators must consent to a lost-key recovery.</p></header>
@@ -75,15 +84,18 @@ export default function SupabaseAdminGovernancePanel() {
       </form>}
       {data.currentId===data.mainId&&<section className="space-y-4 border-t border-blue-100 pt-4"><h4 className="font-semibold">Private administrator invitations</h4>
         <form className="space-y-3" onSubmit={e=>{e.preventDefault();void act(root+'/invitations',{name:inviteName,email:inviteEmail,privateKey:key});}}>
-          <p className="text-xs text-slate-600">Reserve one of slots 2–5 for 24 hours. The recipient signs in with the invited verified email, accepts once, then enrolls their own keys. Share the private link through a trusted channel.</p>
+          <p className="text-xs text-slate-600">PineVela emails a private link to the invited address. The recipient signs in with that verified email, accepts within 24 hours, then enrolls their own keys.</p>
           <label className="block text-sm">Administrator name<input required maxLength={100} value={inviteName} onChange={e=>setInviteName(e.target.value)} className={control}/></label>
           <label className="block text-sm">Administrator email<input type="email" required maxLength={254} value={inviteEmail} onChange={e=>setInviteEmail(e.target.value)} className={control}/></label>
           <button className={button} disabled={busy||!key||!data.capabilities?.invitations}>Create private invitation</button>
         </form>
-        {inviteLink&&<section className="space-y-3 rounded-xl border border-amber-300 bg-amber-50 p-4"><p className="text-sm font-semibold">Save this private link. It is shown once.</p>
-          <textarea readOnly aria-label="Private administrator invitation link" value={inviteLink} className={control}/><div className="flex flex-wrap gap-3">
-          <button type="button" className={button} onClick={async()=>{if(await clipboard.copy('admin-invitation',inviteLink))setNotice('Private invitation link copied.');else feedback.fail('Select and copy the link manually.',feedback.begin());}}>{clipboard.copiedId==='admin-invitation'?'Copied':'Copy invitation link'}</button>
-          <button type="button" className={button} onClick={()=>setInviteLink('')}>I have saved it</button></div></section>}
+        {invitation&&<section className={`space-y-3 rounded-xl border p-4 ${invitation.emailSent?'border-emerald-200 bg-emerald-50':'border-amber-300 bg-amber-50'}`}>
+          <p role="status" className="break-words text-sm">{invitation.emailSent
+            ? <>Invitation email sent to <strong>{invitation.email}</strong>.</>
+            : <>Invitation created. Email sending could not be confirmed. Copy the private link and share it with <strong>{invitation.email}</strong>.</>}</p>
+          <textarea readOnly aria-label="Private administrator invitation link" value={invitation.link} className={control}/><div className="flex flex-wrap gap-3">
+          <button type="button" className={button} onClick={async()=>{if(await clipboard.copy('admin-invitation',invitation.link))setNotice('Private invitation link copied.');else feedback.fail('Select and copy the link manually.',feedback.begin());}}>{clipboard.copiedId==='admin-invitation'?'Copied':'Copy invitation link'}</button>
+          <button type="button" className={button} onClick={()=>setInviteReceipt(null)}>Done</button></div></section>}
         {data.invitations?.map((i:any)=><article key={i.id} className="rounded-xl border border-blue-100 p-3 text-sm"><p className="font-semibold">#{i.slot} {i.name} · {i.status}</p><p className="break-all">{i.email}</p><p className="text-xs">Expires {new Date(i.expiresAt).toLocaleString()}</p>
           {i.status==='reserved'&&<button type="button" className={`${button} mt-2`} disabled={busy||!key} onClick={()=>void act(`${root}/invitations/${i.id}/cancel`,{privateKey:key})}>Cancel invitation</button>}</article>)}
       </section>}

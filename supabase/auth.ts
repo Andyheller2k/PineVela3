@@ -21,6 +21,7 @@ import { PLATFORM_TERMS } from '../legalPolicy.js';
 import { currentTermsStatus, recordTermsAcceptance, termsAccessExempt, termsRequired, validateTermsAcceptance } from './legal.js';
 import { residentContactEmail } from './residentContact.js';
 import {probeResidentPinLogin,residentPinLoginProof} from './residentPinLogin.js';
+import {checkDeletionAtSignIn} from './accountErasure.js';
 
 type Session = GoogleSession & { user?: any };
 export type AuthRequest = Request & { actor: VerifiedActor; accessToken: string };
@@ -174,17 +175,18 @@ export class SupabaseAuth {
     }
     return data;
   }
-  async bind(session: Session, preferredKind?: string, portalPin?: unknown, retainedGoogleSignup = false, retainedEmailReentry = false): Promise<VerifiedActor> {
+  async bind(session: Session, preferredKind?: string, portalPin?: unknown, retainedGoogleSignup = false, retainedEmailReentry = false, reactivateDeletion = false): Promise<VerifiedActor> {
     const user = await this.provider('/user', undefined, session.access_token);
     const identity = verifiedClaims(session.access_token, user);
     if (retainedGoogleSignup && googleIdentity(user).id !== identity.authUserId) throw new ApiError(401,'Google identity does not match.');
     const result = await this.db.system(async client => {
       // Sign-in must not recreate a binding while a room/portal is closing.
       // Acquire lifecycle locks before native session and context row locks.
-      await takeTransactionAdmission(client);
+      await takeTransactionAdmission(client,{accountPolicyChange:reactivateDeletion});
       const live = await client.query(`select id from auth.sessions where id = $1 and user_id = $2
         and (not_after is null or not_after > now()) for share`, [identity.sessionId, identity.authUserId]);
       if (!live.rowCount) throw new ApiError(401, 'Your session has ended. Please sign in again.');
+      await checkDeletionAtSignIn(client,identity.authUserId,reactivateDeletion);
       // Only an explicit, provider-verified Google signup may initialize a retained
       // Auth subject. Ordinary login never backfills disposable accounts or roles.
       if (retainedGoogleSignup) {
@@ -387,7 +389,8 @@ export function installSupabaseAuth(app: Express, auth: SupabaseAuth) {
   const passwordLogin = (kind?: string) => route(async (req, res) => {
     const email = String(req.body?.usernameOrEmail || req.body?.email || (kind === 'seller' ? req.body?.studentEmail : '') || '').trim().toLowerCase();
     if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || typeof req.body?.password !== 'string' || !req.body.password || req.body.password.length > 256) throw new ApiError(400, 'Enter your email address and password.');
-    const desired = kind || req.body?.accountKind;
+    const reactivate = !kind && req.body?.reactivateDeletion === true && req.body?.accountKind === undefined && req.body?.portalPin === undefined;
+    const desired = kind || (reactivate ? 'primary' : req.body?.accountKind);
     if (desired && (typeof desired !== 'string' || !Object.hasOwn(roleForKind,desired))) throw new ApiError(400,'Choose a valid account type.');
     const pinCandidate=!desired&&req.body?.portalPin===undefined&&/^\d{6,12}$/.test(req.body.password);
     const resident=pinCandidate?await probeResidentPinLogin(auth.db,email,req.body.password):null;
@@ -406,7 +409,7 @@ export function installSupabaseAuth(app: Express, auth: SupabaseAuth) {
       throw error;
     }
     try {
-      const actor = await auth.bind(session,resident?'resident':desired,resident?req.body.password:req.body?.portalPin);
+      const actor = await auth.bind(session,resident?'resident':desired,resident?req.body.password:req.body?.portalPin,false,false,reactivate);
       if(resident&&(actor.authUserId!==resident.authUserId||actor.contextId!==resident.contextId))throw new ApiError(401,'Invalid email or room PIN.','invalid_credentials');
       const user = await auth.projection(actor);
       sessionCookies(res, session);

@@ -11,7 +11,7 @@ const webPush=require('web-push');
 const pause=ms=>new Promise(r=>setTimeout(r,ms));
 const account='833a9820-b35b-4ba1-8565-7520bb9236a4',foreign='5318b08c-84c5-41bf-bdd1-8127abb5b469',notice='36231273-e45d-4598-9a99-240d738432db';
 const listing='25998d0d-64d3-4cd4-b81a-53fc508447fb',residence='8d97e768-07de-4d98-a726-831583cf127b';
-const root=path.resolve('dist-supabase'),output=path.resolve(process.env.PINEVELA_PUSH_UI_OUTPUT||'docs/verification/device-push-2026-11-05/browser');
+const root=path.resolve(process.env.PINEVELA_UI_BUILD_DIR||'dist-supabase'),output=path.resolve(process.env.PINEVELA_PUSH_UI_OUTPUT||'docs/verification/device-push-2026-11-05/browser');
 const fixtureKeys=webPush.generateVAPIDKeys();
 (async()=>{
  await fs.mkdir(output,{recursive:true});
@@ -44,6 +44,7 @@ const fixtureKeys=webPush.generateVAPIDKeys();
     if(route==='/api/auth/account-access')return json({restrictions:[]});
     if(route==='/api/settings')return json({maintenanceMode:false,contactDetails:{},subscriptionPrices:{default:0,star:0,pro:0}});
     if(route==='/api/hostels')return json([hostel]);
+    if(route==='/api/hostels/'+residence)return json(hostel);
     if(route==='/api/digital-market/products')return json([product]);
     if(route==='/api/users/my-registered-accounts')return json({managerAccount:null,residentAccount:null,merchantAccount:null});
     if(route==='/api/student/my-profile')return json({user:user(),rooms:[]});
@@ -85,12 +86,13 @@ const fixtureKeys=webPush.generateVAPIDKeys();
    seed=(await command('Page.addScriptToEvaluateOnNewDocument',{source:`
     localStorage.clear();localStorage.setItem('pinevela:appearance',${JSON.stringify(mode)});sessionStorage.clear();
     ${local?`localStorage.setItem('pinevela:device-push',${JSON.stringify(JSON.stringify(local))});`:''}
-    window.__pushFixture={prompts:0,subscriptions:0,unsubscribed:0,permission:${JSON.stringify(options.permission||'default')}};
+    window.__pushFixture={prompts:0,subscriptions:0,unsubscribed:0,permission:${JSON.stringify(options.permission||'default')},serviceError:${Boolean(options.serviceError)}};
+    ${options.brave?"Object.defineProperty(navigator,'brave',{value:{isBrave:async()=>true}});":''}
     Object.defineProperty(Notification,'permission',{get:()=>window.__pushFixture.permission});
     Notification.requestPermission=async()=>{window.__pushFixture.prompts++;window.__pushFixture.permission='granted';return 'granted';};
     let current=null;
     PushManager.prototype.getSubscription=async()=>current;
-    PushManager.prototype.subscribe=async function(options){window.__pushFixture.subscriptions++;current={options,toJSON:()=>(${JSON.stringify(sub)}),unsubscribe:async()=>{window.__pushFixture.unsubscribed++;current=null;return true;}};return current;};
+    PushManager.prototype.subscribe=async function(options){window.__pushFixture.subscriptions++;if(window.__pushFixture.serviceError)throw new DOMException('Registration failed - push service error','AbortError');current={options,toJSON:()=>(${JSON.stringify(sub)}),unsubscribe:async()=>{window.__pushFixture.unsubscribed++;current=null;return true;}};return current;};
    `})).identifier;
    await command('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:width<640});
    await command('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
@@ -144,11 +146,20 @@ const fixtureKeys=webPush.generateVAPIDKeys();
   changedOwner=false;active=false;
   await load('/notification-settings',390,'light',{permission:'denied'});await until("document.querySelector('.pv-device-status')?.textContent.includes('blocked')",'Blocked permission');
   check(await evaluate('window.__pushFixture.prompts===0'),'Denied permission does not prompt repeatedly');
+  const registrationsBeforeBrave=registrations.length;
+  await load('/notification-settings',390,'light',{brave:true,serviceError:true});
+  await until("document.querySelector('.pv-device-primary')&&!document.querySelector('.pv-device-primary').disabled",'Brave Enable action');
+  await evaluate("document.querySelector('.pv-device-primary').click()");
+  await until("document.querySelector('.pv-device-error[role=alert]')?.textContent.includes('Use Google services for push messaging')&&!document.querySelector('.pv-device-primary').disabled",'Brave push recovery instructions');
+  check(registrations.length===registrationsBeforeBrave,'A rejected browser subscription never reaches PineVela registration');
+  await evaluate("window.__pushFixture.serviceError=false;document.querySelector('.pv-device-primary').click()");
+  await until("document.querySelector('.pv-device-status').textContent.includes('connected')&&!document.querySelector('.pv-device-error')",'Brave registration retry');
+  check(registrations.length>registrationsBeforeBrave&&await evaluate('window.__pushFixture.prompts===1'),'Brave can retry after the push service becomes available');
   await load('/device-notification?notice='+notice+'&account='+account+'&kind=primary');
   await until("document.body.innerText.includes('Private details are visible')",'Correct account notification');check(opens.length===1,'Correct account loads the private notification');
   await load('/device-notification?notice='+notice+'&account='+foreign+'&kind=manager');
   await until("document.body.innerText.includes('Sign in to this account')",'Different account gate');check(opens.length===1,'Wrong account UI never fetches private notification content');
-  await load('/pinemarket?listing='+listing);await until("document.querySelector('[role=dialog]')?.textContent.includes('Campus headphones')",'Market discovery details');check(true,'Market discovery opens the requested item details');
+  await load('/pinemarket?listing='+listing);await until("document.querySelector('[data-market-listing-page]')?.textContent.includes('Campus headphones')",'Market discovery details');check(true,'Market discovery opens the requested item details');
   await load('/pineresidence?property='+residence);await until("document.querySelector('[role=dialog]')?.textContent.includes('Campus residence')",'Residence discovery details');check(true,'Residence discovery opens the requested property details');
   check(exceptions.length===0,'No uncaught browser exceptions');
   const report={passed:true,checks:checks.length,checkLabels:checks,scenes,actualBuiltReact:true,actualServiceWorkerRegistration:true,

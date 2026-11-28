@@ -37,3 +37,61 @@ html[data-theme][data-appearance] [data-store-location] [role="option"][aria-sel
 }
 
 html[data-theme][data-appearance] [data-product-screen="market"] [data-plan-card][aria-pressed="true"] { border-color: var(--pv-selection); outline: 2px solid var(--pv-selection); outline-offset: 2px; }
+
+/* Seller tabs and header actions follow the same palette as the listing forms. */
+html[data-theme][data-appearance="product"] [data-product-screen="market"] {
+  --pv-navigation-gradient: var(--pv-action-gradient);
+  --pv-navigation-hover-gradient: var(--pv-action-hover-gradient);
+  --pv-navigation-selection-edge: var(--pv-selection);
+  --pv-seller-on-action: var(--pv-on-action);
+}
+html[data-theme][data-appearance="product"] [data-product-screen="market"] > .seller-header[data-portal-navigation="header"] {
+  --pv-navigation-material: var(--pv-chrome-surface);
+  --pv-navigation-solid: var(--pv-chrome-solid);
+  --pv-on-action: var(--pv-seller-on-action);
+  color: var(--pv-sidebar-ink);
+  border-color: var(--pv-sidebar-edge) !important;
+  box-shadow: 0 6px 22px var(--pv-brand-shadow) !important;
+}
+.seller-sections-shell { border-top: 1px solid var(--pv-sidebar-edge); }
+.seller-header-actions > button, .seller-section-button { min-width: 44px; min-height: 44px; }
+html[data-theme][data-appearance="product"] .seller-header .seller-header-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--pv-sidebar-edge);
+  border-radius: 12px;
+  color: var(--pv-sidebar-ink);
+}
+html[data-theme][data-appearance="product"] .seller-header .seller-section-button {
+  --pv-on-action: var(--pv-seller-on-action);
+  color: var(--pv-sidebar-ink);
+}
+html[data-theme][data-appearance="product"] .seller-header :is(.seller-header-icon, .seller-section-button:not([aria-current="page"])):hover {
+  background-color: var(--pv-sidebar-hover);
+}
+html[data-theme][data-appearance="product"] .seller-header :is(button, a):focus-visible { outline-color: var(--pv-sidebar-accent); }
+html[data-theme][data-appearance="product"] .seller-sections .seller-section-button[aria-current="page"] > :is(svg, span:not(.seller-section-badge)) {
+  color: inherit;
+}
+html[data-theme][data-appearance="product"] .seller-sections .seller-section-badge {
+  border-radius: 999px;
+  padding: 1px 6px;
+  background: #be123c;
+  color: #fff;
+  font-size: 10px;
+}
+
+/* Subscription keeps the gold brand accent in the desktop bar and the More menu. */
+html[data-theme][data-appearance="product"] :is(.seller-sections, dialog[data-market-dialog] [data-portal-navigation="menu"]) button[data-navigation-id="upgrade"],
+html[data-theme][data-appearance="product"] :is(.seller-sections, dialog[data-market-dialog] [data-portal-navigation="menu"]) button[data-navigation-id="upgrade"]:is(:hover, :focus-visible, :active) {
+  --pv-navigation-gradient: var(--pv-accent-gradient);
+  --pv-on-action: var(--pv-brand-navy);
+  background: var(--pv-accent-gradient);
+  color: var(--pv-on-action);
+  border-color: var(--pv-brand-yellow);
+  box-shadow: 0 0 13px rgb(255 195 0 / .42);
+}

@@ -31,7 +31,7 @@ export default function PagePublicListing() {
   };
   return <div className="public-catalog-page public-market-listing page-canvas h-dvh flex flex-col overflow-hidden font-sans">
     <PublicHeader searchQuery={search} setSearchQuery={setSearch} onHome={() => navigate('/')} onSearch={() => navigate(`/pinemarket?search=${encodeURIComponent(search)}`)} onCompanySection={section => navigate(`/?section=${section}`)} setShowLogoutConfirm={setLogoutConfirm} />
-    <main ref={scroll} className="public-market-content hide-scrollbar w-full max-w-7xl mx-auto flex-1 min-h-0 overflow-y-auto px-3 md:px-10 pt-4" style={{ marginTop: 'var(--pv-public-header-height, 100px)' }}>
+    <main ref={scroll} className="public-market-content public-catalog-content hide-scrollbar w-full max-w-7xl mx-auto flex-1 min-h-0 overflow-y-auto px-3 md:px-10">
       {isPending ? <p role="status" className="p-8">Loading listing…</p> : isError ? <section className="market-page-section" role="alert"><p>This listing could not load.</p><button type="button" className="market-text-button" onClick={() => void refetch()}>Try again</button></section>
         : !product ? <section className="market-page-section"><h1>Listing unavailable</h1><p>This listing may have been removed or is no longer published.</p><button type="button" className="market-text-button" onClick={() => navigate('/pinemarket')}>Browse PineMarket</button></section>
         : <MarketListingDetails key={product.id} product={product}

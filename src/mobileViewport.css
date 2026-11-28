@@ -115,9 +115,6 @@ html[data-appearance="product"] :is(input, select, textarea) { min-width: 0; max
   html[data-app-mode="installed"][data-appearance="product"] [data-portal-navigation="header"] {
     padding-top: calc(var(--pv-browser-chrome-height) + 8px);
   }
-  html[data-app-mode="installed"][data-appearance="product"] [data-product-screen="market"] > main {
-    padding-top: calc(96px + var(--pv-browser-chrome-height));
-  }
   html[data-mobile-viewport="locked"][data-appearance="product"] :is(.overflow-x-auto, .overflow-x-scroll) {
     overscroll-behavior-x: contain;
   }
@@ -135,10 +132,5 @@ html[data-appearance="product"] :is(input, select, textarea) { min-width: 0; max
   html[data-appearance="product"] .verification-portal {
     padding-left: max(12px, env(safe-area-inset-left));
     padding-right: max(12px, env(safe-area-inset-right));
-  }
-}
-@media (min-width: 640px) and (max-width: 1023px) {
-  html[data-app-mode="installed"][data-appearance="product"] [data-product-screen="market"] > main {
-    padding-top: calc(154px + var(--pv-browser-chrome-height));
   }
 }

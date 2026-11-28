@@ -18,7 +18,7 @@ export function accountFeaturesForRequest(method:string,path:string):AccountFeat
  const features:AccountFeature[]=[];
  if(p==='/api/room-keys/send-digital'||/^\/api\/(?:hostels\/[^/]+\/(?:generate-room-keys|reshuffle-room-keys)|room-keys\/[^/]+\/release)$/.test(p))features.push('rooms');
  if(p==='/api/auth/officer-invitation/accept'||p==='/api/auth/enrollments'||/^\/api\/auth\/enrollments\/[^/]+\/(verify|reactivate(?:\/send-code)?)$/.test(p)
-   ||['/api/auth/register-manager','/api/auth/register-manager-account','/api/manager-verifications/submit','/api/digital-market/register','/api/staff'].includes(p))
+   ||['/api/auth/register-manager','/api/auth/register-manager-account','/api/manager-verifications/submit','/api/manager/residence-verification','/api/digital-market/register','/api/staff'].includes(p))
   features.push('subaccounts');
  if(['/api/room-keys/claim','/api/residents/onboard','/api/room-keys/verify','/api/student/add-room','/api/auth/resident-activate'].includes(p))
   features.push('subaccounts','rooms');

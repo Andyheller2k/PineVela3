@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import HelpLink from './HelpLink';
 import InstallAppButton from './InstallAppButton';
@@ -16,20 +16,98 @@ interface Props {
   onCompanySection: (section: CompanySection['id']) => void;
   setShowLogoutConfirm: (show: boolean) => void;
 }
+
+const desktopHeader = '(min-width: 1024px)';
+
 export default function PublicHeader({compact = false, searchQuery, setSearchQuery, onSearch, onHome, onCompanySection, setShowLogoutConfirm}: Props) {
   const navigate = useNavigate();
   const {user} = useAuth();
   const installedApp = useInstalledAppMode();
   const headerRef = useRef<HTMLElement>(null);
+  const navigationRef = useRef<HTMLDivElement>(null);
   const menuToggle = useRef<HTMLButtonElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const location = useLocation();
   const onNavigate = () => navigate('/login');
-  const measure = () => document.documentElement.style.setProperty('--pv-public-header-height', `${headerRef.current?.getBoundingClientRect().height || 100}px`);
+  const measure = useCallback(() => {
+    const header = headerRef.current;
+    if (!header) return;
+    const navigation = navigationRef.current;
+    const clip = navigation?.firstElementChild;
+    let height = header.offsetHeight;
+    // Keep the page and its anchors positioned relative to the full header.
+    if (navigation && clip && matchMedia(desktopHeader).matches) {
+      height += clip.scrollHeight - navigation.offsetHeight;
+    }
+    const style = document.documentElement.style;
+    const value = `${height}px`;
+    if (style.getPropertyValue('--pv-public-header-height') !== value) {
+      style.setProperty('--pv-public-header-height', value);
+    }
+  }, []);
   useLayoutEffect(() => {
     const observer = new ResizeObserver(measure);
     observer.observe(headerRef.current!); measure();
+    const sections = navigationRef.current?.querySelector('nav');
+    if (sections) observer.observe(sections);
     return () => observer.disconnect();
+  }, [measure]);
+  useLayoutEffect(() => {
+    const header = headerRef.current;
+    const navigation = navigationRef.current;
+    if (!header || !navigation) return;
+    const desktop = matchMedia(desktopHeader);
+    const scrollContainer = header.parentElement?.querySelector<HTMLElement>(':scope > .public-catalog-content');
+    const scrollTarget = scrollContainer ?? window;
+    const position = () => Math.max(0, scrollContainer?.scrollTop ?? window.scrollY);
+    let previousY = position();
+    let directionStart = previousY;
+    let direction = 0;
+    let frame = 0;
+    const setCollapsed = (collapsed: boolean) => {
+      if (navigation.inert === collapsed) return;
+      header.toggleAttribute('data-navigation-collapsed', collapsed);
+      navigation.inert = collapsed;
+    };
+    const readScroll = () => {
+      frame = 0;
+      const y = position();
+      const delta = y - previousY;
+      header.toggleAttribute('data-scrolled', y > 24);
+      if (delta && desktop.matches) {
+        const nextDirection = Math.sign(delta);
+        if (nextDirection !== direction) {
+          direction = nextDirection;
+          directionStart = previousY;
+        }
+        if (y <= 32 || (direction < 0 && directionStart - y >= 12)) {
+          setCollapsed(false);
+        } else if (y >= 96 && direction > 0 && y - directionStart >= 12 && !navigation.inert && !navigation.querySelector(':focus-visible')) {
+          setCollapsed(true);
+        }
+      }
+      previousY = y;
+    };
+    const schedule = () => { if (!frame) frame = requestAnimationFrame(readScroll); };
+    const reveal = () => {
+      setCollapsed(false);
+      direction = 0;
+      directionStart = previousY = position();
+    };
+    const revealOnFocus = (event: FocusEvent) => {
+      if (navigation.inert && event.target instanceof HTMLElement && event.target.matches(':focus-visible')) reveal();
+    };
+    readScroll();
+    scrollTarget.addEventListener('scroll', schedule, { passive: true });
+    desktop.addEventListener('change', reveal);
+    header.addEventListener('focusin', revealOnFocus);
+    return () => {
+      cancelAnimationFrame(frame);
+      scrollTarget.removeEventListener('scroll', schedule);
+      desktop.removeEventListener('change', reveal);
+      header.removeEventListener('focusin', revealOnFocus);
+      setCollapsed(false);
+    };
   }, []);
   useEffect(() => { setMenuOpen(false); }, [location.pathname, location.search]);
   useEffect(() => {
@@ -49,7 +127,7 @@ export default function PublicHeader({compact = false, searchQuery, setSearchQue
     };
   }, [menuOpen]);
   useEffect(() => {
-    const desktop = matchMedia('(min-width: 1024px)');
+    const desktop = matchMedia(desktopHeader);
     const closeOnDesktop = () => { if (desktop.matches) setMenuOpen(false); };
     desktop.addEventListener('change', closeOnDesktop);
     return () => desktop.removeEventListener('change', closeOnDesktop);
@@ -121,22 +199,26 @@ export default function PublicHeader({compact = false, searchQuery, setSearchQue
         </button>
       </div>
       <div id="public-header-panel" className="public-header-panel">
-        <nav aria-label="Main navigation" className="public-header-sections">
-          <div className="public-header-discovery">
-            {!installedApp && <>
-              <NavLink to="/why-us" onClick={() => setMenuOpen(false)} className="public-header-link public-header-whyus"><Compass size={15} aria-hidden="true" />Why Us?</NavLink>
-              <button type="button" onClick={() => closeAndRun(() => onCompanySection('about-us'))} className="public-header-link">About Us</button>
-              <button type="button" onClick={() => closeAndRun(() => onCompanySection('our-vision'))} className="public-header-link">Our Vision</button>
-              <button type="button" onClick={() => closeAndRun(() => onCompanySection('partner-with-us'))} className="public-header-link">Partner with Us</button>
-              <button type="button" onClick={() => closeAndRun(() => onCompanySection('contact-us'))} className="public-header-link">Contact</button>
-            </>}
+        <div ref={navigationRef} className="public-header-navigation">
+          <div className="public-header-navigation-clip">
+            <nav aria-label="Main navigation" className="public-header-sections">
+              <div className="public-header-discovery">
+                {!installedApp && <>
+                  <NavLink to="/why-us" onClick={() => setMenuOpen(false)} className="public-header-link public-header-whyus"><Compass size={15} aria-hidden="true" />Why Us?</NavLink>
+                  <button type="button" onClick={() => closeAndRun(() => onCompanySection('about-us'))} className="public-header-link">About Us</button>
+                  <button type="button" onClick={() => closeAndRun(() => onCompanySection('our-vision'))} className="public-header-link">Our Vision</button>
+                  <button type="button" onClick={() => closeAndRun(() => onCompanySection('partner-with-us'))} className="public-header-link">Partner with Us</button>
+                  <button type="button" onClick={() => closeAndRun(() => onCompanySection('contact-us'))} className="public-header-link">Contact</button>
+                </>}
+              </div>
+              <div className="public-header-support">
+                <Link to={installedApp ? '/faq?from=/login' : '/faq?from=/'} onClick={() => setMenuOpen(false)} className="public-header-link">FAQ</Link>
+                <HelpLink className="public-header-link" />
+              </div>
+              <ThemeToggle className="public-header-appearance" showSystemDefault={false} />
+            </nav>
           </div>
-          <div className="public-header-support">
-            <Link to={installedApp ? '/faq?from=/login' : '/faq?from=/'} onClick={() => setMenuOpen(false)} className="public-header-link">FAQ</Link>
-            <HelpLink className="public-header-link" />
-          </div>
-          <ThemeToggle className="public-header-appearance" showSystemDefault={false} />
-        </nav>
+        </div>
         {user ? (
           <div className="public-header-account">
             <span className="public-header-account-name" title={`${user.name} (${user.role})`}>

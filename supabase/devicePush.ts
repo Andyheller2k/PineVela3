@@ -7,6 +7,7 @@ import type {SupabaseAuth,AuthRequest} from './auth.js';
 import {pushConfiguration,validateAndroidToken,validateWebSubscription} from './devicePushProvider.js';
 import {validateIosToken} from './apnsPush.js';
 import {PUSH_ACCOUNT_LABELS,PUSH_DASHBOARDS} from '../devicePushPolicy.js';
+import {isWishlistLink,WISHLIST_NOTICE} from '../marketWishlist.js';
 import {SupabaseStorage} from './storage.js';
 import {AttemptBudgets,WorkPool} from '../resourceSecurity.js';
 import {notify} from './notifications.js';
@@ -134,6 +135,7 @@ export function installDevicePush(app:Express,auth:SupabaseAuth){
       let destination=PUSH_DASHBOARDS[req.actor.kind]||'/user/dashboard';
       if(n.discovery==='listing')destination='/pinemarket?listing='+n.subject_id;
       if(n.discovery==='residence')destination='/pineresidence?property='+n.subject_id;
+      if(req.actor.kind==='primary'&&n.category===WISHLIST_NOTICE&&isWishlistLink(n.link))destination=n.link;
       let kind=req.actor.kind;
       if(typeof n.link==='string'&&n.link.startsWith('/customer-service')){
         if(req.actor.kind!=='admin'&&!(await c.query("select 1 from private.support_memberships where context_id=$1 and status='active'",[req.actor.contextId])).rowCount)

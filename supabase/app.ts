@@ -36,6 +36,8 @@ import { installLocationSuggestions } from './locationSuggestions.js';
 import { installInventory } from './inventory.js';
 import { installOrders } from './orders.js';
 import { installMarketConversation } from './marketConversation.js';
+import { installMarketWishlist } from './marketWishlist.js';
+import { installMarketInsights } from './marketInsights.js';
 import {installPayments,installPaymentWebhook} from './payments.js';
 import {PaymentError} from '../paystackProvider.js';
 import { installAdministratorSettings } from './adminSettings.js';
@@ -43,9 +45,11 @@ import { installAdminGovernance } from './adminGovernance.js';
 import { installAdminInvitations } from './adminInvitations.js';
 import { installAdminMessages } from './adminMessages.js';
 import { installAccountReviews } from './accountReviews.js';
+import { DeletionScheduledError, installAccountErasure } from './accountErasure.js';
 import { installResidenceReviews } from './residenceReviews.js';
 import { installPricing } from './pricing.js';
 import { installPublicSettings } from './publicSettings.js';
+import { installLandingPartners } from './landingPartners.js';
 import { maintenanceBoundary, installRecoveryNotice } from './platformMaintenance.js';
 import { installMaintenance } from './maintenance.js';
 import { installDashboardReads } from './dashboardReads.js';
@@ -89,6 +93,7 @@ export function createSupabaseApp(db: SupabaseDatabase) {
       if(req.method==='POST'&&path==='/auth/enrollments/google/start')limits.push({scope:'supabase-auth-ip',identity:req.ip||req.socket.remoteAddress||'',maximum:20,windowMs:60000});
       if (req.method === 'POST' && ((path.startsWith('/auth/staff-invitations/') || path.startsWith('/auth/officer-invitation/')) || /^\/auth\/(login|resident-login|resident-activate|resident-pin\/reset|register-unified|verify-unified|resend-unified|primary-reentry(?:\/verify)?|recover(?:\/complete)?|change-password|portal-pin|enrollments(?:\/[^/]+\/(?:verify|resend|reactivate(?:\/send-code)?))?|google\/start|mobile\/(?:start|finish|exchange))$/.test(path) || /\/(login|verification-team-login)$/.test(path))) limits.push({ scope: 'supabase-auth-ip', identity: req.ip || req.socket.remoteAddress || '', maximum: 20, windowMs: 60000 });
       if (req.method === 'POST' && ['/room-keys/claim','/room-keys/verify','/residents/onboard'].includes(path)) limits.push({ scope:'supabase-room-key-ip',identity:req.ip || req.socket.remoteAddress || '',maximum:10,windowMs:60000 });
+      if (req.method === 'POST' && path==='/auth/account-erasure') limits.push({scope:'supabase-erasure-ip',identity:req.ip || req.socket.remoteAddress || '',maximum:10,windowMs:60000});
       if(req.method==='POST' && (['/users/delete-registered-account','/student/delete-room'].includes(path) || /^\/(?:manager\/closure-request\/[^/]+\/withdraw|admin\/manager-closure-requests\/[^/]+\/(?:reject|review))$/.test(path)))
         limits.push({scope:'supabase-closure-ip',identity:req.ip || req.socket.remoteAddress || '',maximum:20,windowMs:60000});
       budgets.reserve(limits); next();
@@ -107,15 +112,14 @@ export function createSupabaseApp(db: SupabaseDatabase) {
   installCatalog(app,db);
   app.use('/api', maintenanceBoundary(auth));
   installMedia(app,auth);
+  installLandingPartners(app,auth);
   app.use(express.json({ limit: '1mb',inflate:false }));
   app.use('/api',authProtectionContext(db));
   app.get('/api/auth/captcha',(_req,res,next)=>{try{res.json(publicCaptchaConfig());}catch(error){next(error);}});
   app.get('/api/health', (_req, res) => res.json({ status: 'ok', persistence: 'supabase' }));
   app.get('/api/settings', (_req, res, next) => {
-    db.system(async client => {
-      const { rows } = await client.query("select value from private.platform_settings where key = 'platform'");
-      return publicPlatformSettings({ platformSettings: rows[0]?.value });
-    }).then(settings => res.json(settings)).catch(next);
+    db.statement("select value from private.platform_settings where key = 'platform'")
+      .then(({ rows }) => res.json(publicPlatformSettings({ platformSettings: rows[0]?.value }))).catch(next);
   });
   mobileAuth.install(app);
   createNativeGoogleAuth(auth).install(app);
@@ -158,6 +162,8 @@ export function createSupabaseApp(db: SupabaseDatabase) {
   installInventory(app,auth);
   installOrders(app,auth);
   installMarketConversation(app,auth);
+  installMarketWishlist(app,auth);
+  installMarketInsights(app,auth);
   installPayments(app,auth);
   installAdministratorSettings(app,auth);
   installAdminGovernance(app,auth);
@@ -167,6 +173,7 @@ export function createSupabaseApp(db: SupabaseDatabase) {
   installAdminInvitations(app,auth);
   installAdminMessages(app,auth);
   installAccountReviews(app,auth);
+  installAccountErasure(app,auth);
   installResidenceReviews(app,auth);
   installPricing(app,auth);
   installPublicSettings(app,auth);
@@ -195,6 +202,7 @@ export function createSupabaseApp(db: SupabaseDatabase) {
       status === 415 ? 'Use uncompressed UTF-8 JSON.' : 'The request could not complete.',
       ...(error instanceof ApiError && error.code ? { code:error.code } : {}),
       ...(error instanceof SessionExpiredError ? {sessionExpired:true} : {}),
+      ...(error instanceof DeletionScheduledError ? {reactivationDeadline:error.reactivationDeadline,canReactivate:error.canReactivate} : {}),
       ...(error instanceof ApiError && ['account_banned','account_restricted'].includes(error.code||'') ?
         {accountBanned:error.code==='account_banned',accountRestricted:error.code==='account_restricted',accountAccess:(error as any).accountAccess} : {}),
       ...(error instanceof ApiError && error.code === 'manager_key_required' ? {managerKeyRequired:true} : {}) });

@@ -35,7 +35,7 @@ self.addEventListener('push', event => {
       try { const u = new URL(data.image); if (u.origin === self.location.origin
         && /^\/api\/device-push\/images\/(listing|residence)\/[a-f0-9-]{36}\.jpg$/.test(u.pathname) && !u.search && !u.hash) image = u.href; } catch {}
     }
-    const options = {body: data.body, tag: data.tag, icon: '/icons/pinevela-192.png', badge: '/icons/push-badge.png',
+    const options = {body: data.body, tag: data.tag, icon: '/icons/pinevela-192.png?brand=2', badge: '/icons/push-badge.png?brand=2',
       data: {path}, renotify: false, ...(image ? {image} : {})};
     await self.registration.showNotification(data.title, options);
   })());

@@ -19,11 +19,12 @@ Set the SMTP sender name to `PineVela` and sender email to
 HTML template. A received message from the default `mail.app.supabase.io` sender
 does not establish that custom SMTP is active for the request that sent it.
 
-Before using the template, create a new public Supabase Storage bucket named
-`branding` in project `bivajljcdeofyxzmplxm`. Upload the owner's supplied
-`/home/wyse/Documents/PineVelatrans.png` as `pinevela-logo.png` at its root.
-This bucket is for public brand assets only; keep existing application buckets
-private. No public upload/write policies are required for a dashboard upload.
+These templates use `pinevela-logo-v2.png` in the project's existing public
+`branding` bucket. The source for both that object and the original
+`pinevela-logo.png` URL is
+[`assets/branding/pinevela-supabase-email-logo.png`](../assets/branding/pinevela-supabase-email-logo.png).
+Keep the original URL available for messages that already link to it. The bucket
+contains only public brand assets. It does not need public upload or write access.
 
 Open the image's public URL in a signed-out browser to check anonymous access.
 The template uses that exact HTTPS URL. This file does not create the bucket,
@@ -32,8 +33,8 @@ upload the image, or change hosted Auth settings.
 In Supabase Authentication's Confirm sign up template, set the subject to
 `Your PineVela verification code` and paste the complete HTML file as the body.
 Save, then test an actual signup to an owned inbox. Verify the image, numeric
-code, successful confirmation, and rejection of an already-used code. Some mail
-clients block remote images; the verification code remains readable as text.
+code, successful confirmation, and rejection of an already-used code. The code
+remains readable when an email client blocks remote images.
 
 For password recovery, open **Supabase → Authentication → Email Templates →
 Reset password** in this same project. Set the subject to

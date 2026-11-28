@@ -4,7 +4,10 @@ import ThemeToggle from './ThemeToggle';
 import HelpLink from './HelpLink';
 import DeviceNotificationSettings from './DeviceNotificationSettings';
 
-export default function AppearanceSettings() {
+export default function AppearanceSettings({ showHelp = true, showDeviceNotifications = true }: {
+  showHelp?: boolean;
+  showDeviceNotifications?: boolean;
+} = {}) {
   const headingId = useId();
   const statusId = useId();
   const { theme, preference, publicAppearance, savePending } = useTheme();
@@ -19,6 +22,6 @@ export default function AppearanceSettings() {
         ? 'Saved on this device. Syncing to your account…'
         : preference === 'system' ? `Following system default. ${themeLabel} mode is on.` : `${themeLabel} mode is on.`}</p>
     </div>
-    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-4"><a href="/privacy.html#analytics" data-analytics-preferences className="text-sm font-semibold text-blue-700 underline underline-offset-4">Analytics preferences</a><HelpLink /></div>
-  </section><div className="mt-5"><DeviceNotificationSettings /></div></>;
+    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-4"><a href="/privacy.html#analytics" data-analytics-preferences className="text-sm font-semibold text-blue-700 underline underline-offset-4">Analytics preferences</a>{showHelp && <HelpLink />}</div>
+  </section>{showDeviceNotifications && <div className="mt-5"><DeviceNotificationSettings /></div>}</>;
 }

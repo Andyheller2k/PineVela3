@@ -7,7 +7,7 @@ import { useClipboardFeedback } from '../lib/useClipboardFeedback';
 import { activateOnKeyboard } from '../lib/keyboardActivation';
 import DashboardOverlay from './DashboardOverlay';
 import MobileNavigation from './MobileNavigation';
-import CompactSidebarNavigation from './CompactSidebarNavigation';
+import DesktopSidebarNavigation from './DesktopSidebarNavigation';
 import RouteSkeleton from './RouteSkeleton';
 
 import { useQuery } from '@tanstack/react-query';
@@ -29,7 +29,6 @@ Lock,
 LogOut,
 Mail,
 MapPin,
-PanelLeftClose,
 Phone,
 Plus,
 RefreshCw,
@@ -71,7 +70,6 @@ export default function PageResidentDashboard() {
   // Navigation tabs for the resident dashboard
   const [activeTab, setActiveTab] = useState<'room' | 'complaints' | 'alerts' | 'settings'>('room');
   // Expanded sidebar and compact side rail share a device preference.
-  const isSidebarCollapsed = false;
   const [isSidebarCompact, setIsSidebarCompact] = useSidebarLayout('resident-dashboard-sidebar');
 
   // Data states
@@ -422,146 +420,21 @@ export default function PageResidentDashboard() {
         </div>
       </header>
 
-      {/* SIDEBAR: PURELY STATIC / FIXED ICE-BLUE FROSTY GLASS LOOK WITH CURVED EDGES & BLUE GLOW */}
-      {isSidebarCompact && <CompactSidebarNavigation id="resident-dashboard-sidebar" label="Resident navigation sidebar"
-        activeTab={activeTab} onExpand={() => setIsSidebarCompact(false)} items={[
-          { id: 'room', label: 'My Room', icon: Home, hasUpdates: hasMaintenanceUpdates },
-          { id: 'complaints', label: 'Issues', icon: Wrench, badge: unconfirmedIssues.length || activeUpdatedIssues.length, hasUpdates: hasMaintenanceUpdates },
-          { id: 'alerts', label: 'Alerts', icon: Bell, badge: unreadCount },
-          { id: 'settings', label: 'Settings', icon: Settings }
-        ]} onSelect={id => setActiveTab(id as any)} onSignOut={() => setShowSignoutConfirmModal(true)} />}
-      {!isSidebarCompact && <aside id="resident-dashboard-sidebar" data-portal-navigation="sidebar" data-sidebar-collapsed="false" data-brand-surface="inverse" aria-label="Resident navigation sidebar" className={`hidden lg:flex ${isSidebarCollapsed ? 'w-20 p-4' : 'w-72 p-6'} my-6 ml-6 h-[calc(100vh-3rem)] bg-gradient-to-br from-sky-100/90 via-blue-100/85 to-amber-50/40 backdrop-blur-3xl border border-sky-200/80 shadow-2xl rounded-3xl flex flex-col justify-between shrink-0 overflow-y-auto z-20 transition-all duration-300 relative`}>
-        <button onClick={() => setIsSidebarCompact(true)} title="Minimize sidebar" aria-label="Minimize sidebar" data-sidebar-toggle aria-controls="resident-dashboard-sidebar" aria-expanded="true" className="absolute top-3 right-3 p-2 rounded-xl text-slate-500 hover:text-blue-700 hover:bg-white/70 cursor-pointer"><PanelLeftClose className="w-4 h-4" /></button>
-
-        <div className="space-y-6">
-          {/* Logo & Header */}
-          <div className={`flex items-center ${isSidebarCollapsed ? 'justify-center' : 'space-x-3 px-2'}`}>
-            <PineLogo size={isSidebarCollapsed ? 30 : 36} hideText={isSidebarCollapsed} />
-            {!isSidebarCollapsed && (
-              <div>
-                <h1 className="text-sm font-extrabold tracking-tight bg-gradient-to-r from-blue-900 to-cyan-800 bg-clip-text text-transparent">
-                  PineVela Resident
-                </h1>
-                <p className="text-[10px] font-medium text-blue-600/70 uppercase tracking-widest">Resident Dashboard</p>
-              </div>
-            )}
-          </div>
-
-          {/* Student Profile Pill */}
-          <div className={`p-3 bg-white/70 border border-blue-200/60 rounded-2xl flex items-center ${isSidebarCollapsed ? 'justify-center' : 'justify-between'} shadow-xs overflow-hidden`}>
-            <div className="flex items-center gap-3 overflow-hidden">
-              {renderAvatarGraphic(activeAvatar, "w-10 h-10 text-xs shrink-0")}
-              {!isSidebarCollapsed && (
-                <div className="overflow-hidden">
-                  <div className="text-xs font-bold text-slate-900 truncate">{currentUser?.name || 'Resident'}</div>
-                  <div className="text-[10px] font-semibold text-emerald-700 flex items-center gap-1">
-                    <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 inline shrink-0" />
-                    <span className="truncate">Verified Resident</span>
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-
-          <nav className="space-y-1.5">
-            {[
-              { 
-                id: 'room', 
-                label: 'My Resident Room', 
-                icon: Home, 
-                sub: 'Digital key & room hub',
-                hasDot: hasMaintenanceUpdates
-              },
-              { 
-                id: 'complaints', 
-                label: 'Maintenance', 
-                icon: Wrench, 
-                sub: 'File & track complaints',
-                badge: unconfirmedIssues.length > 0 ? `${unconfirmedIssues.length} Action Needed` : activeUpdatedIssues.length > 0 ? `${activeUpdatedIssues.length} Active` : null,
-                isBeaming: hasMaintenanceUpdates || unconfirmedIssues.length > 0
-              },
-              { id: 'alerts', label: 'Bulletins & Alerts', icon: Bell, sub: 'Announcements & news' },
-              { id: 'settings', label: 'Profile & Settings', icon: Settings, sub: 'Manage personal settings' }
-            ].map(tab => {
-              const Icon = tab.icon;
-              const isActive = activeTab === tab.id;
-              const isBeaming = (tab as any).isBeaming;
-              const hasDot = (tab as any).hasDot;
-              return (
-                <button
-                  key={tab.id}
-                  aria-current={isActive ? 'page' : undefined}
-                  onClick={() => {
-                    if ((tab as any).action) {
-                      (tab as any).action();
-                    } else {
-                      setActiveTab(tab.id as any);
-                    }
-                  }}
-                  title={tab.label}
-                  className={`w-full flex items-center ${isSidebarCollapsed ? 'justify-center' : 'justify-between'} px-3.5 py-3 rounded-2xl transition-all duration-150 group cursor-pointer ${
-                    isActive
-                      ? isBeaming
-                        ? 'bg-gradient-to-r from-red-600 to-rose-600 text-white shadow-md shadow-red-500/25 ring-2 ring-red-300'
-                        : 'bg-blue-600 text-white shadow-md shadow-blue-500/25 ring-1 ring-blue-50'
-                      : isBeaming
-                        ? 'bg-red-50/90 text-red-700 hover:bg-red-100/90 border border-red-200/80 shadow-xs'
-                        : 'text-slate-600 hover:bg-white/60 hover:text-slate-900'
-                  }`}
-                >
-                  <div className="flex items-center space-x-3 overflow-hidden">
-                    <div className={`p-2 rounded-xl transition-colors shrink-0 relative ${
-                      isActive 
-                        ? 'bg-white/20 text-white' 
-                        : isBeaming 
-                          ? 'bg-red-100 text-red-600 group-hover:bg-red-200' 
-                          : 'bg-blue-200/70 text-blue-700 group-hover:bg-blue-300/80'
-                    }`}>
-                      <Icon className="w-4 h-4" />
-                      {(isBeaming || hasDot) && (
-                        <span className="absolute -top-1 -right-1 flex h-2.5 w-2.5">
-                          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
-                          <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-red-600"></span>
-                        </span>
-                      )}
-                    </div>
-                    {!isSidebarCollapsed && (
-                      <div className="text-left overflow-hidden">
-                        <div className="text-xs font-semibold tracking-wide flex items-center gap-1.5 truncate">
-                          <span>{tab.label}</span>
-                          {(tab as any).badge && (
-                            <span className={`px-1.5 py-0.5 text-[9px] font-black rounded-md border ${
-                              isBeaming 
-                                ? 'bg-red-600 text-white border-red-700 animate-pulse' 
-                                : 'bg-cyan-100 text-cyan-800 border-cyan-300'
-                            }`}>
-                              {(tab as any).badge}
-                            </span>
-                          )}
-                        </div>
-                        <div className={`text-[10px] font-normal truncate ${isActive ? 'text-blue-100' : isBeaming ? 'text-red-500 font-medium' : 'text-slate-500'}`}>
-                          {tab.sub}
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                </button>
-              );
-            })}
-          </nav>
-        <div className="flex justify-center pt-3"><HelpLink compact={isSidebarCollapsed} /></div>
-        </div>
-
-        <button
-          onClick={() => setShowSignoutConfirmModal(true)}
-          title="Sign Out"
-          className={`w-full flex items-center justify-center ${isSidebarCollapsed ? 'p-2.5' : 'space-x-2 px-4 py-2.5'} bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 rounded-2xl font-semibold text-xs transition-all shadow-xs cursor-pointer`}
-        >
-          <LogOut className="w-4 h-4 shrink-0" />
-          {!isSidebarCollapsed && <span>Sign Out</span>}
-        </button>
-
-      </aside>}
+      <DesktopSidebarNavigation id="resident-dashboard-sidebar" label="Resident navigation sidebar" heading="Resident Dashboard"
+        compact={isSidebarCompact} activeTab={activeTab} onLayoutChange={setIsSidebarCompact}
+        onSelect={id => setActiveTab(id as typeof activeTab)} onSignOut={() => setShowSignoutConfirmModal(true)}
+        profile={<>
+          {renderAvatarGraphic(activeAvatar, 'h-9 w-9 shrink-0 text-xs')}
+          <div className="pv-sidebar-account"><span>{currentUser?.name || 'Resident'}</span><span>Verified Resident</span></div>
+        </>}
+        items={[
+          { id: 'room', label: 'My Resident Room', icon: Home, hasUpdates: hasMaintenanceUpdates },
+          { id: 'complaints', label: 'Maintenance', icon: Wrench,
+            badge: unconfirmedIssues.length || activeUpdatedIssues.length, hasUpdates: hasMaintenanceUpdates || unconfirmedIssues.length > 0 },
+          { id: 'alerts', label: 'Bulletins & Alerts', icon: Bell, badge: unreadCount, hasUpdates: unreadCount > 0 },
+          { id: 'settings', label: 'Profile & Settings', icon: Settings }
+        ]}
+      />
 
       {/* MOBILE BOTTOM NAVIGATION */}
       <MobileNavigation label="Resident navigation" activeTab={activeTab} onSelect={id => setActiveTab(id as any)} centralAction={{ label: 'Actions', icon: Plus, onClick: () => setShowRoomActions(true) }} items={[

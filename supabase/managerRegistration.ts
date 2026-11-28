@@ -6,6 +6,7 @@ import { ownedEnrollment } from './enrollment.js';
 import { notify } from './notifications.js';
 import {managerRegistrationRestricted} from './registrationRestrictions.js';
 import {checkProfileContext} from './profiles.js';
+import { bodyFields } from './adminSettings.js';
 type Property = { name:string;location:string;latitude:number;longitude:number;landmark:string;description:string };
 export function managerProperty(body:any):Property {
   const text = (value:unknown,maximum:number) => {
@@ -23,27 +24,37 @@ export function managerProperty(body:any):Property {
     throw new ApiError(400,'Select an actual Kumasi location and confirm KNUST accreditation.');
   return { name,location,latitude,longitude,landmark,description };
 }
-/** Caller must have locked a live primary actor in authorizedSystem. */
-export async function submitManagerRegistration(client:PoolClient,actor:VerifiedActor,enrollmentId:string,property:Property) {
-  const enrollment = await ownedEnrollment(client,actor,enrollmentId);
-  if (enrollment.kind !== 'manager' || !enrollment.verified_at || !['pending_review','completed'].includes(enrollment.status))
+/** Caller must have locked a live actor in authorizedSystem. The manager portal
+ * uses its saved enrollment instead of accepting an account or property ID. */
+export async function submitManagerRegistration(client:PoolClient,actor:VerifiedActor,enrollmentId:string | null,property:Property) {
+  const fromManagerPortal = actor.kind === 'manager';
+  const enrollment = fromManagerPortal
+    ? (await client.query(`select e.* from private.account_enrollments e
+        join public.account_contexts c on c.id=e.linked_context_id and c.primary_owner_id=e.primary_owner_id
+        where c.id=$1 and c.auth_user_id=$2 and c.kind='manager' and c.status='active'
+          and e.kind='manager' and e.auth_user_id=$2 and e.status='completed' and e.verified_at is not null
+        order by e.verified_at desc limit 1`,[actor.contextId,actor.authUserId])).rows[0]
+    : await ownedEnrollment(client,actor,enrollmentId!);
+  if (!enrollment || enrollment.kind !== 'manager' || !enrollment.verified_at || !['pending_review','completed'].includes(enrollment.status))
     throw new ApiError(409,'Verify the manager work email before submitting registration.');
+  const ownerId = enrollment.primary_owner_id;
   // Inspection decisions and owner corrections serialize before either locks
   // the child context/case. The target comes from the owned enrollment.
   await client.query("select pg_advisory_xact_lock(hashtextextended('manager-registration:' || $1::text,0))",[enrollment.linked_context_id]);
   const person = (await client.query(`select p.display_name,p.email,p.phone from public.profiles p
     join public.account_contexts c on c.auth_user_id = p.id join auth.users u on u.id = p.id
     where c.id = $1 and c.kind = 'manager' and c.primary_owner_id = $2 and p.primary_owner_id = $2
-      and c.status = 'pending' and u.email_confirmed_at is not null and lower(u.email) = $3 for share of c,p`,
-    [enrollment.linked_context_id,actor.authUserId,enrollment.invited_email])).rows[0];
+      and c.status = $4 and u.email_confirmed_at is not null and not u.is_anonymous and lower(u.email) = $3 for share of c,p`,
+    [enrollment.linked_context_id,ownerId,enrollment.invited_email,fromManagerPortal?'active':'pending'])).rows[0];
   if (!person) throw new ApiError(409,'This verified manager identity is not awaiting registration.');
   const identity = { managerId:enrollment.linked_context_id,managerName:person.display_name,managerEmail:person.email,
     managerPhone:person.phone,hostelName:property.name,location:property.location };
   if (await managerRegistrationRestricted(client,enrollment.linked_context_id))
     throw new ApiError(403,'Registration is temporarily restricted for this account.');
-  const prior = (await client.query(`select v.* from public.verification_cases v
+  const prior = (await client.query(`select v.* from public.verification_cases v join public.residences h on h.id=v.residence_id
     where v.applicant_context_id = $1 and v.kind = 'manager_registration' and v.manager_generation=$2
-    order by v.submitted_at desc limit 1 for update`,[enrollment.linked_context_id,enrollment.manager_generation])).rows[0];
+      and (not $3::boolean or (v.submitted_from_manager_portal and h.status<>'closed'))
+    order by v.submitted_at desc limit 1 for update of v`,[enrollment.linked_context_id,enrollment.manager_generation,fromManagerPortal])).rows[0];
   if (prior) {
     const old = prior.submitted_data;
     const unchanged = JSON.stringify(Object.entries(old).sort()) === JSON.stringify(Object.entries(property).sort());
@@ -59,7 +70,7 @@ export async function submitManagerRegistration(client:PoolClient,actor:Verified
       where r.id=$1 and r.primary_owner_id=$3 and r.status='inspection'
       and not exists(select 1 from public.verification_cases where residence_id=r.id and kind='residence_registration')
       and not exists(select 1 from public.blocks where residence_id=r.id) for update of r,a`,
-      [prior.residence_id,enrollment.linked_context_id,actor.authUserId])).rows;
+      [prior.residence_id,enrollment.linked_context_id,ownerId])).rows;
     if (residence.length !== 1 || (await client.query(`select 1 from public.verification_inspections
       where case_id=$1 and status in ('assigned','in_progress','submitted')`,[prior.id])).rowCount)
       throw new ApiError(409,'This application cannot be corrected while an inspection or residence setup is active.');
@@ -87,10 +98,13 @@ export async function submitManagerRegistration(client:PoolClient,actor:Verified
       message:`${person.display_name} corrected "${property.name}". Dispatch a fresh physical inspection before reviewing manager approval.`,sender:actor.contextId,link:'/admin/dashboard'});
     return {...identity,id:prior.id,residenceId:prior.residence_id,status:'inspection_pending',alreadySubmitted:false,corrected:true};
   }
+  if (fromManagerPortal && (await client.query(`select 1 from public.manager_assignments
+    where manager_context_id=$1 and ended_at is null`,[actor.contextId])).rowCount)
+    throw new ApiError(409,'A residence is already assigned. Open its Property Status to continue.');
   const residence = (await client.query(`insert into public.residences(primary_owner_id,name,location,description,contact_phone,contact_email,
     status,latitude,longitude,landmark,city,region,knust_accredited_confirmed)
     values ($1,$2,$3,$4,$5,$6,'inspection',$7,$8,$9,'Kumasi','Ashanti Region',true) returning id`,
-    [actor.authUserId,property.name,property.location,property.description,person.phone,person.email,property.latitude,property.longitude,property.landmark])).rows[0].id;
+    [ownerId,property.name,property.location,property.description,person.phone,person.email,property.latitude,property.longitude,property.landmark])).rows[0].id;
   await client.query('insert into public.manager_assignments(manager_context_id,residence_id) values ($1,$2)',[enrollment.linked_context_id,residence]);
   const record = (await client.query(`insert into public.verification_cases(applicant_context_id,residence_id,kind,status,submitted_data)
     values ($1,$2,'manager_registration','inspection_pending',$3) returning id,status`,[enrollment.linked_context_id,residence,JSON.stringify(property)])).rows[0];
@@ -115,4 +129,16 @@ export function installManagerRegistration(app:Express,auth:SupabaseAuth) {
       .catch(error => next((error as any)?.code === '23505' ? new ApiError(409,'A registration for this manager already exists.') : error));
   };
   app.post(['/api/auth/register-manager','/api/auth/register-manager-account','/api/manager-verifications/submit'],auth.require(['primary']),submit);
+  app.post('/api/manager/residence-verification',auth.require(['manager']),(req,res,next)=>{
+    const request=req as AuthRequest;
+    let property:Property;
+    try {
+      checkProfileContext(request.actor,request.headers['x-pinevela-profile-context']);
+      bodyFields(req.body,['hostelName','location','latitude','longitude','landmark','description','knustAccreditedConfirmed']);
+      property = managerProperty(req.body);
+    } catch(error) { return next(error); }
+    auth.db.authorizedSystem(request.actor,['manager'],client=>submitManagerRegistration(client,request.actor,null,property),false,false,true)
+      .then(record=>res.status(record.alreadySubmitted || 'corrected' in record ? 200 : 201).json({success:true,verification:record}))
+      .catch(error=>next((error as any)?.code==='23505' ? new ApiError(409,'A registration already exists. Refresh Property Status.') : error));
+  });
 }

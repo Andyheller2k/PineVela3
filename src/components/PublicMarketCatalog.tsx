@@ -60,10 +60,10 @@ export default function PublicMarketCatalog({ preview = false, searchQuery, stor
   return <div className="space-y-6" data-public-market={preview ? 'preview' : 'catalog'}>
     {!hideHeading && <div className="public-catalog-heading flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-3">
       <div>
-        <Heading className={`${preview ? 'text-3xl' : 'text-lg'} font-black text-slate-900 flex items-center gap-2`}><ShoppingBag className="w-5 h-5 text-blue-700" />PineMarket</Heading>
+        <Heading tabIndex={preview ? -1 : undefined} className={`${preview ? 'text-3xl' : 'text-lg'} font-black text-slate-900 flex items-center gap-2`}><ShoppingBag className="w-5 h-5 text-blue-700" />PineMarket</Heading>
         <p className="text-xs text-slate-500 font-semibold mt-1">Discover items and services from campus sellers.</p>
       </div>
-      <div className="flex flex-wrap gap-2"><button type="button" onClick={() => { setShowNearby(true); }} className="market-nearby-shortcut" aria-label="Find shops and services nearby" title="Nearby shops and services"><MapPin size={19} aria-hidden="true" /></button>{preview && <button type="button" onClick={() => navigate('/pinemarket')} className="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-black rounded-xl flex items-center gap-2">Explore Market <ArrowRight size={16} /></button>}</div>
+      <div className="flex flex-wrap gap-2"><button type="button" onClick={() => { setShowNearby(true); }} className="market-nearby-shortcut" aria-label="Find shops and services nearby" title="Nearby shops and services"><MapPin size={19} aria-hidden="true" /></button>{preview && <button type="button" data-public-explore onClick={() => navigate('/pinemarket')} className="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-black rounded-xl flex items-center gap-2">Explore Market <ArrowRight size={16} /></button>}</div>
     </div>}
     {showNearby && <Suspense fallback={<DashboardOverlay aria-label="Services near you" onClose={() => setShowNearby(false)} className="fixed inset-0 flex items-center justify-center bg-slate-950/60 p-4">
       <div className="space-y-4 rounded-2xl bg-white p-6 text-slate-900"><p role="status">Loading services map…</p><button type="button" onClick={() => setShowNearby(false)} className="rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white">Close services map</button></div>

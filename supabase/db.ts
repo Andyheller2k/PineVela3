@@ -5,6 +5,7 @@ import { requireManagerKeyGrant } from './managerKeys.js';
 import { Pool, escapeLiteral, type PoolClient, type PoolConfig, type QueryResult, type QueryResultRow } from 'pg';
 import { MAINTENANCE_MESSAGE } from '../platformSettings.js';
 import {takeTransactionAdmission,transactionAdmissionSql,type AdmissionOptions} from './transactionAdmission.js';
+import { EMAIL_REGISTRATION_BLOCKED, EMAIL_REGISTRATION_BLOCKED_MESSAGE } from '../accountReviewLabels.js';
 
 export type VerifiedActor = { authUserId: string; sessionId: string; contextId: string; kind: string; termsAccepted?:boolean; managerKeyVersion?:string; requiredFeatures?:AccountFeature[] };
 export class ApiError extends Error {
@@ -83,6 +84,8 @@ export class SupabaseDatabase {
       // and never return a connection with an outstanding response to the pool.
       if (!discard) await client.query('rollback').catch(() => {discard = true;});
       if (discard) throw new ApiError(503,'The database connection was interrupted. Refresh your account before retrying.','database_unavailable');
+      if ((error as any)?.code==='42501'&&message==='PineVela email registration is blocked')
+        throw new ApiError(403,EMAIL_REGISTRATION_BLOCKED_MESSAGE,EMAIL_REGISTRATION_BLOCKED);
       if ((error as any)?.code==='55000'&&message==='Reviewed housing records are paused for backup preparation')
         throw new ApiError(409,'These housing records are paused while reviewed backups are prepared. Try again after the administrator resumes them.','residence_preparation_paused');
       if ((error as any)?.code==='55000'&&message==='Reviewed wipe records are paused for recovery verification')

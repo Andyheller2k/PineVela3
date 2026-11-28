@@ -1,0 +1,18 @@
+{
+  "file": "releases/android/pinevela-1.0-build-3-20261124.apk",
+  "bytes": 13417725,
+  "sha256": "b36e6c91bec29853857c24ffd740a55a1eaf9845aacafb7e7e39db8b1209c971",
+  "applicationId": "app.pinevela.mobile",
+  "versionName": "1.0",
+  "versionCode": 3,
+  "minimumApi": 24,
+  "targetApi": 36,
+  "certificateSha256": "ec179dd2c3174b40b846ad914bc3be1fa6ee51e5f226481cb5388287e101faad",
+  "apkSignatureVerified": true,
+  "zipAndElfAlignment16KiB": true,
+  "nativeLibraries": 4,
+  "privateCredentialMatches": 0,
+  "bundledWebFilesMatchingBuild": 189,
+  "javaUnitTests": 11,
+  "physicalDeviceTested": false
+}

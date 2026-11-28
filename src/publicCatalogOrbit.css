@@ -22,6 +22,21 @@ body:has(dialog[open]) [data-catalog-orbit-card] { animation-play-state: paused 
   0% { transform: translate3d(calc(var(--catalog-width, 100vw) + 14px), 0, 0); }
   100% { transform: translate3d(var(--catalog-loop-end, -222px), 0, 0); }
 }
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  /* Keep the vertical drift separate from the rail's horizontal loop. */
+  .landing-peak-page .public-catalog-track :is([data-listing-id], [data-residence-id]) {
+    animation: public-catalog-bob 5.4s ease-in-out infinite paused;
+    animation-delay: calc(-950ms * var(--catalog-index, 0));
+  }
+  body:not(:has(dialog[open])) .landing-peak-page .public-catalog-rail[data-motion-active="true"]
+    .public-catalog-track:not(:hover, :focus-within) :is([data-listing-id], [data-residence-id]) {
+    animation-play-state: running;
+  }
+}
+@keyframes public-catalog-bob {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -5px; }
+}
 @media (prefers-reduced-motion: reduce), (forced-colors: active) {
   .public-catalog-orbit-track { display: flex; overflow-x: auto; }
   .public-catalog-orbit-track > [data-catalog-orbit-card] { animation: none !important; transform: none; opacity: 1; flex: 0 0 var(--catalog-card-width, 208px); }

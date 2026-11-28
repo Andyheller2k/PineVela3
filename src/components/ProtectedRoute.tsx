@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Navigate, Link } from 'react-router-dom';
+import { Navigate, Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import RouteSkeleton from './RouteSkeleton';
 import SessionRestorationNotice from './SessionRestorationNotice';
@@ -7,6 +7,7 @@ import LogoutConfirmationModal from './LogoutConfirmationModal';
 import { useInstalledAppMode } from '../lib/appMode';
 import RouteLoadingSpinner from './RouteLoadingSpinner';
 import { AppLaunchReady } from './AppLaunchLoader';
+import { ROOM_ACTIVATION_PATH } from '../../publicContinuation';
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
@@ -15,6 +16,7 @@ interface ProtectedRouteProps {
 
 export default function ProtectedRoute({ children, allowedRoles }: ProtectedRouteProps) {
   const { user, loading, restorationError, logout } = useAuth();
+  const { pathname, search, hash } = useLocation();
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const installedApp = useInstalledAppMode();
 
@@ -25,8 +27,10 @@ export default function ProtectedRoute({ children, allowedRoles }: ProtectedRout
   }
 
   if (!user) {
-    // Redirect to login page if unauthenticated
-    return <Navigate to="/login" replace />;
+    const login = pathname + search + hash === ROOM_ACTIVATION_PATH
+      ? `/login?${new URLSearchParams({ next: ROOM_ACTIVATION_PATH })}`
+      : '/login';
+    return <Navigate to={login} replace />;
   }
 
   if (allowedRoles) {

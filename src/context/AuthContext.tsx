@@ -70,10 +70,11 @@ interface AuthContextType {
   loading: boolean;
   restorationError: string | null;
   retrySession: () => void;
-  login: (usernameOrEmail: string, password: string, portal?: { accountKind: 'resident' | 'seller'; portalPin: string }, captchaToken?: string) => Promise<AuthenticatedUser>;
+  login: (usernameOrEmail: string, password: string, portal?: { accountKind: 'resident' | 'seller'; portalPin: string }, captchaToken?: string, reactivateDeletion?: boolean) => Promise<AuthenticatedUser>;
   setSessionUser: (user: AuthenticatedUser,expectedAccountId?:string) => void;
   updateUser?: (updatedFields: Partial<AuthenticatedUser>,expectedAccountId?:string) => void;
   logout: () => Promise<boolean>;
+  clearSignedOutSession: () => void;
   apiFetch: (url: string, options?: RequestInit) => Promise<any>;
 }
 
@@ -86,7 +87,7 @@ export function NativePreviewAuthProvider({ children }: { children: ReactNode })
     user: null, loading: false, restorationError: null,
     retrySession: nativePreviewUnavailable, login: unavailable,
     setSessionUser: nativePreviewUnavailable, updateUser: nativePreviewUnavailable,
-    logout: unavailable, apiFetch: unavailable,
+    logout: unavailable, clearSignedOutSession: nativePreviewUnavailable, apiFetch: unavailable,
   }}>{children}</AuthContext.Provider>;
 }
 
@@ -170,7 +171,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => { active = false; window.clearTimeout(deadline); };
   }, [restoration, retry]);
 
-  const login = async (usernameOrEmail: string, password: string, portal?: { accountKind: 'resident' | 'seller'; portalPin: string }, captchaToken?: string): Promise<AuthenticatedUser> => {
+  const login = async (usernameOrEmail: string, password: string, portal?: { accountKind: 'resident' | 'seller'; portalPin: string }, captchaToken?: string, reactivateDeletion = false): Promise<AuthenticatedUser> => {
     supersedeRestoration();
     const generation = restoration.generation;
     await restoration.settled();
@@ -180,7 +181,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       headers: {
         'Content-Type': 'application/json'
       },
-      body: JSON.stringify({ usernameOrEmail, password, ...portal, captchaToken })
+      body: JSON.stringify({ usernameOrEmail, password, ...portal, captchaToken, ...(reactivateDeletion ? { reactivateDeletion: true } : {}) })
     });
 
     if (!res.ok) {
@@ -192,6 +193,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       error.restrictionReason = errData.restrictionReason || errData.reason || errData.adminNotes;
       error.managerName = errData.managerName;
       error.managerEmail = errData.managerEmail;
+      error.reactivationDeadline = errData.reactivationDeadline;
+      error.canReactivate = errData.canReactivate === true;
       error.status = res.status;
       if (res.status === 429) {
         const retryAfter = Number(res.headers.get('Retry-After'));
@@ -245,6 +248,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
   };
 
+  const clearSignedOutSession = () => {
+    supersedeRestoration();
+    userRef.current = null;
+    clearLegacySessionStorage();
+    setUser(null);
+    void clearLocalDevicePushOnLogout().catch(()=>{});
+    queryClient.clear();
+    const channel = new BroadcastChannel('pinevela-session');
+    channel.postMessage('logout');
+    channel.close();
+  };
   const logout = (): Promise<boolean> => {
     if(pendingLogout.current)return pendingLogout.current;
     const pending=(async()=>{
@@ -257,18 +271,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const res = await fetch('/api/auth/logout', { method: 'POST', keepalive: true,headers:devicePushProofHeaders() });
         if (!res.ok) throw new Error('Server did not confirm sign out.');
         if (generation !== restoration.generation) return false;
-        userRef.current = null;
-        clearLegacySessionStorage();
-        setUser(null);
-        // Durable revocation has completed; optional OS cleanup cannot turn a
-        // confirmed logout into an apparent authentication failure.
-        void clearLocalDevicePushOnLogout().catch(()=>{});
-        // Discard private cached results without starting fresh dashboard reads
-        // while the just-signed-out components are still unmounting.
-        queryClient.clear();
-        const channel = new BroadcastChannel('pinevela-session');
-        channel.postMessage('logout');
-        channel.close();
+        clearSignedOutSession();
         return true;
       } catch {
         window.alert('Could not sign out of the server. Please check your connection and try again.');
@@ -289,7 +292,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, restorationError, retrySession: () => setRetry(value => value + 1), login, setSessionUser, updateUser, logout, apiFetch }}>
+    <AuthContext.Provider value={{ user, loading, restorationError, retrySession: () => setRetry(value => value + 1), login, setSessionUser, updateUser, logout, clearSignedOutSession, apiFetch }}>
       {children}
       {signingOut&&<SignOutProgress />}
     </AuthContext.Provider>

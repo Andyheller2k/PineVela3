@@ -10,6 +10,8 @@ Do not order prohibited goods or services, impersonate another buyer, manipulate
 
 ## Order request and payment
 
+Search the marketplace or open Nearby to find a store. Open the item or service to compare its photos, price options, reviews and meetup details. Save an item to your wishlist if you want to return to it. Choose Buy or Book to send the request and use Purchases to follow the seller’s response.
+
 The current physical-goods workflow reserves stock for 24 hours. An expired or validly cancelled request no longer guarantees stock. Check the latest order state before arranging a meeting. `[FILL: when the seller accepts a binding sale and what confirmation the buyer receives.]`
 
 Payment in the current handover flow goes directly to the seller. PineVela is not an escrow service. Inspect the actual item and agree the total and method before paying. Do not disclose a handover PIN until you are ready for the actual completed exchange; it is an order control, not evidence that a payment provider transferred money.

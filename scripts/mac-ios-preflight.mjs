@@ -15,9 +15,15 @@ const run = (command, args) => execFileSync(command, args, {
 const nodeMajor = Number(process.versions.node.split('.')[0]);
 record('Node', nodeMajor >= 22, process.version);
 record('macOS', process.platform === 'darwin', process.platform);
-const versions = ['@capacitor/core', '@capacitor/android', '@capacitor/cli'].map(
-  name => ({ name, version: pkg.dependencies?.[name] || pkg.devDependencies?.[name] }));
-record('Capacitor baseline', versions.every(item => item.version === '8.5.3'), versions);
+const lock = JSON.parse(readFileSync(join(root, 'package-lock.json'), 'utf8'));
+const versions = ['@capacitor/core', '@capacitor/android', '@capacitor/ios', '@capacitor/cli'].map(name => ({
+  name,
+  configured: pkg.dependencies?.[name] || pkg.devDependencies?.[name],
+  locked: lock.packages?.[`node_modules/${name}`]?.version,
+}));
+const major = versions[0].locked?.split('.')[0];
+record('Capacitor lockfile', Boolean(major) && versions.every(item =>
+  item.configured === item.locked && item.locked?.split('.')[0] === major), versions);
 record('npm', (() => { try { return Boolean(run('npm', ['--version'])); } catch { return false; } })(),
   'npm must be available in this Terminal');
 

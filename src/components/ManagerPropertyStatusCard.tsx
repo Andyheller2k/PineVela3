@@ -8,10 +8,19 @@ export type ManagerPropertyStatus = {
   registrationReviewNotes?: string;
   registrationSubmittedAt?: string | null;
   isApproved?: boolean;
+  managerVerificationStatus?: string | null;
+  managerVerificationNotes?: string | null;
 };
 
 export function managerPropertyReviewState(property: ManagerPropertyStatus | null) {
-  if (!property) return { kind: 'setup' as const, label: 'Registration needed', detail: 'Complete manager verification to begin registering your residence.' };
+  if (!property) return { kind: 'setup' as const, label: 'Registration needed', detail: 'Start with your residence details and map pin to request a property inspection.' };
+  const verification = property.managerVerificationStatus;
+  if (verification === 'more_info_required')
+    return { kind: 'verification-corrections' as const, label: 'Update needed', detail: 'Update the details requested for your property inspection.' };
+  if (verification === 'rejected')
+    return { kind: 'rejected' as const, label: 'Rejected', detail: 'PineVela could not approve this property inspection. Read the review notes below.' };
+  if (verification && verification !== 'approved')
+    return { kind: 'verification' as const, label: 'Inspection pending', detail: 'PineVela will review and inspect this residence before you can complete its registration.' };
   const raw = String(property.registrationStatus || property.approvalStatus || 'not_submitted').toLowerCase();
   if (raw === 'approved')
     return { kind: 'approved' as const, label: 'Approved', detail: property.isApproved === true
@@ -39,6 +48,11 @@ export function managerPropertyLockMessage(property: ManagerPropertyStatus | nul
     title: 'Residence corrections requested',
     detail: 'Your operational tabs remain locked while the requested corrections are outstanding. Update and resubmit the registration for review.',
     action: 'Review corrections'
+  };
+  if (state.kind === 'verification' || state.kind === 'verification-corrections') return {
+    title: state.label,
+    detail: state.detail,
+    action: 'View Property Status',
   };
   if (state.kind === 'rejected') return {
     title: 'Residence registration rejected',
@@ -73,6 +87,8 @@ export default function ManagerPropertyStatusCard({ property, onRegister, onRefr
       ? 'border-rose-400/50 bg-rose-500/15 text-rose-700 dark:text-rose-200'
       : 'border-amber-400/50 bg-amber-500/15 text-amber-800 dark:text-amber-200';
   const submitted = property?.registrationSubmittedAt ? new Date(property.registrationSubmittedAt) : null;
+  const notes = state.kind === 'verification-corrections' || property?.managerVerificationStatus === 'rejected'
+    ? property?.managerVerificationNotes : property?.registrationReviewNotes;
   return <section aria-label="Residence registration status" aria-live="polite"
     className="relative z-10 mx-auto max-w-3xl rounded-3xl border p-5 shadow-lg backdrop-blur-xl sm:p-8"
     style={{ background: 'var(--pv-glass)', borderColor: 'var(--pv-edge)', color: 'var(--pv-text)' }}>
@@ -88,14 +104,14 @@ export default function ManagerPropertyStatusCard({ property, onRegister, onRefr
     </div>
     <p className="mt-5 text-sm leading-relaxed">{state.detail}</p>
     {submitted && !Number.isNaN(submitted.getTime()) && <p className="mt-2 text-xs" style={{ color: 'var(--pv-muted)' }}>Submitted {submitted.toLocaleDateString()}</p>}
-    {property?.registrationReviewNotes && ['rejected', 'corrections'].includes(state.kind) &&
+    {notes && ['rejected', 'corrections', 'verification-corrections'].includes(state.kind) &&
       <div className="mt-5 rounded-2xl border p-4 text-sm" style={{ borderColor: 'var(--pv-edge)', background: 'var(--pv-secondary)' }}>
-        <p className="font-bold">Administrator review notes</p><p className="mt-1 whitespace-pre-wrap">{property.registrationReviewNotes}</p>
+        <p className="font-bold">Review notes</p><p className="mt-1 whitespace-pre-wrap">{notes}</p>
       </div>}
     <div className="mt-6 flex flex-wrap gap-3">
-      {(state.kind === 'setup' || state.kind === 'corrections') && property &&
+      {['setup', 'corrections', 'verification-corrections'].includes(state.kind) &&
         <button type="button" onClick={onRegister} className="pv-onboarding-action min-h-11 rounded-xl px-5 py-2.5 text-sm font-bold">
-          {state.kind === 'corrections' ? 'Update registration' : 'Continue registration'}
+          {state.kind !== 'setup' ? 'Update registration' : property ? 'Continue registration' : 'Register residence'}
         </button>}
       {state.kind === 'approved' && property?.isApproved === true &&
         <button type="button" onClick={onOpenDashboard} className="pv-onboarding-action min-h-11 rounded-xl px-5 py-2.5 text-sm font-bold">Open dashboard</button>}

@@ -1,3 +1,5 @@
+export const ROOM_ACTIVATION_PATH = '/user/dashboard?tab=login-room';
+
 /** Only catalog selections are accepted, never an arbitrary post-login redirect. */
 export function validatePublicContinuation(value: unknown): string | undefined {
   if (typeof value !== 'string' || value.length > 2048 || !value.startsWith('/user/dashboard?')) return undefined;
@@ -26,7 +28,7 @@ export function validatePublicContinuation(value: unknown): string | undefined {
 
 /** Private invitation continuations stay in the URL/server OAuth state, never storage. */
 export function validateLoginContinuation(value: unknown): string | undefined {
-  if(value==='/notification-settings')return value;
+  if(value==='/notification-settings'||value===ROOM_ACTIVATION_PATH)return value;
   const catalog=validatePublicContinuation(value);if(catalog)return catalog;
   if(typeof value!=='string'||value.length>160||!['/admin-invitation?','/officer-invitation?','/support-invitation?'].some(prefix=>value.startsWith(prefix)))return undefined;
   const url=new URL(value,'https://pinevela.invalid'),token=url.searchParams.get('token');

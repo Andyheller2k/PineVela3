@@ -1,6 +1,6 @@
-# Native bundle fonts
+# Bundled app fonts
 
-These unmodified Latin-subset variable WOFF2 files are bundled locally for the Android UI so rendering does not depend on Google Fonts network requests. The source stylesheet is retained for provenance only; do not import it into the app.
+These unmodified Latin-subset variable WOFF2 files are bundled locally for web and native app rendering so neither depends on Google Fonts network requests. The source stylesheet is retained for provenance only; do not import it into the app.
 
 Downloaded on 2026-10-29 from the official Google Fonts stylesheet and fonts.gstatic.com. Exact URLs, sizes and SHA-256 checksums are recorded in `sources.json`. Original SIL Open Font License 1.1 notices are included separately for each family, from the pinned google/fonts repository commit recorded there. Keep the license notices with redistributed copies.
 

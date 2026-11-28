@@ -1,20 +1,95 @@
-/** Isolated genuine Auth restore. No cloud membership, JWT, provider response or email is fabricated. */
+/** Real invitation transactions on an isolated Auth restore with an in-process mail capture. */
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import assert from 'node:assert/strict';
 import dotenv from 'dotenv';
+import express from 'express';
+import { once } from 'node:events';
+import type { AddressInfo } from 'node:net';
 import { withIsolatedBackup } from './lib/isolated-postgres.js';
 import { SupabaseDatabase,ApiError,type VerifiedActor } from '../supabase/db.js';
-import { SupabaseAuth } from '../supabase/auth.js';
+import { SupabaseAuth,type AuthRequest } from '../supabase/auth.js';
 import { hashCredentialAsync } from '../accountSecurity.js';
 import { SupabaseAdminGovernance,governanceStatus,checkApprovalKey } from '../supabase/adminGovernance.js';
-import { SupabaseAdminInvitations,administratorInvitationToken,acceptAdministratorInvitation,inspectAdministratorInvitation } from '../supabase/adminInvitations.js';
+import { SupabaseAdminInvitations,administratorInvitationToken,acceptAdministratorInvitation,inspectAdministratorInvitation,installAdminInvitations } from '../supabase/adminInvitations.js';
 import { validateLoginContinuation,validatePublicContinuation } from '../publicContinuation.js';
 dotenv.config({quiet:true});const checkpoint=process.argv[2];if(!checkpoint)throw new Error('Pass the migration-27 encrypted checkpoint UUID.');
 let checks=0,stage='fixture';const check=(value:unknown,label:string)=>{assert.ok(value,label);checks++;};
 async function denied(work:()=>Promise<unknown>,expected:number|string,label:string){let error:any;try{await work();}catch(e){error=e;}
   check(typeof expected==='number'?error instanceof ApiError&&error.status===expected:error?.code===expected,label);}
+
+async function verifyInvitationEmails(db:SupabaseDatabase, admins:VerifiedActor[], keys:string[], invitedEmail:string, otherEmail:string) {
+  const app=express();app.use(express.json());
+  const auth=new SupabaseAuth(db);
+  // Bind only fixture sessions supplied by this private test listener. The
+  // actual route, founder check, approval key and database grants still run.
+  auth.require=roles=>(req,res,next)=>{
+    const actor=admins.find(admin=>admin.contextId===req.get('X-Fixture-Context'));
+    if(!actor){res.sendStatus(401);return;}
+    if(!roles?.includes(actor.kind)){res.sendStatus(403);return;}
+    (req as AuthRequest).actor=actor;next();
+  };
+  installAdminInvitations(app,auth);
+  app.use((error:unknown,_req:express.Request,res:express.Response,_next:express.NextFunction)=>{
+    res.status(error instanceof ApiError?error.status:500).end();
+  });
+  const server=app.listen(0,'127.0.0.1');await once(server,'listening');
+  const origin=`http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  const originalFetch=globalThis.fetch;
+  const envKeys=['SUPPORT_MAILPIT_URL','RESEND_API_KEY','RESEND_FROM_EMAIL'] as const;
+  const previousEnv=envKeys.map(key=>process.env[key]);
+  const captures:Array<{message:any;invitationId:string;idempotencyKey:string|null}>=[];
+  let providerAccepts=true;
+  delete process.env.SUPPORT_MAILPIT_URL;
+  process.env.RESEND_API_KEY='isolated-fixture-key';
+  process.env.RESEND_FROM_EMAIL='invite-fixture@pinevela.test';
+  globalThis.fetch=async(input,init)=>{
+    const url=new URL(input instanceof Request?input.url:String(input));
+    if(url.origin===origin)return originalFetch(input,init);
+    assert.equal(url.href,'https://api.resend.com/emails','Block every other remote request');
+    const message=JSON.parse(String(init?.body));
+    const link=message.text.match(/https:\/\/pinevela\.app\/#\/admin-invitation\?token=[A-Za-z0-9_-]{43}/)?.[0];
+    assert(link,'Mail uses the canonical PineVela admin invitation route');
+    const digest=administratorInvitationToken(new URLSearchParams(link.split('?')[1]).get('token'));
+    const row=(await db.pool.query('select id from private.admin_invitations where invitation_digest=$1 and invited_email=$2',[digest,message.to[0]])).rows[0];
+    assert(row,'Mail is sent only after the exact recipient reservation commits');
+    const idempotencyKey=new Headers(init?.headers).get('Idempotency-Key');
+    assert.equal(idempotencyKey,`admin-invite/${row.id}/${digest}`);
+    captures.push({message,invitationId:row.id,idempotencyKey});
+    return providerAccepts?Response.json({id:'captured-mail'}):new Response(null,{status:503});
+  };
+  const create=(email:string,key:string,actor?:VerifiedActor)=>fetch(`${origin}/api/admin/governance/invitations`,{
+    method:'POST',headers:{'Content-Type':'application/json',...(actor?{'X-Fixture-Context':actor.contextId}:{})},
+    body:JSON.stringify({name:'Fixture <Admin>',email,privateKey:key}),
+  });
+  try {
+    const [founder,second]=admins;
+    check((await create(invitedEmail,keys[0])).status===401,'Signed-out request sends no invitation');
+    check((await create(invitedEmail,keys[1],second)).status===403,'Non-founder HTTP request sends no invitation');
+    check((await create(invitedEmail,'incorrect',founder)).status===403,'An invalid approval key cannot send mail');
+    check((await create(`other@example.test,${invitedEmail}`,keys[0],founder)).status===400,'An invitation has exactly one recipient');
+    check(captures.length===0,'Rejected requests never contact the mail sender');
+    const result=await create(invitedEmail.toUpperCase(),keys[0],founder);
+    assert.equal(result.status,200);const invitation=await result.json();
+    check(invitation.emailSent===true&&captures.length===1,'Confirmed mail delivery is reported on the creation response');
+    const {message,invitationId,idempotencyKey}=captures[0];
+    check(invitationId===invitation.invitationId&&message.to.length===1&&message.to[0]===invitedEmail.toLowerCase(),'Email uses only the committed, normalized recipient');
+    check(message.html.includes('https://pinevela.app/brand/pinevela-email-logo-v2.png')&&message.html.includes('Fixture &lt;Admin&gt;')&&message.html.includes('Open administrator invitation'),'Branded admin email escapes the recipient name and includes the private call to action');
+    check(message.text.includes('verified PineVela primary account')&&message.text.includes('24 hours'),'Plain-text mail explains verification and expiry');
+    check(message.text.includes(`token=${invitation.invitationToken}`)&&!idempotencyKey?.includes(invitation.invitationToken),'The mail link matches the confirmation, and the provider deduplication key uses a digest');
+    check((await create(invitedEmail,keys[0],founder)).status===409&&captures.length===1,'Duplicate reservations do not send duplicate email');
+    providerAccepts=false;
+    const fallback=await create(otherEmail,keys[0],founder);
+    assert.equal(fallback.status,200);const other=await fallback.json();
+    check(other.emailSent===false&&other.success===true&&other.invitationToken.length===43&&captures.length===2,'Mail failure preserves the created, copyable invitation');
+    return {invitation,other};
+  } finally {
+    globalThis.fetch=originalFetch;
+    envKeys.forEach((key,index)=>{const value=previousEnv[index];if(value===undefined)delete process.env[key];else process.env[key]=value;});
+    server.closeAllConnections();await new Promise<void>(resolve=>server.close(()=>resolve()));
+  }
+}
 try{await withIsolatedBackup(checkpoint,async config=>{
   let db=new SupabaseDatabase(config);
   try{
@@ -57,7 +132,7 @@ try{await withIsolatedBackup(checkpoint,async config=>{
     await denied(()=>create(f.person.email,f.settings[0]),403,'Settings key cannot authorize invitations');
     await denied(()=>service.create(founder,{name:f.person.email,email:f.person.email,privateKey:f.keys[0],slot:1,userId:f.person.id}),400,'Client cannot choose ownership or founder slot');
     await denied(async()=>create((await db.pool.query('select email from auth.users where id=$1',[second.authUserId])).rows[0].email),409,'Existing administrator identities cannot be reinvited');
-    const invitation=await create(f.person.email.toUpperCase());
+    const {invitation,other}=await verifyInvitationEmails(db,f.admins,f.keys,f.person.email,f.other.email);
     check(invitation.slot===4&&invitation.email===f.person.email.toLowerCase()&&invitation.invitationToken.length===43,'Founder reserves the first real free slot with a normalized mailbox');
     const row=(await db.pool.query('select * from private.admin_invitations where id=$1',[invitation.invitationId])).rows[0];
     check(row.invited_auth_user_id===f.person.id,'Existing mailbox is bound to the exact genuine Auth UUID');
@@ -65,7 +140,7 @@ try{await withIsolatedBackup(checkpoint,async config=>{
     check(new Date(row.expires_at).getTime()-new Date(row.created_at).getTime()===86400000,'SQL fixes the exact 24-hour window');
     check(!JSON.stringify(await view()).includes(invitation.invitationToken)&&!JSON.stringify(await view()).includes(row.invitation_digest),'Status exposes no invitation grants');
     await denied(()=>create(),409,'Duplicate recipient reservation denied');
-    const other=await create(f.other.email);check(other.slot===5,'Next invitation reserves the other free slot');
+    check(other.slot===5,'Next invitation reserves the other free slot');
     check((await db.pool.query("select (select count(*) from public.admin_memberships)+(select count(*) from private.admin_invitations where accepted_at is null and cancelled_at is null) as occupied")).rows[0].occupied==='5','Occupied and reserved slots together cannot exceed five');
     await denied(()=>create(f.person.email,f.keys[0],third),403,'Third administrator cannot create invitations using founder credentials');
     await denied(()=>inspect(other.invitationToken),403,'Wrong mailbox cannot inspect an invitation');
@@ -121,7 +196,7 @@ try{await withIsolatedBackup(checkpoint,async config=>{
     check(validateLoginContinuation(continuation)===continuation,'Private invited flow resumes after verified sign-in');
     check(!validatePublicContinuation(continuation),'Catalog persistence never stores an invitation grant');
     for(const input of ['https://evil.invalid/'+continuation,'//evil.invalid',continuation+'&role=admin',continuation+'#fragment','/admin-invitation?token=invalid'])check(!validateLoginContinuation(input),'Redirect rejects foreign origins, malformed tokens and added claims');
-    console.log(JSON.stringify({checks,passed:true,isolatedRestore:true,cloudRecordsModified:0,authAccountsCreated:0,authSessionTimesChanged:0,providerMocks:0,
-      providerAcceptance:'Real Google/email sign-in and invitation UI remain acceptance gates; private links are manually shared.'}));
+    console.log(JSON.stringify({checks,passed:true,isolatedRestore:true,cloudRecordsModified:0,authAccountsCreated:0,authSessionTimesChanged:0,
+      mailProvider:'captured requests, no external emails sent'}));
   }finally{await db.close();}
 });}catch(error:any){console.error(JSON.stringify({passed:false,stage,sqlState:error?.code||null,assertion:error?.code==='ERR_ASSERTION'?error.message:undefined}));process.exitCode=1;}

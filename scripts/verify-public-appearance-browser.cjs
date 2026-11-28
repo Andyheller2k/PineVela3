@@ -12,6 +12,8 @@ const pause=ms=>new Promise(r=>setTimeout(r,ms));
 (async()=>{
  const root=path.resolve(process.env.PINEVELA_UI_BUILD_DIR||'dist-supabase'),output=process.env.PINEVELA_THEME_OUTPUT||'/tmp/pinevela-public-appearance-20261028';
  const serveOnly=process.env.PINEVELA_UI_SERVE==='1',scrollUi=process.env.PINEVELA_SCROLL_UI==='1',chromeUi=process.env.PINEVELA_CHROME_UI==='1';
+ const partnersUi=process.env.PINEVELA_PARTNERS_UI==='1';
+ let partners=partnersUi?[{id:'alphatradehub',name:'Alphatradehub',logoUrl:'/partners/alphatradehub.webp'}]:[];
  await fs.mkdir(output,{recursive:true});await fs.rm(output+'/failure.json',{force:true});await fs.rm(output+'/failure.png',{force:true});
  const detailsUi=process.env.PINEVELA_MARKET_DETAILS_UI==='1';
  const installedEntryUi=process.env.PINEVELA_INSTALLED_ENTRY_UI==='1',sessionChecks=new Map();
@@ -24,8 +26,13 @@ const pause=ms=>new Promise(r=>setTimeout(r,ms));
  const managerFixUi=process.env.PINEVELA_MANAGER_FIX_UI==='1',managerTermAttempts=new Map();
  const catalogCacheUi=process.env.PINEVELA_CATALOG_CACHE_UI==='1',photoRequests=[];
  const residentPinUi=process.env.PINEVELA_RESIDENT_PIN_UI==='1',residentPinRequests=[];
- const nearbyUi=process.env.PINEVELA_NEARBY_UI==='1'||detailsUi,mapStoreRequests=[];
+ const roomKeyUi=process.env.PINEVELA_ROOM_KEY_UI==='1',roomDeliveries=[],roomSessions=new Set();
+ const nearbyUi=process.env.PINEVELA_NEARBY_UI==='1'||detailsUi||roomKeyUi,mapStoreRequests=[];
  const nearbyStores=nearbyUi?require('./lib/nearby-ui-fixtures.cjs'):null;
+ const occupiedEmail='current-resident@pinevela.invalid',newRecipientEmail='new-resident@pinevela.invalid';
+ if(roomKeyUi)Object.assign(nearbyStores.keys[0],{
+  isAssigned:true,status:'Occupied',assignedStudentName:'Fixture Resident',assignedStudentEmail:occupiedEmail,lastDispatchedTo:occupiedEmail,
+ });
  if(detailsUi)Object.assign(nearbyStores.products[1],{
   title:'Graphic Design and Video Editing',description:'High quality design and editing at a campus meetup.',price:50,
   imageUrl:'/icons/pinevela-192.png',additionalImages:['/store-covers/pinevela-logo.svg'],sellerUniversity:'KNUST',sellerEmail:'',sellerName:'Campus creative provider',sellerPhone:'+233241234567',callLine:'+233241234567',location:'Bomso',isOpen247:true,
@@ -45,6 +52,16 @@ const pause=ms=>new Promise(r=>setTimeout(r,ms));
  const setSubscriptionRates=(rates,notify=false)=>{subscriptionRates={...rates};if(notify)for(const response of settingsStreams)response.write('data: '+JSON.stringify({entity:'settings'})+'\n\n');};
  const curvedNavUi=process.env.PINEVELA_CURVED_NAV_UI==='1';
  const sidebarUi=process.env.PINEVELA_SIDEBAR_UI==='1';
+ const accountReviewUi=process.env.PINEVELA_ACCOUNT_REVIEW_UI==='1',accountReviewPosts=[];
+ const adminResidenceUi=process.env.PINEVELA_ADMIN_RESIDENCE_UI==='1';
+ const adminResidences=['Campus residence','Long Residence Name '.repeat(12)].map((name,i)=>({
+  id:'admin-residence-fixture-'+i,name,isApproved:true,status:'Approved',approvalStatus:'approved',wing:'Hostel',
+  location:i?'A very long campus location, '.repeat(12):'Kumasi',
+  imageUrl:'/icons/pinevela-192.png',totalRooms:200,totalBeds:220,managerStatus:'active',
+  managerName:i?'ExtremelyLongManagerName'.repeat(10):'Fixture Manager',
+  managerEmail:i?('long'.repeat(40)+'@example.test'):'manager@example.test',managerPhone:'+233241234567',
+ }));
+ const reviewAccount={id:'account-review-fixture',role:'user',name:'Review fixture',email:'review-fixture@pinevela.invalid',status:'Active',pendingReview:null};
  const shortKeysUi=process.env.PINEVELA_SHORT_KEYS_UI==='1',managerCodeRotations=[];
  const mobileUi=process.env.PINEVELA_MOBILE_UI==='1'||androidLayoutUi||profileToastUi||curvedNavUi||sidebarUi||nearbyUi||installedEntryUi,appearanceSaves=[],savedAppearance=new Map();
  const sellerMutations=[],signupResumeMutations=[];
@@ -68,14 +85,35 @@ const pause=ms=>new Promise(r=>setTimeout(r,ms));
   try{
    if(nearbyUi)res.setHeader('Permissions-Policy','geolocation=()');
    const url=new URL(req.url,'http://127.0.0.1'),route=url.pathname,referer=new URL(req.headers.referer||'/','http://127.0.0.1');
-   const role=referer.searchParams.get('visual_role'),theme=referer.searchParams.get('visual_theme')||'system';
+   const role=referer.searchParams.get('visual_role')||(roomKeyUi&&roomSessions.has(referer.searchParams.get('scene'))?'user':null),theme=referer.searchParams.get('visual_theme')||'system';
    const navUrgency=(curvedNavUi||nearbyUi)&&role==='manager'?referer.searchParams.get('visual_nav_urgency'):null;
+   const approvedManager=navUrgency==='primary'||(sidebarUi&&role==='manager'&&referer.searchParams.get('visual_setup')==='manager-approved');
+   const reviewReady=accountReviewUi&&role==='admin'&&referer.searchParams.get('visual_setup')==='review-ready';
    const pendingTerms=referer.searchParams.get('visual_terms')?.startsWith('pending'),legalScene=referer.searchParams.get('scene');
    const legal={accepted:!pendingTerms||acceptedLegalScenes.has(legalScene),document:{version:'2026-11-05',href:'/legal/terms-2026-11-05.html',privacyHref:'/privacy.html'}};
-   const user=role&&['user','student','manager','staff','admin','merchant','field_officer'].includes(role)?{id:'theme-fixture-'+role,role,name:'Visual fixture '+role,email:'theme-fixture-'+role+'@pinevela.invalid',isVerified:true,hasCustomerServiceAccess:true,hasApprovedHostel:navUrgency==='primary',legal,...(profileAvatars.has(legalScene)?{avatar:profileAvatars.get(legalScene)}:{})}:null;
+   const user=role&&['user','student','manager','staff','admin','merchant','field_officer'].includes(role)?{id:'theme-fixture-'+role,role,name:'Visual fixture '+role,email:'theme-fixture-'+role+'@pinevela.invalid',isVerified:true,hasCustomerServiceAccess:true,hasApprovedHostel:approvedManager,legal,...(profileAvatars.has(legalScene)?{avatar:profileAvatars.get(legalScene)}:{})}:null;
    if(route.startsWith('/api/')){
     apiRequests.push(route);apiRequestsByScene.push({path:route,scene:legalScene});res.setHeader('Content-Type','application/json');res.setHeader('Cache-Control','no-store');
-    if((residentPinUi||serveOnly||scrollUi||chromeUi||installedEntryUi)&&route==='/api/auth/captcha')return res.end(JSON.stringify({enabled:false}));
+    if((residentPinUi||serveOnly||scrollUi||chromeUi||installedEntryUi||roomKeyUi)&&route==='/api/auth/captcha')return res.end(JSON.stringify({enabled:false}));
+    if(roomKeyUi&&req.method==='POST'&&route==='/api/room-keys/send-digital'){
+     const reply=(status,data)=>{res.writeHead(status);return res.end(JSON.stringify(data));};
+     if(user?.role!=='manager')return reply(403,{error:'Manager access required.'});
+     let raw='';for await(const chunk of req){raw+=chunk;if(raw.length>1600)throw Error('Oversized room delivery fixture');}
+     const body=JSON.parse(raw), proof=req.headers['x-pinevela-manager-key']==='246802';
+     roomDeliveries.push({body,proof});
+     if(!proof)return reply(403,{error:'Enter your current manager code.',managerKeyRequired:true});
+     const room=nearbyStores.keys.find(key=>key.id===body.keyId);
+     if(!room)return reply(404,{error:'Refresh the room list.'});
+     if(room.isAssigned&&body.recipientEmail!==occupiedEmail)return reply(409,{error:'An occupied room key can only be sent to its current resident’s primary account.'});
+     if(body.recipientEmail!==occupiedEmail&&body.recipientEmail!==newRecipientEmail)return reply(404,{error:'A verified recipient with an active PineVela user account was not found.'});
+     return reply(200,{success:true,channel:'pinevela_notification',currentKey:true,message:'The room key was delivered to the recipient’s PineVela notifications.',dispatch:{
+      recipientEmail:body.recipientEmail,dispatchedAt:new Date().toISOString(),
+     }});
+    }
+    if(roomKeyUi&&req.method==='POST'&&route==='/api/auth/login'){
+     roomSessions.add(legalScene);
+     return res.end(JSON.stringify({id:'theme-fixture-user',role:'user',name:'Visual fixture user',email:newRecipientEmail,isVerified:true,legal}));
+    }
     if(residentPinUi&&req.method==='POST'&&['/api/room-keys/verify','/api/auth/resident-activate','/api/auth/login','/api/auth/resident-pin/reset'].includes(route)){
      let raw='';for await(const chunk of req){raw+=chunk;if(raw.length>1024)throw Error('Oversized resident visual fixture');}
      const body=JSON.parse(raw);residentPinRequests.push({route,body});
@@ -92,7 +130,34 @@ const pause=ms=>new Promise(r=>setTimeout(r,ms));
      res.setHeader('Content-Type','image/png');res.setHeader('Cache-Control','private, no-cache, max-age=0, must-revalidate');res.setHeader('ETag',etag);res.setHeader('X-PineVela-Public-Photo','1');
      res.writeHead(status);return res.end(status===200?photoBytes:undefined);
     }
+    if(route==='/api/public/partners'&&req.method==='GET')return res.end(JSON.stringify({partners}));
+    if(partnersUi&&user?.role==='admin'&&route==='/api/admin/settings/pricing'&&req.method==='GET')
+     return res.end(JSON.stringify({currentId:user.id,mainId:user.id,members:[{id:user.id,active:true,settingsKeyEnrolled:true}],
+      pricingProposals:[],capabilities:{contacts:true,portalSettings:true}}));
+    if(partnersUi&&user?.role==='admin'&&route==='/api/admin/settings/partners'&&req.method==='POST'){
+     let raw='';for await(const chunk of req){raw+=chunk;if(raw.length>100_000)throw Error('Oversized partner fixture');}
+     const {name,fileData,fileType,settingsKey}=JSON.parse(raw);
+     if(settingsKey!=='fixture-settings-key'||name!=='Partner from Settings'||fileType!=='image/webp'||!fileData){res.writeHead(400);return res.end('{}');}
+     partners=[...partners,{id:'added-partner',name,logoUrl:'/partners/alphatradehub.webp'}];
+     res.writeHead(201);return res.end(JSON.stringify({success:true}));
+    }
     if(subscriptionUi&&user?.role==='merchant'&&req.method==='POST'&&route==='/api/payments/paystack/initialize'){let raw='';for await(const c of req){raw+=c;if(raw.length>1000)throw Error('Oversized fixture checkout');}subscriptionCheckouts.push({body:JSON.parse(raw),scene:legalScene});await pause(1000);res.writeHead(503);return res.end(JSON.stringify({error:'Local checkout fixture: no payment was created.'}));}
+    if(accountReviewUi&&user?.role==='admin'&&route==='/api/admin/governance'&&req.method==='GET'){
+     const members=Array.from({length:reviewReady?5:3},(_,index)=>({id:index?`review-admin-${index}`:user.id,name:`Review administrator ${index+1}`,slot:index+1,active:true,keyEnrolled:reviewReady||index<2}));
+     return res.end(JSON.stringify({currentId:user.id,mainId:user.id,members,proposals:[],changes:[],accountProposals:[],capabilities:{}}));
+    }
+    if(accountReviewUi&&user?.role==='admin'&&route===`/api/admin/account-erasure/preview/${reviewAccount.id}`&&req.method==='GET'){
+     return res.end(JSON.stringify({blockers:[],portals:[{kind:'primary',status:'active'}],activeRooms:0,pendingReview:reviewAccount.pendingReview}));
+    }
+    if(accountReviewUi&&user?.role==='admin'&&(route==='/api/admin/governance/accounts'||route==='/api/admin/account-erasure')&&req.method==='POST'){
+     let raw='';for await(const chunk of req){raw+=chunk;if(raw.length>1500)throw Error('Oversized account review fixture');}
+     const {privateKey,...draft}=JSON.parse(raw);
+     const keyMatches=privateKey==='local-review-fixture-key';
+     accountReviewPosts.push({ready:reviewReady,keyMatches,draft});
+     if((route==='/api/admin/governance/accounts'&&!reviewReady)||!keyMatches){res.writeHead(403);return res.end(JSON.stringify({error:'Fixture review denied'}));}
+     if(route==='/api/admin/account-erasure')reviewAccount.pendingReview='delete';
+     return res.end(JSON.stringify({success:true,message:'Local review fixture recorded.'}));
+    }
     if(shortKeysUi&&user?.role==='manager'&&route==='/api/manager/secret-key')return res.end(JSON.stringify({available:true,issueRequired:false}));
     if(shortKeysUi&&user?.role==='manager'&&req.method==='POST'&&route==='/api/manager/secret-key/rotate'){
      const allowed=req.headers['x-pinevela-manager-key']==='L'.repeat(43);
@@ -107,7 +172,10 @@ const pause=ms=>new Promise(r=>setTimeout(r,ms));
      res.writeHead(403);return res.end(JSON.stringify({error:'You cannot message your own store. Open your seller portal to reply to buyers.',code:'market_own_store'}));
     }
     if(detailsUi&&route==='/api/digital-market/messages')return res.end(JSON.stringify({messages:[],hasMore:false,olderCursor:null,newestCursor:null}));
-    if((curvedNavUi||nearbyUi||installedEntryUi)&&user?.role==='manager'&&req.method==='POST'&&route==='/api/manager/welcome/ensure')return res.end(JSON.stringify({show:false}));
+    if((curvedNavUi||nearbyUi||installedEntryUi||sidebarUi||chromeUi)&&user?.role==='manager'&&req.method==='POST'&&route==='/api/manager/welcome/ensure')
+     return res.end(JSON.stringify({show:nearbyUi&&referer.searchParams.get('visual_setup')==='manager-unassigned'}));
+    if(nearbyUi&&user?.role==='manager'&&req.method==='PUT'&&route==='/api/manager/welcome/ack')
+     return res.end(JSON.stringify({success:true}));
     if(req.method==='POST'&&route==='/api/legal/accept'&&pendingTerms){
      let raw='';for await(const chunk of req){raw+=chunk;if(raw.length>2048)throw Error('Unexpected fixture input size');}
      const body=JSON.parse(raw);assert.deepEqual(body,{termsAcceptance:{accepted:true,version:'2026-11-05'}});legalAcceptances.push({scene:legalScene,body});
@@ -172,7 +240,7 @@ const pause=ms=>new Promise(r=>setTimeout(r,ms));
     if(route==='/api/digital-market/stores/browser-fixture-store')return res.end(JSON.stringify({store:{id:'browser-fixture-store',storeName:'Campus fixture store',description:'Read-only visual fixture for the theme audit.',category:'Education',location:'Campus',ratingCount:0},products}));
     if(user){
      const json=data=>res.end(JSON.stringify(data));
-     const residentState=residentPinUi||serveOnly||chromeUi||installedEntryUi?referer.searchParams.get('visual_setup'):null;
+     const residentState=residentPinUi||serveOnly||chromeUi||installedEntryUi||nearbyUi?referer.searchParams.get('visual_setup'):null;
      const fixtureRoom={id:'visual-active-room',roomKey:'PV101X',hostelName:'Visual fixture residence',blockName:'Pine',roomNumber:'101',assignedStudentName:'Visual resident',assignedStudentPhone:'+233241234567',managerName:'Visual manager'};
      const activeRooms=residentState==='resident-active'?[fixtureRoom]:[];
      const residentAccount=residentState&&residentState!=='resident-none'?{id:'visual-resident-context',active:residentState==='resident-active',residentPinLogin:true,status:residentState==='resident-active'?'active':residentState==='resident-closed'?'closed':'pending',email:user.email,name:'Visual resident',...fixtureRoom}:null;
@@ -186,7 +254,7 @@ const pause=ms=>new Promise(r=>setTimeout(r,ms));
      if(mobileUi&&route==='/api/companion')return json({preferences:{companion:'nova',responseStyle:'balanced',interests:'',reminders:true,aiEnabled:false},firstName:'Fixture',turns:[],available:true,provider:'cloudflare',providerName:'Cloudflare Workers AI'});
      if(route==='/api/student/my-profile')return json({user,rooms:activeRooms,roomKeyDetails:activeRooms[0]||null});
      if(route==='/api/student/my-rooms')return json({rooms:activeRooms});
-     if(route==='/api/manager/my-hostel')return json({hostel:navUrgency?{id:'browser-fixture-residence-0',name:'Navigation fixture residence',location:'Local fixture',isApproved:navUrgency==='primary',blocksList:nearbyUi?nearbyStores.blocks:[]}:null});
+     if(route==='/api/manager/my-hostel')return json({hostel:navUrgency||approvedManager?{id:'browser-fixture-residence-0',name:'Navigation fixture residence',location:'Local fixture',isApproved:approvedManager,blocksList:nearbyUi?nearbyStores.blocks:[]}:null});
      if(nearbyUi&&route==='/api/room-keys')return json(nearbyStores.keys);
      if(navUrgency&&route==='/api/issue-reports')return json([{id:'fixture-closed-maintenance-log',title:'Closed request with a new log',hostelId:'browser-fixture-residence-0',hostelName:'Navigation fixture residence',status:'Closed',reportedAt:new Date().toISOString(),category:'General',urgency:'Normal'}]);
      if(route==='/api/users/my-registered-accounts')return json({managerAccount:null,residentAccount,merchantAccount:null});
@@ -195,7 +263,7 @@ const pause=ms=>new Promise(r=>setTimeout(r,ms));
      if(route==='/api/digital-market/status')return json({application:user.role==='merchant'?{id:'theme-fixture-application',status:'approved',storeName:'Visual fixture store'}:null,store:user.role==='merchant'?{id:'browser-fixture-store',storeName:'Visual fixture store',category:'Education',location:'Campus',description:'Read-only theme fixture.',subscriptionPlan:subscriptionUi?(['star','pro'].includes(referer.searchParams.get('visual_plan'))?referer.searchParams.get('visual_plan'):referer.searchParams.get('visual_plan')==='expired'?'pro':'default'):'default',...(subscriptionUi?{subscriptionStatus:'active',subscriptionExpiresAt:new Date(Date.now()+(referer.searchParams.get('visual_plan')==='expired'?-86400000:86400000)).toISOString()}:{}),ratingCount:0,setupCompleted:referer.searchParams.get('visual_setup')!=='pending',registrationFeePaid:true,username:'campus-fixture',phone:'+233241234567',phoneCountry:'GH',deliveryMode:'Campus Meetup'}:null});
      if(route==='/api/digital-market/my-orders')return json({orders:user.role==='user'?orders:[],nextCursor:null,hasMore:false,summary:{total:user.role==='user'?orders.length:0,pending:user.role==='user'&&orders.length?1:0,completed:user.role==='user'&&orders.length?1:0,revenue:0},customers:[]});
      if(mobileUi&&route==='/api/notifications'&&user.role==='merchant')return json([0,1].map(i=>({id:'fixture-notice-'+i,userId:user.id,scope:'market',title:i?'Store Profile Updated':'Listing Created',message:'Local visual fixture notification.',type:'info',read:true,date:'2026-10-30T19:18:30.392Z'})));
-     if(route==='/api/admin/dashboard-directories')return json({residences:[],managerRestrictions:[],boardRequests:[],activities:[],digitalMarketApps:[],digitalMarketStores:[],paymentRecords:[],allUsersData:{totalUsers:0,breakdown:Object.fromEntries(['total','residents','managers','staff','officers','merchants','admins','others'].map(key=>[key,0])),users:[]}});
+     if(route==='/api/admin/dashboard-directories')return json({residences:adminResidenceUi?adminResidences:[],managerRestrictions:[],boardRequests:[],activities:[],digitalMarketApps:[],digitalMarketStores:[],paymentRecords:[],allUsersData:{totalUsers:accountReviewUi?1:0,breakdown:Object.fromEntries(['total','residents','managers','staff','officers','merchants','admins','others'].map(key=>[key,key==='total'&&accountReviewUi?1:0])),users:accountReviewUi?[reviewAccount]:[]}});
      if(route==='/api/customer-service/tickets')return json({tickets:[],members:[],hasMore:false,emailConfigured:true});
      if(route==='/api/staff')return json(user.role==='staff'?[{id:user.id,userId:user.id,name:user.name,email:user.email,role:'Maintenance',status:'Active',hostelName:'Visual fixture residence',...(mobileUi?{hostelId:'browser-fixture-residence-0',managerId:'theme-fixture-manager'}:{})}]:[]);
      if(['/api/admin-messages/pending','/api/notifications','/api/digital-market/inventory','/api/issue-reports','/api/staff/invitations','/api/staff-bargains','/api/board-requests','/api/activities','/api/room-keys','/api/manager-verifications','/api/admin/verification-inspections','/api/verification-teams','/api/verification-team/my-inspections','/api/digital-market/conversations'].includes(route))return json([]);
@@ -262,7 +330,14 @@ const pause=ms=>new Promise(r=>setTimeout(r,ms));
   const sceneFilter=process.env.PINEVELA_THEME_SCENES?new RegExp(process.env.PINEVELA_THEME_SCENES):null;
   const test=async(name,run)=>{if(sceneFilter&&!sceneFilter.test(name))return;scenario=name;await run();checks.push(name);console.log('PASS '+name);};
   await command('Page.enable');await command('Runtime.enable');await command('Network.enable');
-  await command('Network.setBlockedURLs',{urls:mobileUi||subscriptionUi||catalogCacheUi||managerFixUi?['https://*']:['https://fonts.googleapis.com/*','https://fonts.gstatic.com/*','https://tile.openstreetmap.org/*']});
+  await command('Network.setBlockedURLs',{urls:mobileUi||subscriptionUi||catalogCacheUi||managerFixUi||roomKeyUi?['https://*']:['https://fonts.googleapis.com/*','https://fonts.gstatic.com/*','https://tile.openstreetmap.org/*']});
+   if(roomKeyUi){
+    await require('./lib/manager-room-keys-browser-checks.cjs')({assert,test,viewport,load,command,evaluate,until,capture,origin,roomDeliveries,occupiedEmail,newRecipientEmail});
+    assert.deepEqual(exceptions,[],'Room key checks have no uncaught browser errors');
+    assert.deepEqual(mutations,[],'Room key checks make only the expected fixture requests');
+    console.log(JSON.stringify({passed:true,scenarios:checks.length,productionConnected:false}));
+    return;
+   }
    if(installedEntryUi){
     await require('./lib/installed-entry-browser-checks.cjs')({assert,test,viewport,load,command,evaluate,until,capture,pause});
     assert.deepEqual(exceptions,[],'Installed entry checks have no uncaught browser errors');
@@ -270,7 +345,15 @@ const pause=ms=>new Promise(r=>setTimeout(r,ms));
     await fs.writeFile(path.join(output,'installed-entry-verification.json'),JSON.stringify({passed:true,checks,screenshots,productionConnected:false,authResponsesSynthetic:true},null,2)+'\n');
     console.log(JSON.stringify({passed:true,scenarios:checks.length,screenshots:screenshots.length,productionConnected:false}));return;
    }
-   if(detailsUi){
+   if(partnersUi){
+    await require('./lib/partners-browser-checks.cjs')({assert,test,viewport,load,command,evaluate,until,capture,pause,
+      setPartners:value=>{partners=value;}});
+    assert.deepEqual(exceptions,[],'Partner screens have no uncaught browser errors');
+    assert.deepEqual(mutations,[],'Partner checks use only fixture writes');
+    await fs.writeFile(path.join(output,'partner-verification.json'),JSON.stringify({passed:true,checks,screenshots,productionConnected:false},null,2)+'\n');
+    console.log(JSON.stringify({passed:true,scenarios:checks.length,screenshots:screenshots.length,productionConnected:false}));return;
+   }
+   if(detailsUi&&!scrollUi){
     await require('./lib/market-details-browser-checks.cjs')({assert,test,viewport,load,command,evaluate,until,capture,pause});
     assert.deepEqual(exceptions,[],'Service details and legal pages have no uncaught browser errors');
     assert.deepEqual(mutations,[],'Service detail checks do not submit an order, report or account change');
@@ -420,19 +503,121 @@ const pause=ms=>new Promise(r=>setTimeout(r,ms));
      assert.equal(action.color,theme==='light'?'rgb(255, 255, 255)':'rgb(0, 29, 61)');
      const stops=[...action.image.matchAll(/rgb\(([^)]+)\)/g)].map(m=>m[1].split(',').map(Number));assert(stops.length>=2);for(const stop of stops)assert(contrast(color(action.color),stop)>=4.5);
      if(width<1024){await evaluate("document.querySelector('.public-header-menu-toggle').click()");assert(await evaluate("document.querySelector('[role=switch]').getBoundingClientRect().height>=44"));assert(await evaluate('document.documentElement.scrollWidth<=innerWidth'));await evaluate("document.querySelector('.public-header-menu-toggle').click()");}
-     const glass=await evaluate(`(()=>{const e=document.getElementById('benefits'),s=getComputedStyle(e),r=e.getBoundingClientRect();return{image:s.backgroundImage,filter:s.backdropFilter,heading:getComputedStyle(e.querySelector('h2')).color,eyebrow:getComputedStyle(e.querySelector('.company-eyebrow')).color,geometry:{width:r.width,height:r.height},clip:{x:r.x,y:r.y+scrollY,width:r.width,height:r.height,scale:1},cards:[...e.querySelectorAll('.landing-benefit')].map(c=>({background:getComputedStyle(c).backgroundColor,heading:getComputedStyle(c.querySelector('h3')).color,text:getComputedStyle(c.querySelector('p')).color}))}})()`);
+     const glass=await evaluate(`(() => {
+       const section = document.getElementById('benefits');
+       const style = getComputedStyle(section);
+       const rect = section.getBoundingClientRect();
+       const canvas = document.createElement('canvas');
+       canvas.width = canvas.height = 1;
+       const pixel = canvas.getContext('2d');
+       const ink = cssColor => {
+         pixel.clearRect(0, 0, 1, 1);
+         pixel.fillStyle = cssColor;
+         pixel.fillRect(0, 0, 1, 1);
+         return [...pixel.getImageData(0, 0, 1, 1).data];
+       };
+       return {
+         image: style.backgroundImage, filter: style.backdropFilter,
+         heading: getComputedStyle(section.querySelector('h2')).color,
+         eyebrow: getComputedStyle(section.querySelector('.company-eyebrow')).color,
+         geometry: {width: rect.width, height: rect.height},
+         clip: {x: rect.x, y: rect.y + scrollY, width: rect.width, height: rect.height, scale: 1},
+         features: [...section.querySelectorAll('.landing-benefit')].map(feature => {
+           const box = getComputedStyle(feature);
+           const heading = getComputedStyle(feature.querySelector('h3'));
+           const headingInk = heading.webkitTextFillColor;
+           const colors = heading.backgroundClip === 'text' && headingInk === 'rgba(0, 0, 0, 0)'
+             ? heading.backgroundImage.match(/(?:rgba?|color)\\([^)]*\\)/g) || []
+             : [headingInk];
+           return {
+             background: box.backgroundColor, image: box.backgroundImage, shadow: box.boxShadow,
+             borders: [box.borderTopWidth, box.borderRightWidth, box.borderBottomWidth, box.borderLeftWidth],
+             heading: colors.map(ink), text: getComputedStyle(feature.querySelector('p')).color,
+           };
+         }),
+       };
+     })()`);
      const paints=[...glass.image.matchAll(/rgba?\(([^)]+)\)/g)].map(m=>m[1].split(',').map(Number));
-     assert(paints.length>=2&&paints.every(p=>p.length===4&&p[3]>0&&p[3]<1),'The whole benefits section uses translucent glass');assert(glass.filter.includes('blur('));assert.equal(glass.cards.length,3);
-     for(const paint of paints){assert(!(paint[0]>180&&paint[1]>140&&paint[2]<100),'No yellow section backdrop');const surface=composite(paint,color(state.body));assert(contrast(color(glass.heading),surface)>=4.5);assert(contrast(color(glass.eyebrow),surface)>=4.5);for(const c of glass.cards){const fill=(c.background.match(/[\d.]+/g)||[]).map(Number);assert(fill.length===4&&fill[3]>0&&fill[3]<1,'Benefit cards stay translucent');const panel=composite(fill,surface);assert(contrast(color(c.heading),panel)>=4.5);assert(contrast(color(c.text),panel)>=4.5);}}
+     assert(paints.length>=2&&paints.every(p=>p.length===4&&p[3]>0&&p[3]<1),'The whole benefits section uses translucent glass');
+     assert(glass.filter.includes('blur('));
+     assert.equal(glass.features.length,3);
+     for (const feature of glass.features) {
+      assert.equal(feature.background,'rgba(0, 0, 0, 0)','The features share the outer glass surface');
+      assert.equal(feature.image,'none');
+      assert.equal(feature.shadow,'none');
+      assert(feature.borders.every(width=>width==='0px'),'The individual features have no border');
+      assert(feature.heading.length && feature.heading.every(stop=>stop[3]===255),'Each feature heading has visible ink');
+     }
+     for (const paint of paints) {
+      assert(!(paint[0]>180&&paint[1]>140&&paint[2]<100),'No yellow section backdrop');
+      const surface=composite(paint,color(state.body));
+      assert(contrast(color(glass.heading),surface)>=4.5);
+      assert(contrast(color(glass.eyebrow),surface)>=4.5);
+      for (const feature of glass.features) {
+       assert(feature.heading.every(stop=>contrast(stop,surface)>=4.5),'Feature heading contrast on glass');
+       assert(contrast(color(feature.text),surface)>=4.5,'Feature text contrast on glass');
+      }
+     }
      if(theme==='light')glassGeometry.set(width,glass.geometry);else for(const key of ['width','height'])assert(Math.abs(glass.geometry[key]-glassGeometry.get(width)[key])<1,'Glass section geometry is shared by both themes');
      assert.equal(await evaluate("(async()=>{const i=document.querySelector('.landing-peak-image');await i.decode();const c=document.createElement('canvas');c.width=i.naturalWidth;c.height=i.naturalHeight;const x=c.getContext('2d');x.drawImage(i,0,0);return x.getImageData(0,0,1,1).data[3]})()"),0,'The hero image has a genuinely transparent background');
      if(width===390||width===1440)await capture(`${width}-${theme}-benefits-glass`,glass.clip);
-     const chapters=await evaluate(`(()=>{const style=e=>getComputedStyle(e);return [...document.querySelectorAll('.company-chapter')].map(e=>({id:e.id,background:style(e).backgroundColor,image:style(e).backgroundImage,eyebrow:style(e.querySelector('.company-eyebrow')).color,heading:style(e.querySelector('h2')).color,text:style(e.querySelector('.company-paragraphs p:last-child')).color}))})()`);
+     const chapters=await evaluate(`(() => [...document.querySelectorAll('.company-chapter')].map(section => {
+       const sectionStyle = getComputedStyle(section);
+       const eyebrow = section.querySelector('.company-eyebrow');
+       const paragraphs = section.querySelectorAll('.company-paragraphs p');
+       return {
+         id: section.id, background: sectionStyle.backgroundColor, image: sectionStyle.backgroundImage,
+         eyebrow: eyebrow ? getComputedStyle(eyebrow).color : null,
+         heading: getComputedStyle(section.querySelector('h2')).color,
+         text: getComputedStyle(paragraphs[paragraphs.length - 1]).color, paragraphs: paragraphs.length,
+       };
+     }))()`);
      assert.equal(chapters.length,4);
-     for(const chapter of chapters){const stops=[...chapter.image.matchAll(/rgba?\(([^)]+)\)/g)].map(m=>m[1].split(',').map(Number));if(!stops.length)stops.push(color(chapter.background));for(const surface of stops)for(const key of ['eyebrow','heading','text'])assert(contrast(color(chapter[key]),surface)>=4.5,chapter.id+' '+key+' contrast');if(theme==='light'&&['story-about-us','story-partner-with-us'].includes(chapter.id)){assert.equal(chapter.eyebrow,'rgb(255, 255, 255)');assert.equal(chapter.heading,'rgb(255, 255, 255)');}}
+     assert.deepEqual(chapters.map(chapter=>chapter.paragraphs),[4,4,3,1]);
+     const companyCopy=await evaluate(`['about-us','our-vision'].map(id =>
+       document.querySelector('#story-'+id+' .company-paragraphs').textContent)`);
+     assert.match(companyCopy[0],/hostel management platform and a student marketplace/);
+     assert.match(companyCopy[0],/activate your assigned room with a key from your hostel manager/);
+     assert.doesNotMatch(companyCopy.join(' '),/find hostels|finding a place to live|hostel booking/i);
+     for(const chapter of chapters){
+      assert.equal(Boolean(chapter.eyebrow),chapter.id==='story-contact-us','Only Contact Us keeps its small label');
+      const stops=[...chapter.image.matchAll(/rgba?\(([^)]+)\)/g)].map(m=>m[1].split(',').map(Number));
+      if(!stops.length)stops.push(color(chapter.background));
+      for(const surface of stops)for(const key of ['eyebrow','heading','text']){
+       if(chapter[key])assert(contrast(color(chapter[key]),surface)>=4.5,chapter.id+' '+key+' contrast');
+      }
+      if(theme==='light'&&['story-about-us','story-partner-with-us'].includes(chapter.id))assert.equal(chapter.heading,'rgb(255, 255, 255)');
+     }
+     const partnershipAction=await evaluate(`(() => {
+       const action = document.querySelector('#story-partner-with-us .company-partnership-action');
+       const style = getComputedStyle(action);
+       return {label: action.textContent.trim(), color: style.color, paint: style.backgroundImage, height: action.getBoundingClientRect().height};
+     })()`);
+     assert.equal(partnershipAction.label,'Discuss a partnership');
+     assert(partnershipAction.height>=44,'The partnership action fits a mobile tap target');
+     for(const stop of partnershipAction.paint.matchAll(/rgb\(([^)]+)\)/g))assert(contrast(color(partnershipAction.color),stop[1].split(',').map(Number))>=4.5);
+     await evaluate("document.querySelector('.company-partnership-action').click()");
+     await until("document.activeElement.id==='title-contact-us' && document.activeElement.getBoundingClientRect().bottom<=innerHeight",'Partnership action reaches Contact Us');
+     await evaluate('scrollTo(0,0)');
      if(width===1440){await evaluate("document.getElementById('story-about-us').scrollIntoView()");await capture(`${width}-${theme}-about-us-contrast`);await evaluate("document.getElementById('story-partner-with-us').scrollIntoView()");await capture(`${width}-${theme}-partner-contrast`);await evaluate('scrollTo(0,0)');}
     }
     if(name==='why-us'){
+     const type=await evaluate(`(async () => {
+       await document.fonts.ready;
+       const title = getComputedStyle(document.getElementById('why-us-title'));
+       const body = getComputedStyle(document.querySelector('.why-us-pair > div > p:last-child'));
+       const secondary = [...document.querySelectorAll('.why-us-main h2, .why-us-main h3, .why-us-topics button, .why-us-footer a')];
+       return {
+         titleFont: title.fontFamily, titleWeight: title.fontWeight, bodySize: body.fontSize,
+         bodyFont: body.fontFamily, readableText: secondary.every(element=>getComputedStyle(element).fontFamily.includes('Plus Jakarta Sans')),
+         fontsAvailable: document.fonts.check('400 38px Childer') && document.fonts.check('400 16px "Plus Jakarta Sans"'),
+       };
+     })()`);
+     assert.match(type.titleFont,/^Childer\b/,'The main title keeps its display typeface');
+     assert.equal(type.titleWeight,'400');
+     assert.match(type.bodyFont,/^"?Plus Jakarta Sans/);
+     assert.equal(type.bodySize,'16px');
+     assert(type.readableText && type.fontsAvailable,'Page text uses the readable local typeface');
      const panels=await evaluate(`[...document.querySelectorAll('.why-us-pair>div')].map(e=>({image:getComputedStyle(e).backgroundImage,background:getComputedStyle(e).backgroundColor,colors:[...e.querySelectorAll('p')].map(p=>getComputedStyle(p).color)}))`);assert.equal(panels.length,28);
      for(const panel of panels){const stops=[...panel.image.matchAll(/rgba?\(([^)]+)\)/g)].map(m=>m[1].split(',').map(Number));if(!stops.length)stops.push(color(panel.background));for(const surface of stops)for(const text of panel.colors)assert(contrast(color(text),surface)>=4.5,'Comparison panel contrast');}
     }
@@ -541,7 +726,7 @@ const pause=ms=>new Promise(r=>setTimeout(r,ms));
    for(const width of [390,1440])for(const theme of ['light','dark'])await test(`${width}px ${theme} seller workbench publishing and retained photographs`,async()=>{
     await viewport(width);await load('/#/digital-market',theme,false,{role:'merchant',selector:'[data-product-screen=market]'});
     await clickText('button[data-page-tabs]',width<640?'Stock':'Inventory');await until("!!document.querySelector('[data-seller-panel=inventory]:not([hidden]) img')",'Inventory appears');
-    if(width>=640)await actionPaint('button[data-page-tabs][aria-current=page]','dark');
+    if(width>=640)await actionPaint('nav[aria-label="Seller sections"] [aria-current=page]',theme);
     else assert.equal(await evaluate("getComputedStyle(document.querySelector('nav[data-curved-navigation] .pv-nav-indicator')).backgroundColor"),theme==='light'?'rgb(0, 53, 102)':'rgb(255, 214, 10)','Mobile navigation uses its approved theme accent');
     await evaluate("void(window.__sellerImage=document.querySelector('[data-seller-panel=inventory] img'))");
     await sellerServices(width);await until("!!document.querySelector('[data-seller-panel=services]:not([hidden])')",'Services appear');
@@ -602,9 +787,51 @@ const pause=ms=>new Promise(r=>setTimeout(r,ms));
   if(curvedNavUi)await require('./lib/mobile-navigation-browser-checks.cjs')({viewport,load,evaluate,until,test,capture,command,pause,output,productRoutes,fileChooserEvents});
   if(shortKeysUi)await require('./lib/short-keys-browser-checks.cjs')({viewport,load,evaluate,until,test,capture,pause,managerCodeRotations});
   if(subscriptionUi)await require('./lib/seller-subscription-browser-checks.cjs')({viewport,load,evaluate,until,test,capture,command,pause,output,setSubscriptionRates,subscriptionCheckouts,settingsStreams});
+  if(accountReviewUi)await require('./lib/account-review-browser-checks.cjs')({viewport,load,evaluate,until,test,capture,command,pause,accountReviewPosts,reviewAccount});
+  if(adminResidenceUi)for(const width of [390,1054,1440])for(const theme of ['light','dark'])await test(`Admin residence cards stay compact at ${width}px in ${theme} mode`,async()=>{
+   const page=productRoutes.find(item=>item.name==='administrator dashboard');
+   await viewport(width);await load(page.route,theme,false,page);
+   await evaluate(`[...document.querySelectorAll('[data-navigation-id="residences"]')].find(button=>button.getClientRects().length).click()`);
+   await until("document.querySelectorAll('.admin-residence-grid article').length===2",'Both admin residence fixtures render');
+   await evaluate('document.fonts.ready.then(()=>true)');
+   await evaluate("document.querySelector('.admin-residence-grid').scrollIntoView({block:'start',behavior:'instant'})");
+   const sizes=await evaluate(`[...document.querySelectorAll('.admin-residence-grid article')].map(card=>({
+    width:card.getBoundingClientRect().width,height:card.getBoundingClientRect().height,left:card.getBoundingClientRect().left,
+    location:card.querySelector('p[title] span:last-child').getBoundingClientRect().width,
+    details:!!card.querySelector('button[title]'),delete:!!card.querySelector('button[aria-label^="Propose deletion"]')
+   }))`);
+   assert(Math.abs(sizes[0].width-sizes[1].width)<1&&Math.abs(sizes[0].height-sizes[1].height)<1,'Long residence and manager fields preserve both card dimensions');
+   assert(sizes.every(card=>card.width>=300&&card.height<450&&card.location<card.width&&card.details&&card.delete),'Cards use the available width and preserve their actions '+JSON.stringify(sizes));
+   if(width===390)assert.equal(sizes[0].left,sizes[1].left);
+   else assert(sizes[1].left>sizes[0].left);
+   await capture(`admin-residence-card-${width}-${theme}`);
+  });
   if(catalogCacheUi)await require('./lib/catalog-image-cache-browser-checks.cjs')({viewport,load,evaluate,until,test,capture,command,pause,output,photoRequests,photoPath,resetCatalogPhotos,notifyCatalog,settingsStreams,updateCatalog:work=>work(catalog,hostels)});
   if(residentPinUi)await require('./lib/resident-pin-browser-checks.cjs')({viewport,load,evaluate,until,test,capture,pause,output,residentPinRequests});
-  if(nearbyUi)await require('./lib/nearby-shops-browser-checks.cjs')({viewport,load,evaluate,until,test,capture,pause,output,mapStoreRequests});
+  if(nearbyUi){
+   await require('./lib/nearby-shops-browser-checks.cjs')({viewport,load,evaluate,until,test,capture,pause,output,mapStoreRequests});
+   for(const width of [390,1440])for(const theme of ['light','dark']){
+    await test(`${width}px ${theme} primary account Options order`,async()=>{
+     await viewport(width);await load('/#/user/dashboard?tab=options',theme,false,{role:'user',setup:'resident-active',selector:'[data-dashboard-shell]'});
+     await until("!![...document.querySelectorAll('h3,h4')].find(e=>e.textContent==='Registered Resident Account')",'Resident account details are loaded');
+     const expected=['My Saved Wishlist','Appearance','Device notifications','User Options & Account Preferences','Registered Resident Account','Delete account'];
+     const order=await evaluate(`[...document.querySelectorAll('main :is(h2,h3,h4)')].map(e=>e.textContent.trim()).filter(t=>${JSON.stringify(expected)}.includes(t))`);
+     assert.deepEqual(order,expected);
+    });
+    await test(`${width}px ${theme} manager registration after welcome dismissal`,async()=>{
+     await viewport(width);await load('/#/manager/dashboard',theme,false,{role:'manager',setup:'manager-unassigned',selector:'[data-dashboard-shell]'});
+     await until("!!document.querySelector('dialog[open][aria-label=\"Welcome to PineVela!\"]')",'Welcome dialog is open');
+     await evaluate("document.querySelector('dialog[open][aria-label=\"Welcome to PineVela!\"] [title=\"Dismiss dialog\"]').click()");
+     const selector=width<1024?'.mobile-bottom-nav [data-navigation-id="registration"]':'[data-portal-navigation="sidebar"] [data-navigation-id="registration"]';
+     await evaluate(`document.querySelector(${JSON.stringify(selector)}).click()`);
+     await until("!!document.querySelector('section[aria-label=\"Residence registration status\"] .pv-onboarding-action:is(button)')",'Register residence action is visible');
+     await evaluate("document.querySelector('section[aria-label=\"Residence registration status\"] .pv-onboarding-action:is(button)').click()");
+     await until("!!document.querySelector('form[aria-label=\"Register residence for inspection\"]')",'The inspection onboarding form opens');
+     await evaluate("[...document.querySelectorAll('button')].find(b=>b.textContent==='Back to Property Status').click()");
+     await until("!!document.querySelector('section[aria-label=\"Residence registration status\"] button.pv-onboarding-action')",'The manager can start again from Property Status');
+    });
+   }
+  }
   if(androidLayout)await androidLayout.run({viewport,load,evaluate,until,test,capture,command,pause,output,productRoutes});
   if(profileToastUi)await require('./lib/profile-toast-browser-checks.cjs')({viewport,load,evaluate,until,test,capture,pause,output});
   if(googleReturnUi)await require('./lib/google-return-browser-checks.cjs')({viewport,load,evaluate,until,test,capture,pause,output,apiRequests});
@@ -618,13 +845,13 @@ const pause=ms=>new Promise(r=>setTimeout(r,ms));
    assert(!/This page could not load|Access Denied|Your seller account could not load|Manager registration could not load/.test(data.text),'The actual page renders instead of an error boundary');
    if(width===390)await capture(`${width}-${theme}-${page.name.replaceAll(' ','-')}-fixture`);
   });
-  for(const theme of ['light','dark'])await test(`Static 3D hero and glass accessibility fallback: ${theme}`,async()=>{
+  for(const theme of ['light','dark'])await test(`3D welcome portrait and glass accessibility fallback: ${theme}`,async()=>{
    await viewport(1440);await load('/#/',theme);await command('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'no-preference'}]});
    await until("document.querySelector('.landing-peak-image')?.naturalWidth>0",'The original welcome portrait loads');
-   assert(await evaluate("(()=>{const i=document.querySelector('.landing-peak-image');return i.getAttribute('src').includes('landing-welcome-transparent-')&&i.loading==='eager'&&!document.querySelector('[data-artwork-layers=landing]');})()"),'The original transparent welcome image stays eagerly loaded without masked copies');
+   assert(await evaluate("(()=>{const i=document.querySelector('.landing-peak-image');return i.naturalWidth===1448&&i.naturalHeight===1086&&i.currentSrc.includes('landing-welcome-')&&i.currentSrc.endsWith('.webp')&&i.loading==='eager'&&getComputedStyle(i).maskImage==='none';})()"),'The optimized transparent welcome image stays eagerly loaded at its original size');
    await until("getComputedStyle(document.querySelector('.landing-peak-scene')).transform.startsWith('matrix3d(')",'Figure depth settles');
-   const scene=await evaluate("(()=>{const e=document.querySelector('.landing-peak-scene'),s=getComputedStyle(e);return{transform:s.transform,filter:s.filter,layered:e.getAttribute('data-artwork-layered')}})()");
-   assert.equal(scene.layered,null,'The static welcome uses one original image');
+   const scene=await evaluate("(()=>{const e=document.querySelector('.landing-peak-scene');return{transform:getComputedStyle(e).transform,filter:getComputedStyle(e.querySelector('img')).filter,imageCount:e.querySelectorAll('img').length}})()");
+   assert.equal(scene.imageCount,1,'The welcome uses one original image');
    assert(scene.transform.startsWith('matrix3d('),'The figure sits on a three-dimensional scene');
    assert(scene.filter.includes('drop-shadow('),'The transparent figure has a soft silhouette shadow');
    await evaluate("(()=>{const e=document.querySelector('.landing-peak-artwork'),r=e.getBoundingClientRect();e.dispatchEvent(new PointerEvent('pointermove',{bubbles:true,pointerType:'mouse',clientX:r.right-12,clientY:r.top+r.height/2}))})()");
@@ -632,7 +859,6 @@ const pause=ms=>new Promise(r=>setTimeout(r,ms));
    assert.equal(await evaluate("getComputedStyle(document.querySelector('.landing-peak-scene')).transform"),scene.transform,'Pointer movement does not tilt or translate the figure');
    assert.equal(await evaluate("document.querySelector('.landing-peak-artwork').hasAttribute('data-pointer-engaged')"),false);
    assert.equal(await evaluate("document.querySelector('.landing-peak-artwork').style.getPropertyValue('--landing-scene-rotate-y')"),'');
-   assert.equal(await evaluate("document.querySelectorAll('[data-artwork-layers=landing]').length"),0,'The static welcome has no redundant masked copies');
    const card=await evaluate("(()=>{const s=getComputedStyle(document.querySelector('.landing-peak-brand-card'));return{transform:s.transform,style:s.transformStyle,shadow:s.boxShadow}})()");
    if(await evaluate("matchMedia('(hover: hover) and (pointer: fine)').matches"))assert(card.transform.startsWith('matrix3d('));
    assert.equal(card.style,'preserve-3d');assert(card.shadow.split('rgb').length>=6,'Layered edges give the card visible depth');

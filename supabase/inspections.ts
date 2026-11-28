@@ -44,7 +44,8 @@ export async function dispatchInspection(client:PoolClient,actor:VerifiedActor,c
   if (!['low','medium','high','urgent'].includes(priority)) throw new ApiError(400,'Invalid dispatch priority.');
   notes = text(notes,4000);
   const record = await dossier(client,caseId);
-  if (record.manager_status !== 'pending' || !['inspection_pending','under_review','more_info_required'].includes(record.status)) throw new ApiError(409,'This registration cannot receive a dispatch.');
+  const eligibleManager = record.manager_status === (record.submitted_from_manager_portal ? 'active' : 'pending');
+  if (!eligibleManager || record.residence_status !== 'inspection' || !['inspection_pending','under_review','more_info_required'].includes(record.status)) throw new ApiError(409,'This registration cannot receive a dispatch.');
   const officer = (await client.query(`select c.id,coalesce(e.enrollment_fields->>'fullName',p.display_name) as display_name
     from public.account_contexts c join public.profiles p on p.id = c.auth_user_id
     left join private.account_enrollments e on e.kind='officer' and e.status='completed' and e.linked_context_id=c.id and e.auth_user_id=c.auth_user_id
@@ -120,8 +121,9 @@ export async function decideManager(client:PoolClient,actor:VerifiedActor,id:str
   if (['approved','rejected','suspended'].includes(record.status)) throw new ApiError(409,'This registration already has a final decision.');
   const inspection = (await client.query(`select * from public.verification_inspections where case_id = $1
     and status in ('assigned','in_progress','submitted') for update`,[id])).rows[0];
-  if (decision === 'approved' && (!inspection || inspection.status !== 'submitted' || !inspection.report || record.manager_status !== 'pending'))
-    throw new ApiError(409,'A submitted physical inspection report and pending manager account are required for approval.');
+  const eligibleManager = record.manager_status === (record.submitted_from_manager_portal ? 'active' : 'pending');
+  if (decision === 'approved' && (!inspection || inspection.status !== 'submitted' || !inspection.report || !eligibleManager))
+    throw new ApiError(409,'A submitted physical inspection report and a current verified manager enrollment are required for approval.');
   if (inspection && decision === 'approved' && inspection.report.recommendation !== 'recommend_approval' && notes.length < 5)
     throw new ApiError(400,'Explain the decision to approve despite the inspection recommendation.');
   if (decision === 'approved') {
@@ -129,7 +131,8 @@ export async function decideManager(client:PoolClient,actor:VerifiedActor,id:str
       throw new ApiError(409,'This manager registration is restricted by an active ban.');
     const assignment = await client.query(`select id from public.manager_assignments where manager_context_id = $1 and residence_id = $2 and ended_at is null for update`,[record.applicant_context_id,record.residence_id]);
     if (assignment.rowCount !== 1) throw new ApiError(409,'An unambiguous saved manager assignment is required.');
-    await client.query("update public.account_contexts set status = 'active',updated_at = now() where id = $1",[record.applicant_context_id]);
+    if (!record.submitted_from_manager_portal)
+      await client.query("update public.account_contexts set status = 'active',updated_at = now() where id = $1",[record.applicant_context_id]);
     const residence = await client.query("update public.residences set status = 'approved',updated_at = now() where id = $1 and status = 'inspection'",[record.residence_id]);
     if (residence.rowCount !== 1) throw new ApiError(409,'The saved residence is not awaiting inspection approval.');
   } else if (decision === 'rejected') {

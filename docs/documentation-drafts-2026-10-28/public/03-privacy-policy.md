@@ -1,90 +1,97 @@
-# PineVela Privacy Policy
+# PineVela Privacy policy
 
-Status: PUBLIC-POLICY WORKING DRAFT. This describes identified product functions; verify providers, settings and retention before approval.
-Version: `[FILL]`. Effective: `[FILL]`.
+Working draft for owner review. Confirm the effective date and the items below before publishing.
 
-## 1. Who is responsible
+## About this policy
 
-PineVela is operated by PineVela Ghana. Website: https://pinevela.app. Privacy contact: pinevela@pinevela.app. Address: `[FILL: public notice address]`. Privacy lead and applicable registration details: `[FILL: verified information]`.
+PineVela is owned and operated in Ghana by **Oppong Manu Andrews and PineVela Ghana Inc**. This policy explains how we handle information when you use [pinevela.app](https://pinevela.app/) or a PineVela app.
 
-We explain below what information we process, why, who receives it and how you can raise a privacy request. Where a housing provider or merchant independently decides how to use information, its own notice and responsibilities may also apply. `[REVIEW: controller/processor roles and agreements for each relationship.]`
+PineVela is for people aged **16 or older**. If you are 16 or 17, you need a parent or guardian’s permission where the law requires it. Contact us if you believe a child under 16 has shared information with us.
 
-## 2. Information involved
+## Information we handle
 
-Depending on the feature you use, information can include:
+We receive information from you, from the people authorized to operate features you use, and from your device when it connects. The information we need depends on what you do in PineVela.
 
-- Account name, email, verification status, contact details, profile image and appearance preferences.
-- Housing applications, property and campus/location details, authorized resident and staff relationships, room activation, maintenance reports, photographs and permitted reviews.
-- Merchant applications, university and student-identification information, store contact/profile details, listings, saved items, orders and fulfilment records.
-- Platform-payment references, amounts, payer details, status and refund/reversal records where payments are enabled.
-- Buyer–seller communications, support tickets, moderation reports and selected information a participant voluntarily reports.
-- IP/connection information, timestamps, device/browser information, session and security records used to operate and protect the service.
-- Information you choose to send to optional AI features after the feature's confirmation step.
+- **Account and verification.** Your name, username, contact details, sign-in information, age confirmation, profile photo and account settings. A merchant application may also request a student email and a Ghana Card or student ID number. A housing application can include identity or property verification details.
+- **Housing and maintenance.** Property information, room assignments, resident and staff access, repair requests, photographs, status updates and eligible reviews.
+- **Buying and selling.** Store profiles, listings, photos, order and meetup details, reviews and payment records. Your device can remember saved listings and appearance preferences.
+- **Messages and requests.** Buyer–seller messages, support cases, reports, account-decision requests and any information you choose to share with Ask AI.
+- **Device and security.** Browser or app information, connection details such as IP address, sign-in records and settings for the features you enable.
 
-Do not submit unrelated identity documents, health information or other sensitive details in a public listing, review or ordinary support attachment. `[FILL: exact verification fields and upload categories; do not claim every user uploads an identity document.]`
+We identify required information when you sign up or request a feature. We may be unable to verify your account, process an application or complete a request if required information is missing. Share only the details needed for the task.
 
-## 3. Purposes and legal grounds
+## Google sign-in
 
-We use information to provide account access, establish authorized housing and store relationships, fulfil requested features, handle transactions and support, investigate misuse and maintain security. The appropriate legal ground depends on the activity and may include steps requested by you, performance of an agreement, legal obligations, legitimate interests where applicable, or specific consent.
+If you choose Google sign-in, Google supplies your account identifier, verified email address and basic profile details such as your name and a profile photo, where available. PineVela and its sign-in service use and store the relevant details to verify your identity, connect or create your account and maintain your profile. The connection gives PineVela access to those sign-in details.
 
-`[REVIEW: document the Ghana-law basis for each purpose in the internal data register, including children's information and any special-category data. Accepting service terms is not blanket permission for unrelated processing.]`
+Relevant profile details may be visible to people you interact with in PineVela, depending on your role and feature. To disconnect Google, visit [your Google Account connections](https://myaccount.google.com/connections). Use [PineVela’s account deletion process](https://pinevela.app/privacy.html#account-deletion) to request deletion of your PineVela account.
 
-## 4. Google sign-in
+## How we use information
 
-When you choose Google sign-in, PineVela requests openid, email and profile information. The flow supplies an account identifier and basic verified profile information, which may include a name and profile image. It is used for account creation/linking, sign-in and relevant profile details.
+We use information to sign you in, verify eligibility, operate residences and repairs, publish listings and process orders, send invitations and service updates, answer support requests and review content or account decisions. We also use relevant records to protect the service, investigate misuse and meet applicable obligations.
 
-This integration does not request Gmail, Drive, calendar or contact access. You can review your connection in your Google Account. Revoking the connection does not itself delete your PineVela account or stored transaction records.
+Essential cookies and device storage support sign-in, security, settings and the installed web app. Security checks may send browser and connection signals to our abuse-prevention provider when you use protected forms. Signing out ends your session. You can use the privacy controls below to manage information PineVela holds.
 
-## 5. Who can see information
+## Who receives information
 
-Public store and listing content, and any contact/location details disclosed with them, can be seen by marketplace visitors. Relevant information may be available to the buyer or seller participating in a transaction, your authorized housing operator, assigned staff, or authorized support and safety personnel.
+- **Other people on PineVela.** Visitors can view published stores, listings and property details. Authorized housing teams can see the records they need for the relevant residence or repair. Buyers and sellers receive the details needed to communicate and fulfil an order. Approved support and safety staff can review information needed for a case.
+- **Services that help us operate PineVela.** Hosting, sign-in, file storage, service email and security providers handle the information needed for their work. Some providers process information outside Ghana. Contact us for details about recipients and the safeguards that apply to a particular service.
+- **Payments.** For supported PineVela fees and payments, Paystack receives checkout details such as the amount, email address and payment reference. A mobile-money payment may also require your phone number and mobile-money provider. PineVela keeps the transaction reference and status for your payment record.
+- **Maps and nearby search.** Map and directions services receive the searches and coordinates needed to display places and routes. PineVela uses device location when you grant permission. If you open a result in an external map app, that service receives the location you choose.
 
-We use providers for hosting, authentication, databases, file storage, transactional communication, security and enabled payment/map/AI functions. The checked code and current notices identify Spaceship, Supabase, Google sign-in, Cloudflare Turnstile, supported email delivery including Resend, and Paystack where configured. Optional AI uses the provider identified in the feature; OpenAI moderation is used where the relevant moderation integration is enabled. Maps use the configured tile, place-search and routing providers and may open external map services.
+New buyer–seller messages use end-to-end encryption. PineVela labels earlier, unencrypted messages as legacy history. If you choose to report a message, PineVela’s review team receives the selected content you agree to share. Authorized support staff can read support conversations.
 
-`[FILL: approved provider register, exact map/routing provider currently selected, email sender, countries/regions and relevant contract links. List optional providers as optional; do not imply they receive every visitor's information.]`
+## Device notifications
 
-Providers and recipients may process information outside Ghana. `[REVIEW: applicable transfer conditions, contracts, safeguards and disclosure of actual processing locations.]`
+If you enable device notifications, PineVela saves a device delivery identifier, the accounts you connect and your alert choices. Depending on your device, Apple, Google or your browser’s notification service processes the delivery identifier, alert summary and connection details needed to deliver alerts.
 
-### Optional device notifications
+Alerts identify the account they relate to. Private account and maintenance alerts use short summaries. Sensitive details such as room keys and private messages are available inside the app. Optional alerts for new listings or residences may show a public title or photo. Your device settings control what appears on the lock screen.
 
-When enabled, Android alerts use Google Firebase Cloud Messaging and browser alerts use the browser's push provider. PineVela stores the device token/subscription, a device identifier, verified account bindings and notification choices. Private alerts contain an account label and short summary; optional marketplace/residence discovery alerts can include public listing details and pictures. Keys, payment PINs and encrypted message contents are not included in device payloads.
+Manage your choices in [Device notifications](https://pinevela.app/#/notification-settings) or your browser and phone settings. Signing out stops alerts for connected accounts on that device. An unused delivery registration expires after 90 days without renewal. Expired registrations are cleared after a further 30 days, and completed delivery records are cleared after 30 days. Your in-app notification history is managed with your account.
 
-Each account connects only after it has been authenticated on that installation. Separate opt-in controls cover marketplace and residence discovery. Disabling alerts or signing out disconnects that device. Registration leases expire after 90 days without renewal and are removed after another 30 days; delivery-job records are removed after 30 days. Existing in-app notification history has its own retention. [REVIEW: confirm provider contracts, lock-screen guidance and deployed cleanup behaviour.]
+## Analytics preferences
 
-## 6. Cookies, security and analytics
+Our website delivery provider uses browser performance information, such as page paths and load times, to measure how well pages work. These performance measurements run without analytics cookies.
 
-Essential cookies and browser storage support sessions, security, saved preferences and installed-app functions. Cloudflare Turnstile processes browser/connection signals for applicable authentication checks. The Cookies and Analytics Notice identifies the current categories and available controls.
+If you choose **Allow analytics**, Google Analytics also measures visits, general page use, traffic sources, browser and device details, and approximate location. PineVela sends general page labels and limits the information sent to what it needs for these measurements. Google receives connection information for those requests. Advertising personalization is disabled for PineVela’s Google Analytics setup.
 
-An earlier 28 October check found no visitor tracker. The subsequent owner-authorized release adds optional Google Analytics 4 (`G-NWBP5E04F9`), pending manual installation and first live verification. The tag loads after a separate Allow analytics choice and can be turned off through the website footer, Privacy Policy or app settings. Terms acceptance does not enable analytics. General page names and normalized store paths are used; account identifiers, private form/message contents, sensitive URLs and full referrer queries are excluded. Advertising personalization and Google signals are disabled. Analytics cookies are configured for up to 30 days without extending their expiry on each visit. `[FILL: approved lawful basis, GA4 property retention/access settings and confirmed deployment date.]`
+Your device remembers your analytics choice. The optional analytics cookies can last up to 30 days. [Change analytics preferences](https://pinevela.app/privacy.html#analytics) here, in the site footer or in app settings. Turning optional analytics off stops future Google Analytics collection in that browser and clears its accessible cookies. Google handles information it has already received under its [privacy policy](https://policies.google.com/privacy).
 
-## 7. Messages, reports and AI
+## Ask AI and content safety
 
-The implemented new buyer–seller messaging flow uses end-to-end encryption. Legacy pre-encryption history and operational metadata have different treatment. Support communications remain available to authorized support personnel. A participant can intentionally disclose a selected message when reporting it; a recipient can also copy material it can read. Do not promise that every communication or all metadata is end-to-end encrypted.
+**Ask AI replies.** Before you enable replies, PineVela tells you which outside AI service will receive information and asks for your permission. A request can include your message, first name, optional interests, recent conversation context, and relevant summaries such as public listings or notification counts. Private notification text and encrypted buyer–seller messages stay outside Ask AI. Leave passwords, payment details and access codes out of prompts.
 
-Optional AI identifies the selected provider before the confirmation to enable replies. Content sent can include the submitted message and the limited context described in that feature. Avoid sending passwords, recovery phrases, room keys, payment PINs or unnecessary personal details. `[FILL: actual provider, context fields, moderation disclosures and retention.]`
+You can turn replies off in Ask AI or choose **Clear conversation** to delete the saved conversation in PineVela. Preferences and service usage records are held separately. Older messages can be stored even when they are outside the recent history you see.
 
-## 8. Location and safety reports
+**Content checks.** A third-party automated content safety service can receive profile photos, marketplace images, store artwork and listing or store text when you submit them for publication. Authorized reviewers may retain and review flagged material. This check is limited to those profile and marketplace submissions. You can ask for a review in [Help](https://pinevela.app/#/help).
 
-Maps may process search text, chosen coordinates and map requests. Browser device location requires the relevant permission. Manual map selection and choosing an external directions link have their own data flows. Maintenance, moderation and safety records may contain personal information; share only what is needed for the report and use the appropriate private channel.
+## Keeping and protecting records
 
-## 9. Retention and deletion
+We restrict access to private information by role and purpose. We keep records for as long as needed to provide the feature, manage a transaction or housing relationship, resolve support or safety issues, or meet applicable obligations. Limited records may remain after access ends. Copies held in backups expire on their own schedule.
 
-We retain information only for the purposes and periods justified by the applicable service, legal obligations, security and dispute needs. `[FILL: approved schedule by category, trigger, period and exception.]`
+## Account deletion
 
-Closing an account role, leaving a residence, logging out or clearing browser storage does not automatically erase every related record. Some records are linked to completed transactions, other participants or reviewed retention processes. Contact us for a deletion request; we will explain what can be removed, what must remain, why, and any applicable timing. Backup expiry and deletion from active systems must be described accurately.
+In your main PineVela account, open **Options**, then **Delete account**. Review the linked accounts listed, give a reason and confirm with your current password. If linked records require attention first, PineVela shows what needs to be resolved. You can also [request account deletion by email](mailto:pinevela@pinevela.app?subject=PineVela%20account%20deletion).
 
-## 10. Your requests and choices
+When scheduled, deletion signs you out and gives you 30 days to change your mind. Sign in with your primary email and password and choose **Reactivate account** before the deadline to keep access. After the window, your sign-in and associated personal data are scheduled for permanent deletion. We may keep a limited record of the reason and outcome and information needed for payments, safety, disputes or legal obligations.
 
-You may contact the privacy address about access, correction, applicable objections, withdrawal of consent, deletion requests, direct-marketing choices and the handling of your information. We may request proportionate identity verification to protect the account and other people. `[FILL: request channels and legally reviewed response procedure.]`
+PineVela may also delete an account following a separate account review. Where possible, we notify you at your verified email with the decision and how to contact Support. A reviewed restriction can block new registrations with an email address. We keep the limited information needed to enforce an active restriction. If you believe an account decision was a mistake, [ask Support to review it](https://pinevela.app/#/help).
 
-You may also raise a data-protection concern with Ghana's Data Protection Commission: https://dpc.gov.gh/contact/. Our complaint process does not remove that option. See document 21 for the current official sources.
+## Your privacy choices
 
-## 11. Users aged 16–17
+Use account settings to update your profile and manage analytics and device alerts. Manage AI replies in Ask AI and location permission on your phone or browser. For access to information we hold about you, a correction, deletion or an objection to processing, email [pinevela@pinevela.app](mailto:pinevela@pinevela.app). We may ask you to verify your identity so we can respond securely.
 
-The platform's intended minimum age is 16. Additional safeguards and any required guardian involvement apply to younger users. `[REVIEW: eligibility, lawful processing, notices and guardian procedures before publishing this clause.]` Contact us if an account appears to belong to someone below the permitted age.
+You can also contact Ghana’s [Data Protection Commission](https://dataprotection.org.gh/) about a privacy concern.
 
-## 12. Security and updates
+## Changes and contact
 
-We use technical and organizational safeguards appropriate to the service and investigate reported incidents. No website can guarantee prevention of every attack. `[REVIEW: final incident-notification wording against the actual response process.]`
+We update this policy when our services or data practices change. We will give notice of material changes and ask for a new choice where the changed feature requires your permission.
 
-We will publish approved updates with a version/effective date and provide an appropriate notice of material changes. Privacy questions: pinevela@pinevela.app.
+For privacy questions, including how we handle Google sign-in information or who receives your data, contact [pinevela@pinevela.app](mailto:pinevela@pinevela.app).
+
+## Review before publishing
+
+- Confirm the public notice address, privacy contact and any applicable registration details.
+- Record the approved purpose, legal basis, recipients, processing locations and safeguards for each activity. Review the agreement with each service provider and the responsibilities of housing operators and merchants.
+- Confirm collection notices for identity verification, younger users and uploads sent to an outside content safety service. Review the point-of-use disclosures and any permission required for third-party processing.
+- Verify retention for each record category, backups and completed account deletions. Confirm the process for access, correction, objections and deletion requests.

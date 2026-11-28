@@ -225,6 +225,30 @@ html[data-theme="dark"][data-appearance="product"] dialog[data-dashboard-overlay
   background: var(--pv-dialog-glass) !important;
   border-color: var(--pv-dialog-edge) !important;
 }
+/* The More sheet uses the product palette even when legacy navigation is navy. */
+html[data-theme="light"][data-appearance="product"] .ux-more-panel {
+  --pv-text: var(--pv-sidebar-ink);
+  --pv-muted: var(--pv-sidebar-muted);
+  --pv-heading: var(--pv-blue-navy);
+  --pv-heading-ink: var(--pv-heading);
+  --pv-heading-default-gradient: var(--pv-strong-gradient);
+  --pv-panel: var(--pv-blue-ice);
+  --pv-panel-gradient: none;
+  --pv-edge: var(--pv-sidebar-edge);
+  --pv-focus: var(--pv-blue-primary);
+  --pv-navigation-gradient: var(--pv-strong-gradient);
+  --pv-navigation-selection-edge: var(--pv-blue-primary);
+  background: var(--pv-dialog-glass) !important;
+  border-color: var(--pv-dialog-edge) !important;
+  color: var(--pv-text);
+  box-shadow: 0 16px 48px rgb(0 29 61 / .18) !important;
+}
+html[data-theme="light"][data-appearance="product"] .ux-more-panel button:not(:disabled):not([aria-current="page"]):is(:hover, :focus-visible) {
+  background: var(--pv-sidebar-hover);
+}
+html[data-theme="light"][data-appearance="product"] .ux-more-panel button[aria-current="page"] :is(span, svg) {
+  color: inherit;
+}
 html[data-theme="dark"][data-appearance="product"] dialog[data-dashboard-overlay] .user-price-sheet .market-price-panel {
   background: transparent;
 }

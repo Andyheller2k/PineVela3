@@ -14,17 +14,7 @@ export default defineConfig({
     __PINEVELA_NATIVE_PREVIEW__: String(process.env.PINEVELA_NATIVE_PREVIEW === '1'),
     __PINEVELA_NATIVE_APP__: 'true',
   },
-  plugins: [
-    {
-      name: 'native-local-fonts',
-      enforce: 'pre',
-      transform(source, id) {
-        if (id.split('?')[0] !== path.resolve('src/index.css')) return;
-        return source.replace(/^@import\s+url\(['"]https:\/\/fonts\.googleapis\.com\/[^\n]*\);\s*$/m, '');
-      },
-    },
-    react(), tailwindcss(),
-  ],
+  plugins: [react(), tailwindcss()],
   resolve: { alias: { '@': path.resolve('.') } },
   build: {
     outDir: 'dist-mobile',

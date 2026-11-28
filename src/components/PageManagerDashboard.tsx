@@ -1,4 +1,4 @@
-import { publicAppBase } from '../lib/publicAppUrl';
+import { publicAppBase, roomActivationUrl } from '../lib/publicAppUrl';
 import HelpLink from './HelpLink';
 import { useQuery } from '@tanstack/react-query';
 import React,{ useEffect,useMemo,useState } from 'react';
@@ -15,12 +15,13 @@ import DashboardOverlay from './DashboardOverlay';
 import HostelRegistration from './HostelRegistration';
 import LogoutConfirmationModal from './LogoutConfirmationModal';
 import ManagerAccountControls from './ManagerAccountControls';
-import ManagerDigitalKeysView from './ManagerDigitalKeysView';
+import ManagerDigitalKeysView, { type RoomKeyItem } from './ManagerDigitalKeysView';
 import ManagerPropertyStatusCard,{ managerPropertyLockMessage,managerPropertyReviewState } from './ManagerPropertyStatusCard';
+import ManagerResidenceVerification from './ManagerResidenceVerification';
 import { ManagerMeetingsTab } from './ManagerMeetingsTab';
 import ManagerProfileSettings from './ManagerProfileSettings';
 import MobileNavigation from './MobileNavigation';
-import CompactSidebarNavigation from './CompactSidebarNavigation';
+import DesktopSidebarNavigation from './DesktopSidebarNavigation';
 import OnboardingProgress,{ STAFF_ACCOUNT_STEPS } from './OnboardingProgress';
 import PineLogo from './PineLogo';
 import { ManagerResidenceRequests } from './ResidenceChangeRequests';
@@ -48,7 +49,6 @@ LogOut as LogOutIcon,
 Mail,
 MapPin,
 MessageSquare,
-PanelLeftClose,
 Phone,
 Plus,
 RefreshCw,Scale,
@@ -79,6 +79,8 @@ interface StaffMember {
   assignedBlock: string;
   status: 'Active' | 'On Leave' | 'Off Duty';
 }
+
+type StaffInvitationReceipt = { url: string; email: string; emailSent: boolean; renewed: boolean; accountKey: string };
 
 interface MaintenanceTicket {
   id: string;
@@ -132,13 +134,13 @@ export default function PageManagerDashboard() {
     isPendingOnboarding ? 'notifications' : 'overview'
   );
   // Expanded sidebar and compact side rail share a device preference.
-  const isSidebarCollapsed = false;
   const [isSidebarCompact, setIsSidebarCompact] = useSidebarLayout('manager-dashboard-sidebar');
 
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const clipboard = useClipboardFeedback();
   const [selectedBlock, setSelectedBlock] = useState<any | null>(null);
   const [showRegistration, setShowRegistration] = useState(false);
+  const [registrationScreen, setRegistrationScreen] = useState<'inspection' | 'setup' | null>(null);
   const [showAccountControls, setShowAccountControls] = useState(false);
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const [showWelcomePopup, setShowWelcomePopup] = useState(false);
@@ -152,7 +154,7 @@ export default function PageManagerDashboard() {
 
   // Staff state
   const [staffInvitations, setStaffInvitations] = useState<any[]>([]);
-  const [staffInvitationLink, setStaffInvitationLink] = useState('');
+  const [staffInvitation, setStaffInvitation] = useState<StaffInvitationReceipt | null>(null);
   const [invitationBusy, setInvitationBusy] = useState(false);
   const [staffList, setStaffList] = useState<StaffMember[]>([]);
   const [staffSubTab, setStaffSubTab] = useState<'roster' | 'bargains'>('roster');
@@ -230,7 +232,7 @@ export default function PageManagerDashboard() {
   const [boardRequests, setBoardRequests] = useState<any[]>([]);
 
   // Digital Room Keys & Dispatch state
-  const [roomKeysList, setRoomKeysList] = useState<any[]>([]);
+  const [roomKeysList, setRoomKeysList] = useState<RoomKeyItem[]>([]);
   const [roomAccessAction, setRoomAccessAction] = useState<{ type: 'release'; room: any } | { type: 'reshuffle' } | null>(null);
   const [roomAccessBusy, setRoomAccessBusy] = useState(false);
   const [roomAccessError, setRoomAccessError] = useState<string | null>(null);
@@ -242,7 +244,7 @@ export default function PageManagerDashboard() {
 
   // Digital Dispatch Modal
   const [dispatchModalOpen, setDispatchModalOpen] = useState(false);
-  const [selectedKeyForDispatch, setSelectedKeyForDispatch] = useState<any | null>(null);
+  const [selectedKeyForDispatch, setSelectedKeyForDispatch] = useState<RoomKeyItem | null>(null);
   const [dispatchRecipientEmail, setDispatchRecipientEmail] = useState('');
   const [dispatchCustomNote, setDispatchCustomNote] = useState('');
   const [dispatchSending, setDispatchSending] = useState(false);
@@ -285,8 +287,9 @@ export default function PageManagerDashboard() {
     }
   };
 
-  const triggerToast = (msg: string) => {
-    if (routePopupFeedback(msg, /success|submitted|updated|copied|approved|accepted|retained|removed|dispatched|verified|thank you/i.test(msg) && !/fail|invalid|unable|cannot|could not/i.test(msg) ? 'success' : 'error')) return;
+  const triggerToast = (msg: string, tone?: 'success' | 'error') => {
+    const feedback = tone ?? (/success|submitted|updated|copied|approved|accepted|retained|removed|dispatched|verified|thank you/i.test(msg) && !/fail|invalid|unable|cannot|could not/i.test(msg) ? 'success' : 'error');
+    if (routePopupFeedback(msg, feedback)) return;
     setToastMessage(msg);
     setTimeout(() => setToastMessage(null), 1500);
   };
@@ -376,6 +379,17 @@ export default function PageManagerDashboard() {
     triggerToast(await clipboard.copy(keyId, keyString) ? 'Room key copied to clipboard!' : 'Copy is unavailable. Select the room key to copy it.');
   };
 
+  const handleCopyAccessDetails = async (room: RoomKeyItem) => {
+    const message = [
+      'PineVela room access',
+      `${room.hostelName || 'Residence'} · ${room.blockName} · Room ${room.roomNumber}`,
+      `Room key: ${room.roomKey}`,
+      `Open your Room tab: ${roomActivationUrl()}`,
+    ].join('\n');
+    const copied = await clipboard.copy(`room-access:${room.id}`, message);
+    triggerToast(copied ? 'Room access details copied.' : 'Could not copy the room access details.');
+  };
+
   // Display the registered structure without inventing room types, floors or bed counts.
   const getNormalizedBlocks = (property: any) => {
     const blocks = Array.isArray(property?.blocksList) && property.blocksList.length ? property.blocksList : Array.isArray(property?.blocks) ? property.blocks : [];
@@ -432,6 +446,19 @@ export default function PageManagerDashboard() {
     }
   };
 
+  const showStaffInvitation = (result: { invitationToken?: unknown; email?: unknown; emailSent?: unknown } | null,
+    fallbackEmail: string, renewed: boolean) => {
+    const token = result?.invitationToken;
+    if (typeof token !== 'string' || !/^[a-f0-9]{64}$/.test(token)) {
+      throw new Error('The invitation link could not be retrieved. Renew it from pending staff invitations.');
+    }
+    clipboard.reset();
+    setStaffInvitation({ url: `${publicAppBase()}#/staff-invitation?token=${token}`,
+      email: typeof result?.email === 'string' ? result.email : fallbackEmail,
+      emailSent: result?.emailSent === true, renewed, accountKey: profileAccountKey });
+    setShowAddStaffModal(false);
+  };
+
   const handleAddStaff = async (e: React.FormEvent) => {
     e.preventDefault();
     if (isSubmittingStaff) return;
@@ -462,20 +489,30 @@ export default function PageManagerDashboard() {
         })
       });
 
-      {
-        if (!/^[a-f0-9]{64}$/.test(createdStaff?.invitationToken || '')) throw new Error('The invitation link could not be retrieved. Renew it from pending staff invitations.');
-        setStaffInvitationLink(`${publicAppBase()}#/staff-invitation?token=${createdStaff.invitationToken}`);
-        setNewStaffName(''); setNewStaffPhone(''); setNewStaffEmail('');
-        triggerToast('Invitation created. Share the link with your staff member to verify their work email.');
-        await fetchManagerData();
-        return;
-      }
-      // Deduplicate so duplicate entries are never added to local state
-
+      if (profileAccountRef.current !== profileAccountKey) return;
+      showStaffInvitation(createdStaff, newStaffEmail.trim(), false);
+      setNewStaffName(''); setNewStaffPhone(''); setNewStaffEmail('');
+      void fetchManagerData();
     } catch (err: any) {
-      triggerToast(err.message || 'Failed to enroll staff member.');
+      if (profileAccountRef.current === profileAccountKey) triggerToast(err.message || 'Failed to enroll staff member.', 'error');
     } finally {
       setIsSubmittingStaff(false);
+    }
+  };
+
+  const handleRenewStaffInvitation = async (invite: { id: string; email: string }) => {
+    setInvitationBusy(true);
+    try {
+      const result = await apiFetch(`/api/staff/invitations/${invite.id}/rotate`, { method: 'POST', body: '{}' });
+      if (profileAccountRef.current !== profileAccountKey) return;
+      showStaffInvitation(result, invite.email, true);
+      void fetchManagerData();
+    } catch (error) {
+      if (profileAccountRef.current === profileAccountKey) {
+        triggerToast(error instanceof Error ? error.message : 'The invitation could not be renewed.', 'error');
+      }
+    } finally {
+      setInvitationBusy(false);
     }
   };
 
@@ -712,18 +749,13 @@ export default function PageManagerDashboard() {
 
   const openPropertyRegistration = () => {
     if (showWelcomePopup) dismissManagerWelcome();
+    setRegistrationScreen(!primaryProperty || propertyReview.kind === 'verification-corrections' ? 'inspection' : 'setup');
     setShowRegistration(true);
     setActiveTab('registration');
   };
 
   const openRegistrationTab = () => {
     if (showWelcomePopup) dismissManagerWelcome();
-    const needsForm = Boolean(primaryProperty &&
-      (primaryProperty.registrationStatus === 'more_info_required' ||
-        primaryProperty.registrationStatus === 'not_submitted' ||
-        primaryProperty.registrationRequired));
-    if (needsForm) setShowRegistration(true);
-    else setShowRegistration(false);
     setActiveTab('registration');
   };
 
@@ -898,188 +930,33 @@ export default function PageManagerDashboard() {
             }
           , { id: 'settings', label: 'Settings', icon: Settings, locked: false, group: 'Account' }]} />
 
-      {/* SIDEBAR: PURELY STATIC / FIXED ICE-BLUE FROSTY BLUE WITH CURVED EDGES & BLUE GLOW */}
-
-      {isSidebarCompact && <CompactSidebarNavigation id="manager-dashboard-sidebar" label="Manager navigation sidebar"
-        activeTab={activeTab} onExpand={() => setIsSidebarCompact(false)} items={[
-          { id: 'registration', label: primaryProperty?.registrationRequired ? 'Register' : 'Status', icon: Building2 },
-          { id: 'overview', label: 'Overview', icon: ShieldCheck, locked: !hasApprovedProperty },
-          { id: 'properties', label: 'Properties', icon: Building2, locked: !hasApprovedProperty },
-          { id: 'blocks', label: 'Blocks', icon: Layers, locked: !hasApprovedProperty },
-          { id: 'staff', label: 'Staff', icon: Users, locked: !hasApprovedProperty, badge: staffBargains.filter(b => (b.status || '').toLowerCase() === 'pending').length || staffList.length },
-          { id: 'maintenance', label: 'Fixes', icon: Wrench, locked: !hasApprovedProperty, hasUpdates: hasUnviewedMaintenanceLogs, badge: maintenanceIssues.filter(i => !i.withdrawn && !i.closedByManager && (i.status === 'Pending' || i.status === 'Resolved' || i.rescheduleRequested || i.staffRescheduleRequested || i.staffDeclined)).length || activeIssues },
-          { id: 'meetings', label: 'Meetings', icon: CalendarCheck, locked: !hasApprovedProperty },
-          { id: 'notifications', label: 'Alerts', icon: Bell, badge: systemUnreadCount },
-          { id: 'settings', label: 'Settings', icon: Settings }
-        ]} onSelect={id => id === 'registration' ? openRegistrationTab() : setActiveTab(id as any)} onSignOut={() => setShowLogoutConfirm(true)} />}
-      {!isSidebarCompact && <aside id="manager-dashboard-sidebar" data-portal-navigation="sidebar" data-sidebar-collapsed="false" data-brand-surface="inverse" aria-label="Manager navigation sidebar" className={`hidden lg:flex ${isSidebarCollapsed ? 'w-20 p-4' : 'w-72 p-6'} my-6 ml-6 h-[calc(100vh-3rem)] bg-gradient-to-br from-sky-100/90 via-blue-100/85 to-amber-50/40 backdrop-blur-3xl border border-sky-200/80 shadow-2xl rounded-3xl flex flex-col justify-between shrink-0 overflow-y-auto z-20 transition-all duration-300 relative`}>
-        <button onClick={() => setIsSidebarCompact(true)} title="Minimize sidebar" aria-label="Minimize sidebar" data-sidebar-toggle aria-controls="manager-dashboard-sidebar" aria-expanded="true" className="absolute top-3 right-3 p-2 rounded-xl text-slate-500 hover:text-blue-700 hover:bg-white/70 cursor-pointer"><PanelLeftClose className="w-4 h-4" /></button>
-
-        <div className="space-y-6">
-          {/* Logo & Header */}
-          <div className={`flex items-center ${isSidebarCollapsed ? 'justify-center' : 'space-x-3 px-2'}`}>
-            <PineLogo size={isSidebarCollapsed ? 30 : 36} hideText={isSidebarCollapsed} />
-            {!isSidebarCollapsed && (
-              <div>
-                <h1 className="text-sm font-extrabold tracking-tight bg-gradient-to-r from-blue-900 to-cyan-800 bg-clip-text text-transparent">
-                  PineVela Manager
-                </h1>
-                <p className="text-[10px] font-medium text-blue-600/70 uppercase tracking-widest">Property Operations</p>
-              </div>
-            )}
-          </div>
-
-          {/* Manager Profile Pill */}
-          <div className={`p-3 bg-white/70 border border-blue-200/60 rounded-2xl flex items-center ${isSidebarCollapsed ? 'justify-center' : 'justify-between'} shadow-sm overflow-hidden`}>
-            <div className="flex items-center gap-3 overflow-hidden">
-              <img 
-                src={user?.photo || user?.avatar || (user as any)?.photoUrl || 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80'} 
-                alt="Manager Avatar" 
-                className="w-10 h-10 rounded-xl object-cover border border-blue-200 shadow-sm shrink-0"
-              />
-              {!isSidebarCollapsed && (
-                <div className="overflow-hidden">
-                  <div className="text-xs font-bold text-slate-900 truncate">{user?.name || 'Property Manager'}</div>
-                  <div className="text-[10px] font-semibold text-emerald-700 flex items-center gap-1">
-                    <CheckCircle2 className="w-3 h-3 text-emerald-600 inline shrink-0" />
-                    <span className="truncate">Verified Manager</span>
-                  </div>
-                </div>
-              )}
-            </div>
-            {!isSidebarCollapsed && (
-              <div className="flex items-center gap-1 shrink-0">
-                <button
-                  onClick={() => setActiveTab('settings')}
-                  title="Manager Profile Settings"
-                  className="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-100/50 rounded-lg transition-colors cursor-pointer"
-                >
-                  <Settings className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            )}
-          </div>
-
-          {/* Navigation Tabs */}
-          <nav className="space-y-1.5">
-            {!isSidebarCollapsed && (
-              <p className="px-3 text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-2">Operations Center</p>
-            )}
-            {[
-              { id: 'registration', label: primaryProperty?.registrationRequired ? 'Register Property' : 'Property Status', icon: Building2, sub: 'Residence registration review', locked: false },
-              { id: 'overview', label: 'Dashboard Overview', icon: ShieldCheck, sub: 'Live metrics & activity', locked: !hasApprovedProperty },
-              { id: 'properties', label: 'My Properties', icon: Building2, sub: 'Registered residence space', locked: !hasApprovedProperty },
-              { id: 'blocks', label: 'Blocks & Rooms', icon: Layers, sub: 'Interactive 3D structure', locked: !hasApprovedProperty },
-              { 
-                id: 'staff', 
-                label: 'Staff Management', 
-                icon: Users, 
-                badge: (staffBargains.filter(b => (b.status || '').toLowerCase() === 'pending').length) > 0
-                  ? (staffBargains.filter(b => (b.status || '').toLowerCase() === 'pending').length)
-                  : (staffList.length > 0 ? staffList.length : null),
-                isRed: (staffBargains.filter(b => (b.status || '').toLowerCase() === 'pending').length) > 0,
-                sub: 'Security, desk & team', 
-                locked: !hasApprovedProperty 
-              },
-              { 
-                id: 'maintenance', 
-                label: 'Maintenance Hub', 
-                icon: Wrench, 
-                badge: maintenanceIssues.filter(i => !i.withdrawn && !i.closedByManager && (i.status === 'Pending' || i.status === 'Resolved' || i.rescheduleRequested || i.staffRescheduleRequested || i.staffDeclined)).length > 0
-                  ? maintenanceIssues.filter(i => !i.withdrawn && !i.closedByManager && (i.status === 'Pending' || i.status === 'Resolved' || i.rescheduleRequested || i.staffRescheduleRequested || i.staffDeclined)).length
-                  : (activeIssues > 0 ? activeIssues : null),
-                isRed: maintenanceIssues.some(i => !i.withdrawn && !i.closedByManager && (i.status === 'Pending' || i.status === 'Resolved' || i.rescheduleRequested || i.staffRescheduleRequested || i.staffDeclined)),
-                isBeamingRed: hasUnviewedMaintenanceLogs,
-                sub: 'Dispatch & tickets', 
-                locked: !hasApprovedProperty 
-              },
-              { id: 'meetings', label: 'Meeting Requests', icon: CalendarCheck, sub: 'Student & staff appointments', locked: !hasApprovedProperty },
-              { 
-                id: 'notifications', 
-                label: 'Notifications & Board', 
-                icon: Bell, 
-                badge: systemUnreadCount || null,
-                isRed: (systemNotifications || []).some(n => !n.read),
-                sub: 'Alerts & Admin direct line', 
-                locked: false 
-              },
-              { id: 'settings', label: 'Settings', icon: Settings, sub: 'Profile & account security', locked: false }
-            ].map(tab => {
-              const Icon = tab.icon;
-              const isActive = activeTab === tab.id;
-              const isLocked = tab.locked;
-              const isBeaming = Boolean((tab as any).isBeamingRed && !isLocked);
-
-              return (
-                <button
-                  key={tab.id}
-                  aria-current={activeTab === tab.id ? 'page' : undefined}
-                  onClick={() => !isLocked && (tab.id === 'registration' ? openRegistrationTab() : setActiveTab(tab.id as any))}
-                  disabled={isLocked}
-                  title={tab.label}
-                  className={`w-full flex items-center ${isSidebarCollapsed ? 'justify-center' : 'justify-between'} px-3.5 py-3 rounded-2xl font-medium transition-all duration-300 text-left group relative ${
-                    isLocked ? 'opacity-40 cursor-not-allowed text-slate-400' : 'cursor-pointer'
-                  } ${
-                    isBeaming && !isActive
-                      ? 'bg-gradient-to-r from-red-600 via-rose-600 to-red-700 text-white shadow-xl shadow-red-500/50 ring-4 ring-red-400/50 animate-pulse border border-red-300'
-                      : isActive && !isLocked
-                      ? 'bg-blue-600 text-white shadow-xl shadow-blue-500/40 border border-blue-400/50 ring-2 ring-blue-400/20'
-                      : !isLocked ? 'text-slate-700 hover:text-slate-900 hover:bg-blue-200/50' : ''
-                  }`}
-                >
-                  <div className="flex items-center space-x-3 overflow-hidden">
-                    <div className={`w-8 h-8 rounded-xl flex items-center justify-center transition-colors shrink-0 ${
-                      isBeaming && !isActive ? 'bg-white/20 text-white' :
-                      isActive && !isLocked ? 'bg-white/20 text-white' : 
-                      isLocked ? 'bg-slate-200 text-slate-400' : 'bg-blue-200/70 text-blue-700 group-hover:bg-blue-300/80'
-                    }`}>
-                      {isLocked ? <AlertCircle className="w-4 h-4" /> : <Icon className="w-4 h-4" />}
-                    </div>
-                    {!isSidebarCollapsed && (
-                      <div className="overflow-hidden">
-                        <div className="text-xs font-semibold tracking-wide flex items-center gap-1.5 truncate">
-                          {isBeaming && !isActive && (
-                            <span className="relative flex h-2 w-2 shrink-0">
-                              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-75"></span>
-                              <span className="relative inline-flex rounded-full h-2 w-2 bg-white"></span>
-                            </span>
-                          )}
-                          <span>{tab.label}</span>
-                        </div>
-                        <div className={`text-[10px] font-normal truncate ${isBeaming && !isActive ? 'text-red-100 font-semibold' : isActive && !isLocked ? 'text-blue-100' : 'text-slate-500'}`}>{tab.sub}</div>
-                      </div>
-                    )}
-                  </div>
-                  {!isSidebarCollapsed && tab.badge && !isLocked ? (
-                    <span className={`px-2 py-0.5 text-[10px] font-bold rounded-full shadow-sm ${
-                      isBeaming && !isActive
-                        ? 'bg-white text-red-700 font-black animate-bounce shadow-md'
-                        : tab.isRed ? 'bg-red-600 text-white animate-pulse ring-2 ring-red-300' : 'bg-blue-100 text-blue-800'
-                    }`}>
-                      {tab.badge}
-                    </span>
-                  ) : null}
-                </button>
-              );
-            })}
-          </nav>
-        </div>
-
-        {/* Logout Button Box */}
-        <div className="pt-4 border-t border-sky-200/80 mt-4">
-          <button
-            onClick={handleLogout}
-            title="Sign Out"
-            className={`w-full flex items-center justify-center ${isSidebarCollapsed ? 'p-2.5' : 'space-x-2 px-4 py-2.5'} bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 rounded-2xl font-semibold text-xs transition-all shadow-sm cursor-pointer`}
-          >
-            <LogOutIcon className="w-4 h-4 shrink-0" />
-            {!isSidebarCollapsed && <span>Sign Out</span>}
+      <DesktopSidebarNavigation id="manager-dashboard-sidebar" label="Manager navigation sidebar" heading="Manager Dashboard"
+        compact={isSidebarCompact} activeTab={activeTab} onLayoutChange={setIsSidebarCompact} onSignOut={handleLogout}
+        onSelect={id => id === 'registration' ? openRegistrationTab() : setActiveTab(id as typeof activeTab)}
+        profile={<>
+          <img src={user?.photo || user?.avatar || (user as any)?.photoUrl || 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80'}
+            alt="" className="h-9 w-9 shrink-0 rounded-full object-cover" />
+          <div className="pv-sidebar-account"><span>{user?.name || 'Property Manager'}</span><span>Verified Manager</span></div>
+          <button type="button" title="Manager Profile Settings" aria-label="Manager Profile Settings" onClick={() => setActiveTab('settings')}>
+            <Settings size={17} aria-hidden="true" />
           </button>
-        <div className="flex justify-center pt-3"><HelpLink compact={isSidebarCollapsed} /></div>
-        </div>
-
-      </aside>}
-
+        </>}
+        items={[
+          { id: 'registration', label: 'Property Status', icon: Building2 },
+          { id: 'overview', label: 'Dashboard Overview', icon: ShieldCheck, locked: !hasApprovedProperty },
+          { id: 'properties', label: 'My Properties', icon: Building2, locked: !hasApprovedProperty },
+          { id: 'blocks', label: 'Blocks & Rooms', icon: Layers, locked: !hasApprovedProperty },
+          { id: 'staff', label: 'Staff Management', icon: Users, locked: !hasApprovedProperty,
+            badge: staffBargains.filter(request => (request.status || '').toLowerCase() === 'pending').length || staffList.length,
+            hasUpdates: staffBargains.some(request => (request.status || '').toLowerCase() === 'pending') },
+          { id: 'maintenance', label: 'Maintenance Hub', icon: Wrench, locked: !hasApprovedProperty,
+            badge: maintenanceIssues.filter(issue => !issue.withdrawn && !issue.closedByManager && (issue.status === 'Pending' || issue.status === 'Resolved' || issue.rescheduleRequested || issue.staffRescheduleRequested || issue.staffDeclined)).length || activeIssues,
+            hasUpdates: hasUnviewedMaintenanceLogs || maintenanceIssues.some(issue => !issue.withdrawn && !issue.closedByManager && (issue.status === 'Pending' || issue.status === 'Resolved' || issue.rescheduleRequested || issue.staffRescheduleRequested || issue.staffDeclined)) },
+          { id: 'meetings', label: 'Meeting Requests', icon: CalendarCheck, locked: !hasApprovedProperty },
+          { id: 'notifications', label: 'Notifications & Board', icon: Bell, badge: systemUnreadCount, hasUpdates: systemUnreadCount > 0 },
+          { id: 'settings', label: 'Settings', icon: Settings }
+        ]}
+      />
 
       {/* MAIN CONTENT AREA */}
       <main className={`dashboard-centered-content flex-1 p-6 pb-28 lg:p-10 lg:pb-10 space-y-8 overflow-y-auto h-full relative`}>
@@ -1088,15 +965,24 @@ export default function PageManagerDashboard() {
         {welcomeError && <div role="alert" className="relative z-10 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-300 bg-rose-50 p-3 text-sm font-semibold text-rose-800">
           <span>{welcomeError}</span><button type="button" onClick={retryManagerWelcome} className="rounded-lg border border-rose-400 px-3 py-1.5 font-bold">Retry</button>
         </div>}
-        {activeTab !== 'registration' && activeTab !== 'notifications' && ((primaryProperty?.registrationRequired || primaryProperty?.registrationStatus === 'more_info_required')) && !showRegistration && <div className="relative z-10 flex flex-col gap-4 rounded-2xl border border-blue-200 bg-blue-50 p-5 sm:flex-row sm:items-center sm:justify-between dark:border-cyan-900 dark:bg-slate-900">
+        {activeTab !== 'registration' && activeTab !== 'notifications' && primaryProperty && (propertyReview.kind === 'setup' || propertyReview.kind === 'corrections') && !showRegistration && <div className="relative z-10 flex flex-col gap-4 rounded-2xl border border-blue-200 bg-blue-50 p-5 sm:flex-row sm:items-center sm:justify-between dark:border-cyan-900 dark:bg-slate-900">
           <div><h2 className="font-bold text-blue-950 dark:text-cyan-100">{primaryProperty.registrationStatus === 'more_info_required' ? 'Residence corrections requested' : 'Complete residence registration'}</h2>
             <p className="mt-1 text-sm text-slate-700 dark:text-slate-200">{primaryProperty.registrationStatus === 'more_info_required' ? 'An administrator requested more information. Open your saved registration, review the feedback and submit your corrections.' : 'Your manager account is verified. Add the property photographs and actual room configuration for residence review.'}</p></div>
           <button type="button" onClick={openPropertyRegistration} className="shrink-0 rounded-xl bg-blue-700 px-5 py-3 font-bold text-white hover:bg-blue-800">{primaryProperty.registrationStatus === 'more_info_required' ? 'Review & Correct Registration' : 'Complete Registration'}</button>
         </div>}
         {/* Keep the draft mounted when moving between dashboard tabs. */}
-        {showRegistration && (
-          <div className={`relative z-10 h-full ${activeTab === 'registration' ? 'animate-fadeIn' : 'hidden'}`} inert={activeTab !== 'registration'}>
-            <div className="bg-white border border-blue-200/50 rounded-3xl shadow-2xl p-0 md:p-2 overflow-y-auto h-full max-h-[calc(100vh-4rem)]">
+        {registrationScreen && (
+          <div className={`relative z-10 h-full ${activeTab === 'registration' && showRegistration ? 'animate-fadeIn' : 'hidden'}`} inert={activeTab !== 'registration' || !showRegistration}>
+            {registrationScreen === 'inspection' ? (
+              <ManagerResidenceVerification property={primaryProperty}
+                onBack={() => setShowRegistration(false)}
+                onSubmitted={() => {
+                  setShowRegistration(false);
+                  setRegistrationScreen(null);
+                  triggerToast('Residence inspection requested.');
+                  void fetchManagerData();
+                }} />
+            ) : <div className="bg-white border border-blue-200/50 rounded-3xl shadow-2xl p-0 md:p-2 overflow-y-auto h-full max-h-[calc(100vh-4rem)]">
               <HostelRegistration 
                 onSuccess={(h) => {
                   setProperties([h]);
@@ -1104,12 +990,13 @@ export default function PageManagerDashboard() {
                   triggerToast('Hostel Registration Submitted to Admin for Review!');
                   void fetchManagerData();
                   setShowRegistration(false);
+                  setRegistrationScreen(null);
                   setActiveTab('registration');
                 }} 
-                onCancel={() => setActiveTab('notifications')}
+                onCancel={() => setShowRegistration(false)}
                 currentUserId={user?.id}
               />
-            </div>
+            </div>}
           </div>
         )}
         {activeTab === 'registration' && !showRegistration &&
@@ -1453,7 +1340,7 @@ export default function PageManagerDashboard() {
                     <div>
                       <p className="font-bold text-amber-950">Manager Digital Access Security</p>
                       <p className="text-amber-800 mt-0.5">
-                        Each room is assigned an automated, secure 6-digit cryptographic key (e.g. <span className="font-mono font-bold bg-amber-200/80 px-1 py-0.5 rounded text-amber-950">PINECREST-A-XXXXXX</span>). Students require this key during registration to link their room console.
+                        Residents enter their digital key in the Room tab to activate their room. Use Send key to deliver it to their PineVela notifications.
                       </p>
                     </div>
                   </div>
@@ -1479,13 +1366,12 @@ export default function PageManagerDashboard() {
                   onSelectBlock={(block) => setSelectedBlock(block)}
                   onRefreshKeys={fetchRoomKeys}
                   loadingKeys={loadingRoomKeys}
-                  primaryProperty={primaryProperty}
                   onOpenDispatch={(keyItem) => {
                     setSelectedKeyForDispatch({
                       ...keyItem,
                       hostelName: keyItem.hostelName || primaryProperty?.name
                     });
-                    setDispatchRecipientEmail('');
+                    setDispatchRecipientEmail(keyItem.assignedStudentEmail?.trim() || '');
                     dispatchRequestRef.current = null;
                     setDispatchKeyCurrent(true);
                     setDispatchCustomNote(`Welcome! Here is your official PineVela digital room key for room ${keyItem.roomNumber} (${keyItem.blockName}).`);
@@ -1504,7 +1390,7 @@ export default function PageManagerDashboard() {
             )}
 
             {/* TAB 4: STAFF MANAGEMENT */}
-            {activeTab === 'staff' && true && staffInvitations.length > 0 && <section className="relative z-10 space-y-3 rounded-2xl border border-blue-200 bg-white p-5 dark:border-cyan-900 dark:bg-slate-900"><h2 className="font-bold">Pending staff invitations</h2>{staffInvitations.map(invite => <div key={invite.id} className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-3"><div><p className="text-sm font-semibold">{invite.name}</p><p className="text-xs break-all">{invite.email} · {new Date(invite.expires_at).getTime() <= Date.now() ? 'Expired link' : 'Awaiting email verification'}</p></div><div className="flex gap-3"><button disabled={invitationBusy} className="min-h-11 text-sm font-bold text-blue-700 dark:text-cyan-300" onClick={async () => {setInvitationBusy(true);try {const result=await apiFetch(`/api/staff/invitations/${invite.id}/rotate`,{method:'POST',body:'{}'});setStaffInvitationLink(`${publicAppBase()}#/staff-invitation?token=${result.invitationToken}`);setShowAddStaffModal(true);await fetchManagerData();}catch(e:any){triggerToast(e.message);}finally{setInvitationBusy(false);}}}>Renew invitation link</button><button disabled={invitationBusy} className="min-h-11 text-sm text-rose-700 dark:text-rose-300" onClick={async()=>{setInvitationBusy(true);try{await apiFetch(`/api/staff/invitations/${invite.id}`,{method:'DELETE'});await fetchManagerData();triggerToast('Invitation cancelled.');}catch(e:any){triggerToast(e.message);}finally{setInvitationBusy(false);}}}>Cancel invitation</button></div></div>)}</section>}
+            {activeTab === 'staff' && true && staffInvitations.length > 0 && <section className="relative z-10 space-y-3 rounded-2xl border border-blue-200 bg-white p-5 dark:border-cyan-900 dark:bg-slate-900"><h2 className="font-bold">Pending staff invitations</h2>{staffInvitations.map(invite => <div key={invite.id} className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-3"><div><p className="text-sm font-semibold">{invite.name}</p><p className="text-xs break-all">{invite.email} · {new Date(invite.expires_at).getTime() <= Date.now() ? 'Expired link' : 'Awaiting email verification'}</p></div><div className="flex gap-3"><button disabled={invitationBusy} className="min-h-11 text-sm font-bold text-blue-700 dark:text-cyan-300" onClick={() => void handleRenewStaffInvitation(invite)}>Renew invitation link</button><button disabled={invitationBusy} className="min-h-11 text-sm text-rose-700 dark:text-rose-300" onClick={async()=>{setInvitationBusy(true);try{await apiFetch(`/api/staff/invitations/${invite.id}`,{method:'DELETE'});await fetchManagerData();triggerToast('Invitation cancelled.');}catch(e:any){triggerToast(e.message);}finally{setInvitationBusy(false);}}}>Cancel invitation</button></div></div>)}</section>}
             {activeTab === 'staff' && (
               <div className="animate-fadeIn relative z-10 space-y-6">
                 <div className="bg-white/70 border border-blue-200/50 p-6 md:p-8 rounded-3xl backdrop-blur-xl shadow-lg space-y-6">
@@ -1569,7 +1455,7 @@ export default function PageManagerDashboard() {
                           {staffList.filter(s => s.status === 'Active').length} Active Personnel Assigned to Property
                         </span>
                         <button 
-                          onClick={() => {setStaffInvitationLink('');setShowAddStaffModal(true);}}
+                          onClick={() => setShowAddStaffModal(true)}
                           className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs px-4 py-2.5 rounded-xl shadow-md transition-all cursor-pointer"
                         >
                           <Plus className="w-4 h-4" />
@@ -2959,7 +2845,7 @@ export default function PageManagerDashboard() {
       {/* ======================================================== */}
       {dispatchModalOpen && selectedKeyForDispatch && (
         <DashboardOverlay aria-label="Send Room Key to PineVela Notifications" onClose={() => { if (!dispatchPendingRef.current) setDispatchModalOpen(false); }} className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-md animate-fadeIn">
-          <div data-popup-card className="bg-white/95 rounded-[2rem] max-w-lg w-full p-6 sm:p-8 shadow-2xl border border-blue-100 backdrop-blur-2xl space-y-5 animate-scaleUp">
+          <div data-popup-card className="max-h-[calc(100dvh-2rem)] overflow-y-auto bg-white/95 rounded-[2rem] max-w-lg w-full p-6 sm:p-8 shadow-2xl border border-blue-100 backdrop-blur-2xl space-y-5 animate-scaleUp">
             
             {/* Modal Header */}
             <div className="flex items-start justify-between border-b border-slate-100 pb-4">
@@ -2992,17 +2878,24 @@ export default function PageManagerDashboard() {
                 </span>
               </div>
               
-              <div className="p-3 bg-slate-900 text-cyan-300 rounded-xl font-mono text-sm font-black tracking-widest flex items-center justify-between shadow-inner">
-                <span className="select-all">{dispatchKeyCurrent ? selectedKeyForDispatch.roomKey : 'Key replaced — refresh the room list'}</span>
+              <div className="p-3 bg-slate-900 text-cyan-300 rounded-xl font-mono text-sm font-black tracking-widest flex items-center justify-between gap-2 shadow-inner">
+                <span className="min-w-0 break-words select-all">{dispatchKeyCurrent ? selectedKeyForDispatch.roomKey : 'Key replaced — refresh the room list'}</span>
                 {dispatchKeyCurrent && <button
                   type="button"
                   onClick={() => handleCopyKey(selectedKeyForDispatch.roomKey, 'modal-key')}
-                  className="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white rounded-lg text-xs font-sans font-bold flex items-center gap-1 transition-colors cursor-pointer"
+                  className="shrink-0 px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white rounded-lg text-xs font-sans font-bold flex items-center gap-1 transition-colors cursor-pointer"
                 >
                   <Copy className="w-3.5 h-3.5" />
-                  <span>{clipboard.copiedId === 'modal-key' ? 'Copied' : 'Copy'}</span>
+                  <span>{clipboard.copiedId === 'modal-key' ? 'Copied' : 'Copy key'}</span>
                 </button>}
               </div>
+              {dispatchKeyCurrent && <button
+                type="button"
+                onClick={() => void handleCopyAccessDetails(selectedKeyForDispatch)}
+                className="min-h-11 px-2 text-xs font-bold text-blue-700 hover:underline"
+              >
+                {clipboard.copiedId === `room-access:${selectedKeyForDispatch.id}` ? 'Copied' : 'Copy key & link'}
+              </button>}
             </div>
 
             {/* Alerts */}
@@ -3022,13 +2915,17 @@ export default function PageManagerDashboard() {
 
             {/* Dispatch Form */}
             <form onSubmit={handleSendDigitalKey} className="space-y-4">
-              <p className="text-xs leading-relaxed text-slate-600">Enter their verified PineVela login email or verified resident email. The key appears in their user account notifications. Delivery does not reserve or activate the room.</p>
+              <p className="text-xs leading-relaxed text-slate-600">
+                {selectedKeyForDispatch.isAssigned || selectedKeyForDispatch.status === 'Occupied' || selectedKeyForDispatch.status === 'Assigned'
+                  ? 'Resend this key to the current resident using their verified PineVela login or resident email.'
+                  : 'Enter the recipient’s verified PineVela login or resident email.'} The key goes to their PineVela notifications.
+              </p>
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1 flex items-center gap-1">
                   <Mail className="w-3.5 h-3.5 text-blue-600" />
                   <span>Recipient’s verified email</span>
                 </label>
-                <input aria-label="Recipient’s verified email" type="email" required maxLength={254}
+                <input aria-label="Recipient’s verified email" type="email" autoComplete="off" required maxLength={254}
                   disabled={dispatchSending || Boolean(dispatchSuccessMsg)}
                   value={dispatchRecipientEmail} onChange={(e) => setDispatchRecipientEmail(e.target.value)}
                   className="w-full text-xs font-semibold p-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-blue-500 transition-all" />
@@ -3081,14 +2978,14 @@ export default function PageManagerDashboard() {
 
       {/* ADD STAFF MODAL */}
       {showAddStaffModal && (
-        <DashboardOverlay aria-label="Add Staff Member" onClose={() => setShowAddStaffModal(false)} className="fixed inset-0 bg-slate-950/60 backdrop-blur-md flex items-center justify-center p-4 z-[999] overflow-y-auto">
+        <DashboardOverlay aria-label="Add Staff Member" onClose={isSubmittingStaff ? null : () => setShowAddStaffModal(false)} className="fixed inset-0 bg-slate-950/60 backdrop-blur-md flex items-center justify-center p-4 z-[999] overflow-y-auto">
           <div data-popup-card className="onboarding-fields my-auto max-h-[calc(100dvh-2rem)] overflow-y-auto bg-white rounded-3xl p-6 md:p-8 max-w-lg w-full shadow-2xl border border-slate-200 space-y-6 relative z-[1000] text-slate-900">
             <div className="flex justify-between items-center border-b border-slate-100 pb-4">
               <div>
                 <h3 className="text-lg font-bold text-slate-900">Add Staff Member</h3>
                 <p className="text-xs text-slate-500 mt-0.5">Tied to {primaryProperty?.name || 'this property'}</p>
               </div>
-              <button aria-label="Close dialog" onClick={() => setShowAddStaffModal(false)} className="text-slate-400 hover:text-slate-600 cursor-pointer">
+              <button aria-label="Close dialog" disabled={isSubmittingStaff} onClick={() => setShowAddStaffModal(false)} className="text-slate-400 hover:text-slate-600 cursor-pointer">
                 <XCircle className="w-5 h-5" />
               </button>
             </div>
@@ -3105,7 +3002,6 @@ export default function PageManagerDashboard() {
               </div>
             </div>
 
-            {staffInvitationLink && <div className="space-y-3 rounded-xl border border-blue-200 p-4"><p role="status" className="text-sm">Share this private invitation with the intended staff member. It expires after 24 hours.</p><input aria-label="Staff invitation link" readOnly value={staffInvitationLink} className="w-full rounded-lg border border-slate-300 p-2 text-xs" /><button type="button" onClick={async () => { triggerToast(await clipboard.copy('staff-invitation', staffInvitationLink) ? 'Invitation link copied.' : 'Copy is unavailable. Select the link above to copy it.'); }} className="min-h-11 text-sm font-bold text-blue-700">{clipboard.copiedId === 'staff-invitation' ? 'Copied' : 'Copy invitation link'}</button></div>}
             <form onSubmit={handleAddStaff} className="space-y-4">
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">Full Name <span className="text-rose-500">*</span></label>
@@ -3198,6 +3094,7 @@ export default function PageManagerDashboard() {
               <div className="flex justify-end gap-3 pt-4 border-t border-slate-100">
                 <button 
                   type="button" 
+                  disabled={isSubmittingStaff}
                   onClick={() => setShowAddStaffModal(false)}
                   className="px-4 py-2 text-xs font-bold text-slate-500 hover:text-slate-800 cursor-pointer"
                 >
@@ -3219,6 +3116,37 @@ export default function PageManagerDashboard() {
                 </button>
               </div>
             </form>
+          </div>
+        </DashboardOverlay>
+      )}
+
+      {staffInvitation?.accountKey === profileAccountKey && (
+        <DashboardOverlay aria-label={staffInvitation.renewed ? 'Staff invitation renewed' : 'Staff invitation created'}
+          onClose={() => setStaffInvitation(null)} className="fixed inset-0 flex items-center justify-center overflow-y-auto bg-slate-950/60 p-4 backdrop-blur-md">
+          <div data-popup-card className="onboarding-fields my-auto w-full max-w-md space-y-4 rounded-3xl border border-slate-200 bg-white p-5 text-slate-900 shadow-xl sm:p-6 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100">
+            <div role="status" className="flex items-center gap-2 text-emerald-800 dark:text-emerald-200">
+              <CheckCircle2 className="h-6 w-6 shrink-0" aria-hidden="true" />
+              <h3 className="text-lg font-bold">{staffInvitation.renewed ? 'Staff invitation renewed' : 'Staff invitation created'}</h3>
+            </div>
+            <p className="break-words text-sm">{staffInvitation.emailSent
+              ? <>An invitation email was sent to <strong>{staffInvitation.email}</strong>.</>
+              : <>Email sending could not be confirmed. Copy the private link and share it with <strong>{staffInvitation.email}</strong>.</>}</p>
+            <p className="text-sm">The link opens PineVela so the staff member can choose a password and verify their work email. It expires in 24 hours.</p>
+            <label className="block text-sm font-semibold">
+              Staff invitation link
+              <input className="mt-1 min-h-11 w-full rounded-xl border border-slate-300 p-2.5 text-xs dark:border-slate-600"
+                readOnly value={staffInvitation.url} onFocus={event => event.currentTarget.select()} />
+            </label>
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              <button type="button" className="pv-secondary-action min-h-11 rounded-xl border border-slate-300 px-3 text-sm font-semibold dark:border-slate-600"
+                onClick={async () => {
+                  if (!await clipboard.copy('staff-invitation', staffInvitation.url)) {
+                    triggerToast('Copy is unavailable. Select the link above to copy it.', 'error');
+                  }
+                }}>{clipboard.copiedId === 'staff-invitation' ? 'Copied' : 'Copy invitation link'}</button>
+              <button type="button" onClick={() => setStaffInvitation(null)}
+                className="pv-primary-action min-h-11 rounded-xl bg-blue-700 px-6 text-sm font-bold text-white">OK</button>
+            </div>
           </div>
         </DashboardOverlay>
       )}
@@ -3268,24 +3196,20 @@ export default function PageManagerDashboard() {
 
               <p className="text-sm font-semibold leading-relaxed">
                 Hello, <strong>{user?.name || 'Manager'}</strong>! Your manager portal is ready.{' '}
-                {hasApprovedProperty || user?.hasApprovedHostel === true
+                {hasApprovedProperty
                   ? 'Your approved property tools are available in the dashboard.'
-                  : propertyReview.kind === 'pending'
-                    ? 'Your residence registration is under administrator review. You can check its status from your manager portal.'
-                    : propertyReview.kind === 'corrections' || propertyReview.kind === 'rejected'
-                      ? 'Your residence review needs attention. Open Property Status to read the decision.'
-                      : 'Register your residence property to start verification and unlock its management tools.'}
+                  : propertyReview.detail}
               </p>
 
               <div className="pt-2">
                 <button
-                  onClick={hasApprovedProperty || user?.hasApprovedHostel === true
+                  onClick={hasApprovedProperty
                     ? () => { dismissManagerWelcome(); setActiveTab('overview'); }
-                    : openRegistrationTab}
+                    : propertyReview.kind === 'setup' ? openPropertyRegistration : openRegistrationTab}
                   className="pv-onboarding-action w-full py-4 active:scale-98 font-black rounded-2xl text-sm shadow-xl transition-all flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <Building2 className="w-5 h-5" />
-                  <span>{hasApprovedProperty || user?.hasApprovedHostel === true ? 'Open Manager Dashboard' : propertyReview.kind === 'setup' ? 'Register Your Property' : 'View Property Status'}</span>
+                  <span>{hasApprovedProperty ? 'Open Manager Dashboard' : propertyReview.kind === 'setup' ? 'Register Your Property' : 'View Property Status'}</span>
                 </button>
                 <button type="button" onClick={()=>{dismissManagerWelcome();setActiveTab('settings');}} className="mt-3 min-h-11 w-full rounded-xl border px-4 py-3 text-sm font-bold" style={{ borderColor: 'var(--pv-dialog-edge)', color: 'var(--pv-link)', background: 'var(--pv-secondary)' }}>Manager profile and account</button>
               </div>

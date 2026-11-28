@@ -1,8 +1,9 @@
 import { useRef, useState, type KeyboardEvent } from 'react';
 import marketplace from '../../assets/marketing-artwork/landing-feature-marketplace.webp';
-import rooms from '../../assets/marketing-artwork/landing-feature-rooms.webp';
-import management from '../../assets/marketing-artwork/landing-feature-management.webp';
+import rooms from '../../assets/marketing-artwork/landing-feature-rooms.jpeg';
+import management from '../../assets/marketing-artwork/landing-feature-management.jpeg';
 import { useMotionActivity } from '../hooks/useMotionActivity';
+import LandingTypewriter from './LandingTypewriter';
 import '../landingFeatures.css';
 
 const features = [
@@ -12,7 +13,9 @@ const features = [
     preview: 'Market',
     description: 'Showcase your goods and services to the world and other students.',
     image: marketplace,
-    alt: 'A student photographing her goods with her phone to list them for sale.',
+    alt: 'Everyday goods, shoes and accessories arranged for the student marketplace.',
+    width: 1320,
+    height: 880,
   },
   {
     id: 'rooms',
@@ -20,15 +23,19 @@ const features = [
     preview: 'Rooms & repairs',
     description: 'Activate your room, report maintenance and track repairs.',
     image: rooms,
-    alt: 'A student smiling at a repair update on her phone in her room.',
+    alt: 'A plumber with a wrench repairing the pipes beneath a kitchen sink.',
+    width: 735,
+    height: 490,
   },
   {
     id: 'management',
     title: 'Hostel management',
     preview: 'Hostel tools',
-    description: 'Manage rooms, occupancy and maintenance from one dashboard.',
+    description: 'Powerful dashboard to seamlessly manage your hostel.',
     image: management,
-    alt: 'A student shaking hands with a hostel manager at reception.',
+    alt: 'A manager working at his laptop over a cup of coffee.',
+    width: 736,
+    height: 771,
   },
 ];
 
@@ -48,17 +55,22 @@ export default function LandingFeatures() {
   }
 
   return (
-    <section className="landing-features" aria-labelledby="landing-features-title" aria-roledescription="carousel">
-      <h2 id="landing-features-title">Explore PineVela</h2>
+    <section id="features-section" className="landing-features" aria-labelledby="landing-features-title" aria-roledescription="carousel">
+      <h2 id="landing-features-title" tabIndex={-1}><LandingTypewriter text="Explore PineVela" /></h2>
       <div className="landing-feature-stage" ref={stage}>
-        {features.map(({ id, title, preview, description, image, alt }, index) => {
+        <div className="landing-feature-heartbeat" aria-hidden="true">
+          <div className="landing-feature-heartbeat-track">
+            {Array.from({ length: 9 }, (_, beat) => <span key={beat} />)}
+          </div>
+        </div>
+        {features.map(({ id, title, preview, description, image, alt, width, height }, index) => {
           const active = index === selected;
           const position = active ? 'active' : index === (selected + 1) % features.length ? 'next' : 'previous';
           const detailsId = `landing-feature-${id}-details`;
           return (
             <article key={id} className="landing-feature-card" data-feature={id} data-position={position}>
               <div className="landing-feature-artwork" aria-hidden={!active}>
-                <img src={image} width={1320} height={880} loading="lazy" decoding="async" alt={alt} />
+                <img src={image} width={width} height={height} loading="lazy" decoding="async" alt={alt} />
               </div>
               <div className="landing-feature-details" id={detailsId} aria-hidden={!active}>
                 <h3>{title}</h3>

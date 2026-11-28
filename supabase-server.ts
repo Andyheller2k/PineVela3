@@ -8,10 +8,12 @@ import { installStaticFrontend,frontendFramingProtection } from './supabase/stat
 import {startOrderExpiry} from './supabase/orderExpiry.js';
 import {startPaymentReconciliation} from './supabase/paymentReversals.js';
 import {startDevicePushWorker} from './supabase/devicePushWorker.js';
+import {startAccountErasureWorker} from './supabase/accountErasureWorker.js';
+import {startAccountActionEmailWorker} from './supabase/accountActionEmail.js';
 dotenv.config({ quiet: true });
 const db = new SupabaseDatabase();
 // Refuse to serve a partially applied or inaccessible schema.
-await db.pool.query("select version from private.schema_migrations where version = '20261105110000'").then(result => {
+await db.pool.query("select version from private.schema_migrations where version = '20261126105214'").then(result => {
   if (!result.rowCount) throw new Error('Apply all Supabase migrations before starting the server.');
 });
 const pinKey=loadOrderPins();
@@ -21,6 +23,8 @@ const { app, auth } = createSupabaseApp(db);
 const closePaymentReconciliation=startPaymentReconciliation(auth);
 const closeOrderExpiry=startOrderExpiry(db);
 const closeDevicePush=startDevicePushWorker(db);
+const closeAccountErasure=startAccountErasureWorker(db);
+const closeAccountActionEmail=startAccountActionEmailWorker(db);
 let vite:ViteDevServer|undefined;
 app.use((req,res,next) => {
   let pathname:string;
@@ -51,6 +55,8 @@ async function close() {
     await closePaymentReconciliation();
     await closeOrderExpiry();
     await closeDevicePush();
+    await closeAccountErasure();
+    await closeAccountActionEmail();
     await app.locals.closeRealtime();
     await vite?.close();
     // Finish accepted HTTP work before ending its database pool. Vite's own

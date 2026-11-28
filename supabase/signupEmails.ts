@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import { EMAIL_CODE_RESEND_SECONDS, emailResendDelay } from '../emailOtp.js';
 import { ResourceLimitError } from '../resourceSecurity.js';
 import { ApiError, UUID, type SupabaseDatabase } from './db.js';
+import { EMAIL_REGISTRATION_BLOCKED, EMAIL_REGISTRATION_BLOCKED_MESSAGE } from '../accountReviewLabels.js';
 
 export function registeredSignupEmailError(): ApiError {
   return new ApiError(409, 'This email is already registered. Please sign in.', 'email_already_registered');
@@ -53,8 +54,10 @@ export async function withSignupEmailCooldown<T>(db: SupabaseDatabase, value: un
     if (!lock.rows[0]?.acquired)
       throw new ResourceLimitError(429, 2, 'An email request is already in progress. Please wait.');
     const { rows: [delivery] } = await client.query(`select max(confirmation_sent_at) as sent_at,
+      case when $2::boolean then private.email_registration_blocked($1) else false end as blocked,
       coalesce(bool_or(email_confirmed_at is not null),false) as registered, clock_timestamp() as server_now
-      from auth.users where lower(email) = $1`, [email]);
+      from auth.users where lower(email) = $1`, [email,Boolean(options.registration)]);
+    if (delivery.blocked) throw new ApiError(403, EMAIL_REGISTRATION_BLOCKED_MESSAGE, EMAIL_REGISTRATION_BLOCKED);
     // This is an availability decision, never identity or ownership proof. Check
     // before the timer/provider call, including for Google and closed accounts.
     if (options.registration && delivery.registered) throw registeredSignupEmailError();

@@ -65,12 +65,13 @@ export function usePublicMarket(filters: MarketFilters, enabled = true) {
   if (available) params.set('available','1');
   if (map) params.set('map','1');
   if (related) params.set('related',related.id);
-  return useCatalogPages<Listing>(`/api/digital-market/products?${params}`, enabled, listings => {
+  const result = useCatalogPages<Listing>(`/api/digital-market/products?${params}`, enabled, listings => {
     const scoped = storeId ? listings.filter(item => item.storeId === storeId) : listings;
     if (related) return relatedListings(related, scoped);
     if (map) return scoped.filter(item => isMarketService(item) && marketListingAvailable(item));
     return filterMarketCatalog(available ? scoped.filter(marketListingAvailable) : scoped, text, category, min, max, sort);
   });
+  return { ...result, searchText: text };
 }
 
 export function usePublicResidences(search = '', size = CATALOG_PAGE_SIZE, enabled = true) {

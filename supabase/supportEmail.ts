@@ -12,6 +12,23 @@ export function supportMailConfiguration(env: NodeJS.ProcessEnv = process.env) {
   return { type: 'resend' as const, key: env.RESEND_API_KEY, from: env.RESEND_FROM_EMAIL };
 }
 
+export async function sendPineVelaEmail(config: NonNullable<ReturnType<typeof supportMailConfiguration>>, email: {
+  fromName: string; to: string; subject: string; text: string; html?: string; idempotencyKey: string;
+}) {
+  const { fromName, to, subject, text, html, idempotencyKey } = email;
+  const response = config.type === 'resend'
+    ? await fetch('https://api.resend.com/emails', { method: 'POST', signal: AbortSignal.timeout(15000),
+      headers: { Authorization: `Bearer ${config.key}`, 'Content-Type': 'application/json', 'Idempotency-Key': idempotencyKey },
+      body: JSON.stringify({ from: `${fromName} <${config.from}>`, to: [to], subject, text, html }) })
+    : await fetch(`${config.url}/api/v1/send`, { method: 'POST', signal: AbortSignal.timeout(15000), headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ From: { Email: config.from, Name: fromName }, To: [{ Email: to }], Subject: subject, Text: text, HTML: html }) });
+  if (!response.ok) throw Error(`Email provider returned ${response.status}.`);
+  const result = await response.json();
+  const providerId = result.id || result.ID;
+  if (typeof providerId !== 'string' || !providerId) throw Error('Email provider did not confirm acceptance.');
+  return providerId;
+}
+
 /** Commit the lease before sending. Stable provider keys deduplicate ambiguous
  * network outcomes. Never hold a database transaction across an email request. */
 export async function deliverSupportEmail(db: SupabaseDatabase, limit = 5) {
@@ -33,17 +50,11 @@ export async function deliverSupportEmail(db: SupabaseDatabase, limit = 5) {
         lease_until=clock_timestamp()+interval'2 minutes' where id=$1 returning *`, [row.id])).rows[0];
     });
     if (!email) break;
-    let providerId: string | undefined;
     try {
-      const response = config.type === 'resend'
-        ? await fetch('https://api.resend.com/emails', { method: 'POST', signal: AbortSignal.timeout(15000),
-          headers: { Authorization: `Bearer ${config.key}`, 'Content-Type': 'application/json', 'Idempotency-Key': `support-reply/${email.id}` },
-          body: JSON.stringify({ from: `PineVela Support <${config.from}>`, to: [email.recipient_email], subject: email.subject, text: email.body }) })
-        : await fetch(`${config.url}/api/v1/send`, { method: 'POST', signal: AbortSignal.timeout(15000), headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ From: { Email: config.from, Name: 'PineVela Support' }, To: [{ Email: email.recipient_email }], Subject: email.subject, Text: email.body }) });
-      if (!response.ok) throw Error(`Email provider returned ${response.status}.`);
-      const result = await response.json(); providerId = result.id || result.ID;
-      if (typeof providerId !== 'string' || !providerId) throw Error('Email provider did not confirm acceptance.');
+      const providerId = await sendPineVelaEmail(config, {
+        fromName: 'PineVela Support', to: email.recipient_email, subject: email.subject,
+        text: email.body, idempotencyKey: `support-reply/${email.id}`,
+      });
       await db.system(c => c.query(`update private.support_email_outbox set status='sent',sent_at=clock_timestamp(),
         lease_until=null,last_error=null,provider_id=$2 where id=$1 and status='sending'`, [email.id, providerId]));
       sent++;

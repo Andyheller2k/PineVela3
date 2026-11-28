@@ -14,7 +14,7 @@ export async function verifyResidenceRegistration(client:PoolClient,manager:Veri
   await client.query('savepoint registration_workflow');
   const adminContext = (await client.query("select c.id,c.auth_user_id from public.account_contexts c join public.admin_memberships m on m.context_id = c.id where c.kind = 'admin' and c.status = 'active' and m.status = 'active' limit 1")).rows[0];
   const admin:VerifiedActor = {...primary,authUserId:adminContext.auth_user_id,contextId:adminContext.id,kind:'admin'};
-  const image = await normalizeRasterImage(fs.readFileSync('assets/PineCoverlight.png'),2048);
+  const image = await normalizeRasterImage(fs.readFileSync('public/icons/pinevela-192.png'),2048);
   const upload = await reserveMedia(client,manager,'hostel',image);
   const photo = (await finishMedia(client,manager,upload.id)).imageUrl;
   const account = (await client.query('select email from public.profiles where id = $1',[manager.authUserId])).rows[0];
@@ -154,7 +154,7 @@ export async function verifyResidenceRegistration(client:PoolClient,manager:Veri
     where n.title = 'Residence Registration Approved!' and nr.context_id = $1`,[rootContext])).rowCount === 1,'Residence approval notice goes to the primary owner before manager portal entry');
 
   check((await client.query('select private.residence_is_public($1) as allowed',[residenceId])).rows[0].allowed,'Approved setup with an active assigned manager enters the public catalog');
-  check((await client.query('select manager_contact_name from public.residence_catalog where id=$1',[residenceId])).rows[0].manager_contact_name === input.managerName,
+  check((await client.query('select manager_contact_name from private.residence_catalog where id=$1',[residenceId])).rows[0].manager_contact_name === input.managerName,
     'Only the reviewed public contact name appears in the published residence catalog');
   check((await client.query('select private.media_asset_is_public($1) as allowed',[upload.id])).rows[0].allowed,'Approved public catalog and photo publication share the same gate');
   await client.query("update public.account_contexts set status = 'suspended' where id = $1",[manager.contextId]);

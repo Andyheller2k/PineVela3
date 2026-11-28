@@ -4,6 +4,12 @@
       "idiom": "universal",
       "filename": "pinevela-mark@3x.png",
       "scale": "3x"
+    },
+    {
+      "idiom": "universal",
+      "filename": "pinevela-mark-dark@3x.png",
+      "scale": "3x",
+      "appearances": [{"appearance": "luminosity", "value": "dark"}]
     }
   ],
   "info": {

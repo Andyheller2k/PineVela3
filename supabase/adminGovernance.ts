@@ -84,7 +84,7 @@ export async function governanceStatus(c:PoolClient,a:VerifiedActor) {
   changes.push(...await administratorRemovalStatus(c,a,status.mainId));
   const accountProposals=await accountReviewStatus(c,a);
   const residenceProposals=await residenceReviewStatus(c,a);
-  return {...status,changes,proposals,invitations,accountProposals,residenceProposals,capabilities:{approvalKeys:true,keyRecovery:true,invitations:true,membershipChanges:true,removal:true,accountReviews:true,accountApplication:true,accountDeletion:false,residenceReviews:true,residencePreparation:true,residenceExecutionRequests:residenceExecutionRequestsEnabled(),residenceDeletion:false,wipeReviews:true,wipePreparation:true,wipePause:true,wipeFinalConsent:true,wipes:systemWipeExecutionRequestsEnabled()},blocked:false};
+  return {...status,changes,proposals,invitations,accountProposals,residenceProposals,capabilities:{approvalKeys:true,keyRecovery:true,invitations:true,membershipChanges:true,removal:true,accountReviews:true,accountApplication:true,accountDeletion:true,residenceReviews:true,residencePreparation:true,residenceExecutionRequests:residenceExecutionRequestsEnabled(),residenceDeletion:false,wipeReviews:true,wipePreparation:true,wipePause:true,wipeFinalConsent:true,wipes:systemWipeExecutionRequestsEnabled()},blocked:false};
 }
 export async function setAdministratorActive(c:PoolClient,a:VerifiedActor,grant:SettingsGrant,target:string,active:boolean) {
   await c.query("select pg_advisory_xact_lock(hashtextextended('platform-settings',0))");

@@ -1,72 +1,72 @@
-# PineVela Terms of Service
+# PineVela Terms of service
 
-Status: PUBLIC-POLICY WORKING DRAFT — complete placeholders and approve before publishing.
-Version: `[FILL: terms version]`. Effective: `[FILL: date]`.
+Working draft for owner review. Confirm the effective date and the items below before publishing.
 
-## 1. Operator and contact
+## 1. Using PineVela
 
-PineVela is operated by PineVela Ghana. Our website is https://pinevela.app. Contact pinevela@pinevela.app for account or service questions. Address for notices: `[FILL: full address]`. Trading/registration details, if applicable: `[FILL]`.
+PineVela is owned and operated by **Oppong Manu Andrews and PineVela Ghana Inc**. These terms govern your use of [pinevela.app](https://pinevela.app/) and the PineVela apps. Use PineVela only if you agree to these terms.
 
-## 2. Agreement and related policies
+You can explore residences and campus shops, buy or book from local merchants, and manage your room once it is activated. PineVela also gives authorized managers tools to register a residence and coordinate its rooms, staff and repairs. Features depend on your role, any required verification and local availability.
 
-These terms govern your use of PineVela's account, housing-management, student marketplace and support services. Before creating an account, you must be given access to these terms and an opportunity to accept them. Applicable role agreements, the Marketplace Rules and the Payments and Refunds Policy also govern the features they describe. The Privacy Policy explains our data practices; optional data-processing choices are handled separately where required.
+Housing, employment, purchases and paid store plans have their own terms where applicable. A verified PineVela account gives you access to the features for which you qualify.
 
-`[FILL: final public links and the order of precedence for a conflict between policies.]`
+## 2. Accounts and access
 
-## 3. Eligibility and accounts
+You must be **at least 16 years old** to use PineVela. If you are 16 or 17, you need permission from a parent or guardian where the law requires it. Housing, employment, merchant and payment arrangements may have additional requirements.
 
-PineVela is intended for users aged 16 or older. If you are 16 or 17, the permissions and guardian arrangements required by applicable law must be satisfied. `[REVIEW: exact process and merchant/manager contracting eligibility.]`
+Register with accurate details, verify your account as requested and use only the roles and properties you are authorized to access. Keep your password, room PIN, activation key and other credentials private. Use [Help](https://pinevela.app/#/help) if you suspect someone else has accessed your account.
 
-Provide accurate information, verify your required email address and use the appropriate account type. Keep credentials and any private recovery phrase secure. Do not use another person's identity, share operational approval keys or attempt to acquire access to another residence, staff account, store or order. Tell support if you believe your account is compromised.
+You can choose Google sign-in where offered. Google’s sign-in rules apply to that connection. Approval and verification requirements apply to each PineVela role.
 
-## 4. What PineVela provides
+## 3. Residences, rooms and repairs
 
-PineVela provides tools connecting authorized users, housing operators and campus buyers and sellers. A housing provider remains responsible for the accommodation it offers, and a merchant remains responsible for its goods or services. Each transaction must identify the actual supplier and the terms that apply.
+Browse listed residences and contact the property about availability or accommodation terms. The housing provider is responsible for its agreement with you, including rent, deposits and occupancy. Your authorized manager issues a room key for your assigned room. Each resident may have one active allocation, and each bed may have one active occupant.
 
-Verification badges describe the checks actually completed under the applicable process. They must not be understood as an unlimited guarantee of safety, ownership, quality, availability or future conduct. `[FILL: exact published verification scope.]`
+In an activated room, you can receive residence notices, report maintenance with relevant photos, follow its progress and confirm or rate a completed repair where those actions are available. Staff feedback is limited to eligible residents within the same housing relationship.
 
-## 5. Housing use
+Managers must provide accurate property details and complete the required review or inspection. They can track the registration decision in Property Status and manage approved residences assigned to them. An authorized manager can invite staff to that residence. Staff access covers their assigned duties.
 
-Use a room activation key only when it has been legitimately issued for your own authorized allocation. Housing access is subject to the provider's approval and the applicable room/bed arrangements. Managers may operate only properties assigned to them; staff access is provided by an authorized manager. Maintenance reporting and authorized reviews must be truthful and related to a genuine housing relationship.
+## 4. Buying, selling and booking
 
-Rent, deposits, occupancy, tenancy rights, property rules and physical access must be explained in the separate accommodation agreement with the provider. PineVela's app terms do not replace that agreement.
+Open a listing to see its photos, choices, price, reviews and store. You can save items, find shops nearby and contact a seller through buyer–seller messages. Check the listing, total price, availability and meetup details before you send a purchase or booking request.
 
-## 6. Marketplace use
+Use the payment method shown for your transaction. For payment at handover, inspect what you receive and settle the payment before sharing the delivery PIN. Follow the order in Purchases for confirmation, any available cancellation and the option to review a completed handover.
 
-Read the listing, price, condition, delivery/handover arrangements and seller identity before making a request. Sellers must describe their products and services accurately and have the authority to supply them. Follow the Merchant Agreement and Buyer Rules.
+Apply through Merchant to sell or offer services. Approved merchants are responsible for accurate listings and for fulfilling accepted orders. Current store fees, plan benefits and payment terms appear before checkout. If a transaction goes wrong, contact the seller or PineVela Support with your order reference. You retain the rights and remedies available under applicable law.
 
-In the documented physical-goods workflow, payment is made directly at handover. A request or reservation is not proof that PineVela has collected or guaranteed payment. Never disclose a handover PIN before the agreed handover stage. Buyer–seller messaging must stay relevant, lawful and respectful.
+## 5. Community rules
 
-## 7. Fees, payments and cancellations
+- Share content you have the right to use. Respect other people’s privacy and intellectual property.
+- Use your own identity and give accurate information about your role, ownership and authority. Keep other people’s accounts, rooms and records private.
+- Do not use PineVela for fraud, harassment, unlawful content, unsolicited promotions or attempts to interfere with the service.
 
-Any PineVela platform fee, plan duration, applicable taxes, commission and renewal arrangement must be displayed before you commit. Payment processing is subject to the named provider's applicable terms. An access or order status is confirmed through the service's verification process, not solely by a screenshot or an unverified payment notice.
+We check selected submissions for safety and may hold them for review. Use your judgment about a listing’s quality, authenticity and suitability. Use Report or [Help](https://pinevela.app/#/help) to flag a problem or ask us to review a content decision.
 
-The Payments and Refunds Policy explains platform-fee refunds separately from refunds owed by a merchant or housing provider. Mandatory consumer rights continue to apply. `[FILL: live prices, approved refund provisions and cancellation rights.]`
+You keep your rights in what you submit. You give PineVela permission to store, display, deliver and check it as needed for the feature you use, subject to the [privacy policy](https://pinevela.app/privacy.html).
 
-## 8. Content and conduct
+## 6. Ask AI
 
-You retain rights you hold in your uploaded content. You grant PineVela a non-exclusive permission to host, display and process it as needed to provide the feature, operate support and enforce these policies, subject to the Privacy Policy and applicable retention requirements. `[REVIEW: licence scope, duration and treatment after removal.]`
+Ask AI can help you find your way around PineVela. Before you enable replies, we show what information goes to the outside AI service and ask for your permission. You can turn replies off in Ask AI.
 
-Do not post unlawful, stolen, counterfeit, deceptive, abusive or privacy-invasive material. Do not manipulate ratings, threaten users, distribute malware, scrape protected information or evade account restrictions. See the Acceptable Use Policy.
+AI answers can be incomplete or inaccurate. Use your actual account, order or property record to check important information. Payments, applications and room assignments go through their normal confirmation and approval steps.
 
-## 9. Optional AI and third-party services
+## 7. Account decisions and disputes
 
-Optional AI features identify the selected provider and request the required confirmation before sending content. AI replies may be inaccurate and must not be treated as authoritative legal, medical, financial or safety advice. Review important information before acting. Google sign-in, maps, payment and delivery services have their own applicable terms and notices.
+Features may change or be temporarily unavailable. We may restrict or close accounts through our safety and account-review processes. If you receive a restriction or closure notice and believe there has been a mistake, send the reference to [Help](https://pinevela.app/#/help) and explain what you would like reviewed.
 
-## 10. Restrictions, suspension and closure
+You can request account deletion as described in the [privacy policy](https://pinevela.app/privacy.html#account-deletion). Separate housing or purchase obligations may continue after an account closes. PineVela may retain limited records where needed for lawful purposes.
 
-We may proportionately restrict a feature or account where necessary to investigate misuse, protect users, meet legal duties or address security concerns. We will provide an explanation and a review route where appropriate, subject to legitimate safety or legal limitations. You may contact support to challenge a decision.
+The laws of Ghana govern these terms, subject to mandatory legal protections that apply to you. You can contact us to resolve a dispute and may also seek help from a competent authority or court.
 
-Closing one linked account or leaving a residence does not automatically erase the primary identity, other accounts, completed transactions or retained records. Data requests are handled under the Privacy Policy.
+## 8. Privacy, updates and contact
 
-## 11. Availability and fair responsibility
+Read our [privacy policy](https://pinevela.app/privacy.html) for information about data use, notifications, optional features and your choices. We will give notice of material changes to these terms before they apply to your continued use.
 
-We take reasonable steps to operate the service, but maintenance, connectivity issues and provider outages can interrupt it. Use the provider's emergency contact or emergency services for urgent physical safety issues; an in-app maintenance report may not receive an immediate response.
+For help with an account, transaction or these terms, use [PineVela Support](https://pinevela.app/#/help) or email [pinevela@pinevela.app](mailto:pinevela@pinevela.app).
 
-`[REVIEW: proportionate warranties, liability exclusions/caps, insurance and responsibilities that cannot lawfully be excluded. Do not insert a blanket waiver of negligence, fraud or consumer rights.]`
+## Review before adopting a new agreement
 
-## 12. Changes, disputes and law
-
-Material changes will be identified with an updated version and appropriate notice. We will seek renewed acceptance where required for the change. A new policy must not silently alter completed transactions or unrelated optional consents.
-
-Contact pinevela@pinevela.app to raise a concern. `[FILL: complaint and appeal timelines.]` These terms are governed by Ghanaian law, subject to mandatory rights and competent court or regulator jurisdiction. `[REVIEW: final dispute clause and any arbitration proposal before using it.]`
+- Confirm the address for notices, business registration details and effective date.
+- Review age and guardian requirements for housing, merchant and payment agreements.
+- Approve any separate merchant, housing and payment terms, including prices, refund rules, verification scope and the order in which agreements apply.
+- Approve the final wording and any new version used for in-app acceptance.

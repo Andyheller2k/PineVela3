@@ -84,6 +84,7 @@ export default function PageUnifiedLogin({ nativePreview = false }: { nativePrev
   const [showPassword, setShowPassword] = useState(false);
   const [loadingLogin, setLoadingLogin] = useState(false);
   const [loginError, setLoginError] = useState<string | null>(null);
+  const [reactivation, setReactivation] = useState<{ deadline: string; allowed: boolean } | null>(null);
   const [showPasswordRecovery, setShowPasswordRecovery] = useState(false);
   const [needsPortalPin,setNeedsPortalPin] = useState(false);
   const [loginPortal,setLoginPortal] = useState<'resident' | 'seller'>('resident');
@@ -198,6 +199,7 @@ export default function PageUnifiedLogin({ nativePreview = false }: { nativePrev
 
   const handleLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const reactivate = (e.nativeEvent as SubmitEvent).submitter?.getAttribute('value') === 'reactivate';
     if (nativePreview) { setLoginError(NATIVE_PREVIEW_MESSAGE); return; }
     if (credentialActionPending.current) return;
     setLoginError(null);
@@ -209,7 +211,8 @@ export default function PageUnifiedLogin({ nativePreview = false }: { nativePrev
     credentialActionPending.current = true;
     setLoadingLogin(true);
     try {
-      const authenticatedUser = await login(usernameOrEmail, password,needsPortalPin ? { accountKind:loginPortal,portalPin:loginPortalPin } : undefined, await captcha.requireToken());
+      const authenticatedUser = await login(usernameOrEmail, password,needsPortalPin && !reactivate ? { accountKind:loginPortal,portalPin:loginPortalPin } : undefined, await captcha.requireToken(), reactivate);
+      setReactivation(null);
 
       if (NATIVE_APP) {
         navigate(nativeSignedInDestination(authenticatedUser, continuation), { replace: true });
@@ -256,6 +259,11 @@ export default function PageUnifiedLogin({ nativePreview = false }: { nativePrev
         }
       }, 800);
     } catch (err: any) {
+      if (err?.code === 'account_deletion_scheduled') {
+        setReactivation({ deadline: err.reactivationDeadline, allowed: err.canReactivate });
+        setNeedsPortalPin(false);
+        return;
+      }
       if (['account_choice_required','portal_pin_required'].includes(err?.code)) {
         setNeedsPortalPin(true);
         setLoginPortalPin('');
@@ -468,7 +476,7 @@ export default function PageUnifiedLogin({ nativePreview = false }: { nativePrev
 
   // Student/Resident Claim Room Key & Complete Onboarding Handler
 
-  usePublicScrollMotion('.unified-login', '.login-feature-card, .mobile-login-photo, .login-feature-description > *', '.login-auth-card');
+  usePublicScrollMotion('.unified-login', '.login-feature-card, .mobile-login-photo, .login-feature-description > *');
 
   if (NATIVE_APP && verificationPending) return <NativeEmailVerification
     email={verificationEmail}
@@ -717,6 +725,7 @@ export default function PageUnifiedLogin({ nativePreview = false }: { nativePrev
                         setUsernameOrEmail(e.target.value);
                         setNeedsPortalPin(false);
                         setLoginPortalPin('');
+                        setReactivation(null);
                         if (loginError) setLoginError(null);
                       }}
                       className="w-full pl-10 pr-4 py-2.5 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-900 bg-white text-slate-800 text-xs sm:text-sm font-semibold transition-all shadow-xs"
@@ -804,6 +813,20 @@ export default function PageUnifiedLogin({ nativePreview = false }: { nativePrev
                 </button>
 
                 {(location.state as {residentReleaseCompleted?:boolean}|null)?.residentReleaseCompleted && <p role="status" className="rounded-xl border border-blue-200 bg-blue-50 p-3 text-sm text-blue-900">Your room access has ended. Your verified identity, other portals and account history are retained. Sign in to continue.</p>}
+                {(location.state as { deletionDeadline?: string } | null)?.deletionDeadline && !reactivation && (
+                  <p role="status" className="rounded-xl border border-blue-200 bg-blue-50 p-3 text-sm text-blue-900">
+                    Deletion is scheduled. Sign in and choose Reactivate account before {new Date((location.state as { deletionDeadline: string }).deletionDeadline).toLocaleString()} to keep your account.
+                  </p>
+                )}
+                {reactivation && <div className="space-y-2 rounded-xl border border-blue-200 bg-blue-50 p-3 text-sm text-blue-900">
+                  <p role="status">{reactivation.allowed
+                    ? `Your account is scheduled for deletion on ${new Date(reactivation.deadline).toLocaleString()}.`
+                    : `Deletion is scheduled for ${new Date(reactivation.deadline).toLocaleString()}. Use your primary email and password if the reactivation window is still open.`}</p>
+                  {reactivation.allowed && <button type="submit" value="reactivate" disabled={loadingLogin || !captcha.ready}
+                    className="rounded-xl bg-blue-900 px-4 py-2 text-sm font-semibold text-white">
+                    Reactivate account
+                  </button>}
+                </div>}
                 {loginError && (
                   <div
                     className="flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs font-semibold text-rose-800"

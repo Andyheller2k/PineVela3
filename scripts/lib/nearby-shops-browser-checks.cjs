@@ -17,6 +17,21 @@ module.exports=async({viewport,load,evaluate,until,test,capture,pause,output,map
  for(const width of [320,390,1440])for(const theme of ['light','dark'])await test(`${width}px ${theme} nearby shop search and area pins`,async()=>{
   await user(width,theme);const before=mapStoreRequests.length;await click('.marketplace-filter-controls [aria-label="Find shops and services nearby"]');
   await until(`!!document.querySelector('[data-service-marker="store:${stores[1].id}"][data-location-precision="approximate"]')`,'Address-only shop area marker');
+  const chrome=await evaluate(`(()=>{
+   const map=document.querySelector('.nearby-map'), bounds=map.getBoundingClientRect();
+   const control=map.querySelector('.leaflet-control-attribution').getBoundingClientRect();
+   return {bounds:bounds.toJSON(), control:control.toJSON(), bars:[...document.querySelectorAll('.nearby-map-header,.nearby-map-footer')].map(bar=>{
+    const style=getComputedStyle(bar);
+    return {bounds:bar.getBoundingClientRect().toJSON(), color:style.backgroundColor, blur:style.backdropFilter};
+   })};
+  })()`);
+  const [top,bottom]=chrome.bars;
+  assert(chrome.bounds.top<=top.bounds.top&&chrome.bounds.bottom>=bottom.bounds.bottom,'The map extends behind both bars');
+  for(const bar of chrome.bars){
+   assert.match(bar.color, /^rgba\(/, 'The bar lets the map show through');
+   assert.match(bar.blur, /blur\(/, 'The bar softly blurs the map');
+  }
+  assert(chrome.control.bottom<=bottom.bounds.top+1,'Map attribution remains accessible above the bottom bar');
   assert(await evaluate(`!!document.querySelector('[data-service-marker="store:${stores[0].id}"]')&&!!document.querySelector('[data-map-search-result="store:${stores[3].id}"]')`),'Goods-only and empty public shops show without GPS');
   await fill('Bomso Creative');await until(`!!document.querySelector('[data-map-search-result="store:${stores[1].id}"]')&&!document.querySelector('[data-map-search-result="store:${stores[0].id}"]')`,'Shop name search');
   await click(`[data-map-search-result="store:${stores[1].id}"]`);await until(`!!document.querySelector('[data-approximate-shop]')`,'Approximate area notice');

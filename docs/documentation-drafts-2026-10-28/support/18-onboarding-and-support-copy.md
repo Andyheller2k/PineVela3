@@ -6,7 +6,7 @@ Status: DRAFT COPY. Align all wording with the released app and approved policie
 
 Signup checkbox: “I am at least 16 and I have read and accept the Terms of service (version [published version]).” Link the version-specific agreement; leave the checkbox unchecked.
 
-Privacy helper: “See the Privacy Policy for how your data is used. This does not opt you into marketing or AI sharing.”
+Privacy helper copy. “The Privacy Policy explains how PineVela uses your information. Choose separately whether to allow optional features such as Ask AI.”
 
 Existing-account screen: “Read our Terms of service before using your account. We’ll save the version you accept so you can continue without this step next time.” Buttons: “Accept and continue”, “Sign out”. Keep support and account-closure contact available.
 
@@ -16,7 +16,7 @@ Version error: “The Terms of service changed. Reload and read the current vers
 
 ## Feature notices
 
-Email verification: “Enter the code sent to your email. Check spam if it does not arrive. Never share it with another person.” Show the real resend cooldown.
+Email verification copy. “Enter the code we emailed you. Check spam if it has not arrived. Keep the code private.” Show when the user can request another code.
 
 Merchant review: “Your verified application has been submitted for review. This is not permission to trade yet.” Rejection: “Review the administrator's notes, correct your details and submit again.” Do not guarantee a review deadline until operations approves one.
 
@@ -24,7 +24,11 @@ Direct handover: “Inspect the item and confirm payment directly with the selle
 
 Message recovery: “Keep your recovery information private. You may need it to unlock your encrypted conversation history on another device.” Do not ask the user to send it to support.
 
-Optional AI: Name the **actual selected provider**, disclose which prompt/context is sent, request the specific supported confirmation and provide cancel/decline. Generic Terms acceptance is not this confirmation.
+Ask AI permission copy. “Allow replies to send your message, first name, preferences and relevant app information to [the service named in Ask AI]. You can turn off replies later.” Ask for the user’s permission on this screen and provide a way to decline.
+
+Room activation copy. “Enter the current room key from your manager. If you set a room PIN, use it with your primary email on the login page to open your activated room.”
+
+Deletion copy. “Confirm deletion with your current password. To keep your account, sign in with your primary email and password and choose Reactivate account before the deadline shown.”
 
 ## Support response templates
 

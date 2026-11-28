@@ -1,16 +1,28 @@
 import { useState } from 'react';
 import { Building2, Key, MapPin, X } from 'lucide-react';
+import { motion, useIsPresent, type Transition } from 'motion/react';
 import DashboardOverlay from './DashboardOverlay';
 import { publicResidenceContact, residenceImages, type Residence } from '../lib/residenceCatalog';
 
-export default function ResidenceDetails({ hostel, onClose, onActivate }: { hostel: Residence; onClose: () => void; onActivate: (hostel: Residence) => void }) {
+const slideTiming: Transition = { duration: .32, ease: [.22, 1, .36, 1] };
+
+export default function ResidenceDetails({ hostel, onClose, onActivate, publicMotion = false }: {
+  hostel: Residence; onClose: () => void; onActivate: (hostel: Residence) => void; publicMotion?: boolean;
+}) {
   const [activeImage, setActiveImage] = useState('');
+  const isPresent = useIsPresent();
+  const Panel = publicMotion ? motion.div : 'div';
+  const slide = publicMotion && !matchMedia('(prefers-reduced-motion: reduce), (forced-colors: active)').matches;
+  const smallScreen = slide && matchMedia('(max-width: 639px)').matches;
+  const offset = { opacity: 0, x: smallScreen ? 0 : 32, y: smallScreen ? 32 : 0 };
+  const slideProps = slide ? { initial: offset, animate: { opacity: 1, x: 0, y: 0 }, exit: offset, transition: slideTiming } : {};
   const contact = publicResidenceContact(hostel);
   const secondaryContact = [hostel.managerPhone || hostel.contact_phone, hostel.managerEmail || hostel.contact_email]
     .filter(value => value && value !== contact.value).join(' • ');
   return (
     <DashboardOverlay aria-label="Hostel Accommodation Details" onClose={() => onClose()} className="fixed inset-0 bg-slate-950/80 backdrop-blur-xl flex items-center justify-center p-4">
-      <div className="bg-white rounded-3xl max-w-xl w-full max-h-[90vh] overflow-y-auto border border-slate-100 shadow-2xl animate-in fade-in zoom-in-95 duration-150">
+      <Panel {...slideProps} inert={publicMotion && !isPresent}
+        className={`bg-white rounded-3xl max-w-xl w-full max-h-[90vh] overflow-y-auto border border-slate-100 shadow-2xl${publicMotion ? '' : ' animate-in fade-in zoom-in-95 duration-150'}`}>
         
         {/* Gallery header */}
         {(() => {
@@ -97,7 +109,7 @@ export default function ResidenceDetails({ hostel, onClose, onActivate }: { host
             </button>
           </div>
         </div>
-      </div>
+      </Panel>
     </DashboardOverlay>
   );
 }

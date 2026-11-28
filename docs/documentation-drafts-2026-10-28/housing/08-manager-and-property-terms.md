@@ -1,6 +1,6 @@
 # Housing manager and property terms — drafting template
 
-Status: UNPUBLISHED DRAFT. Version/effective date: `[FILL]`. Operator: PineVela Ghana; pinevela@pinevela.app.
+Unpublished draft. Confirm the effective date before publishing. PineVela is owned and operated by Oppong Manu Andrews and PineVela Ghana Inc. Contact pinevela@pinevela.app.
 
 ## Authority and verification
 
@@ -16,13 +16,13 @@ Provide a separate legally reviewed tenancy, licence or accommodation agreement 
 
 ## Allocations and operations
 
-Respect authorized allocations and the single-active-allocation rule. The architecture supports a Hostel → Block → Floor → Room → Bed hierarchy, but the currently documented activation workflow is room-based; do not promise bed selection or hotel booking functions that have not shipped. Record transfers, closures and corrections through supported workflows rather than sharing keys between unrelated residents.
+After manager verification, open **Property Status** to register your residence or see the decision. The approved property workspace lets you organize blocks and rooms, manage allocations and issue room keys. Give each room key to its assigned resident through the on-screen delivery or sharing options. Record changes and transfers in the property workspace. Each resident can have one active allocation.
 
 Handle maintenance requests and repair records appropriately. `[FILL: service targets, emergency contact, escalation and safety responsibilities.]` PineVela is not an emergency response service.
 
 ## Staff and resident information
 
-Only an authorized manager may create or invite staff for their assigned housing. Staff access is not public recruitment. Give each staff member an individual authorized account and remove access when duties end. Do not use PineVela data for unrelated marketing or disclose residents' identity, allocation, contact or support records to unauthorized people.
+Only authorized managers may invite staff for their assigned residence. Invite each staff member using their work email and ask them to verify it using the invitation. Give them access for their duties and end it when those duties cease. Use residents’ information only for authorized housing and support purposes.
 
 Document each party's privacy responsibilities. `[REVIEW: independent-controller versus processor relationships by purpose; do not assume a single data-processing role for all housing activities.]` Use a separate processing or data-sharing agreement if needed, with purpose, instructions, confidentiality, security, sub-processors, rights assistance, incident notification and end-of-service arrangements.
 

@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import PublicHeader from './PublicHeader';
 import LogoutConfirmationModal from './LogoutConfirmationModal';
 import { whyUsSections } from './whyUsContent';
+import { scrollToPublicSection } from '../lib/scrollToPublicSection';
 import '../whyUs.css';
 
 export default function PageWhyUs() {
@@ -20,12 +21,7 @@ export default function PageWhyUs() {
     title.current?.focus({ preventScroll: true });
     return () => { document.title = previous; };
   }, []);
-  const jumpTo = (id: string) => {
-    const section = document.getElementById(id);
-    section?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
-    section?.querySelector<HTMLElement>('h2')?.focus({ preventScroll: true });
-  };
-  return <div className="why-us-page public-typography">
+  return <div className="why-us-page">
     <PublicHeader compact searchQuery={search} setSearchQuery={setSearch}
       onSearch={() => navigate(`/?search=${encodeURIComponent(search)}`)} onHome={() => navigate('/')}
       onCompanySection={section => navigate(`/?section=${section}`)} setShowLogoutConfirm={setConfirmLogout} />
@@ -37,8 +33,8 @@ export default function PageWhyUs() {
         <p className="why-us-lead">Less chasing. More student life.</p>
         <p className="why-us-description">A clearer way to buy, sell, and navigate hostel living.</p>
         <nav aria-label="Why PineVela topics" className="why-us-topics">
-          <button type="button" onClick={() => jumpTo('why-market')}><ShoppingBag size={18} aria-hidden="true" /> Buying & selling <span>08</span></button>
-          <button type="button" onClick={() => jumpTo('why-residence')}><Building2 size={18} aria-hidden="true" /> Hostel living <span>06</span></button>
+          <button type="button" onClick={() => scrollToPublicSection('why-market')}><ShoppingBag size={18} aria-hidden="true" /> Buying & selling <span>08</span></button>
+          <button type="button" onClick={() => scrollToPublicSection('why-residence')}><Building2 size={18} aria-hidden="true" /> Hostel living <span>06</span></button>
         </nav>
       </section>
       {whyUsSections.map(section => <section key={section.id} id={section.id} className="why-us-section" aria-labelledby={`${section.id}-title`}>

@@ -42,6 +42,8 @@ PineVela notifications using their own operation key. This does not send email/S
 or allocate/reserve the room. Occupied keys belong only to the current resident
 owner. One key and one resident per room remain enforced. Delivery history survives
 reviewed residence removal; an obsolete receipt does not advertise a current key.
+The manager can copy the Room page link separately from the key. The link opens
+the Room tab in the primary account after sign-in and carries no room credentials.
 See [details](migrations/officer-invitations-and-room-delivery.md).
 
 ## Academic-year room access reset
@@ -88,6 +90,11 @@ is introduced. Primary onboarding reads only its own applicable native cooldown;
 overlapping bans use the longest active expiry, and expiry keeps historical records.
 A read or countdown cannot grant a waiver. A submitted request permits no closure by itself. Active unassigned
 managers may issue/recover their own operation key through the existing key workflow.
+
+An enrolled manager with an active portal and no assigned residence can start a
+property inspection from Property Status. The verified manager owns the new
+application. Physical inspection and administrator approval come before the
+form for photos and rooms. The property is published only after setup review.
 Existing authorized manager room release remains. A closed manager may reuse its original verified work identity after existing cooldowns
 and closure reviews permit it. The saved primary owner must confirm that work identity
 using its existing email password or an explicitly requested email code/sign-in link.
@@ -143,8 +150,52 @@ addresses do not merge account contexts or establish directory relationships.
 
 The migrated review UI supports timed-ban, feature-restriction and restoration
 proposals. Migration 39 enables final policy application with five current votes,
-the founder's own approval key and explicit confirmation. Approval alone changes no
-access. Account deletion remains disabled pending its reviewed recovery protocol.
+the founder's own approval key and explicit confirmation.
+
+## Account deletion
+
+From primary account settings, a user can choose or write a reason and confirm
+with their current PineVela password. Scheduling revokes the affected sessions
+immediately. The user can sign in with their primary email and password and choose
+Reactivate account before the 30-day deadline. The worker processes expired
+requests and verifies any queued profile-photo removal with Supabase Storage.
+
+An administrator can propose erasure from Account review. Two different active
+administrators must approve with their own keys, including the proposer's vote.
+The admin directory shows Account under review while a deletion or account policy
+review is open. A deletion and a policy review cannot open over the same affected
+accounts. The review prompt identifies the action already awaiting a decision.
+The founder must supply their approval key and confirm execution within 24 hours.
+Roster/key changes expire the review. Founder confirmation rechecks the linked
+scope and immediately erases verified sign-ins and personal records. The 30-day
+reactivation window applies to self-service requests.
+
+Reviewed erasure can release an owned digital room, replace its key and remove
+the resident's unassigned maintenance requests and personal uploads in its
+verified scope. Reviewed erasure supersedes a scheduled self-service request for
+the same account. Personal alerts are removed. Alerts sent to other recipients
+keep their read status and show a generic update with the sender details removed.
+The database removes the Supabase Auth identities and PineVela profiles together.
+Storage cleanup verifies the matching object is gone before marking the request Deleted.
+
+The review lists independently retained dependencies, such as paid orders, assigned
+repairs or a management assignment. Only saved ownership links expand the account
+scope. Administrator, officer and support identities use their governed workflows.
+Account Deletion History keeps a downloadable receipt with the reason, timestamps
+and votes. Completed receipts omit the removed subject's name, sign-in ID and credentials.
+Support can find the receipt by the case reference in the decision email. A person
+who wants to return can register with the same email when it is eligible for signup.
+
+Completed deletion, ban, restriction, restoration and manager portal closure
+send a decision email to verified addresses in the affected scope. The email
+identifies the affected account type, reason, case reference and support contact.
+The delivery queue drops the address after acceptance or 24 hours.
+
+Block email registrations and Allow email registrations use the five-admin account
+policy review with founder confirmation. The restriction matches the verified
+address, including password and social signup and linked portal registration.
+Only a keyed digest is stored with the reviewed block. The signup restriction
+stays active until a reviewed lift and leaves existing sign-in access in place.
 
 Residence deletion uses a separate two-administrator review, including an available
 keyed founder who must make the final decision. Migration 40 enables saved-dependency
@@ -450,10 +501,11 @@ sign-off may create only one repair review per completion.
 ## Founder administration
 
 At most five administrators hold stable numbered slots. Andyheller2k is administrator #1.
-Each has a separate private approval key. System-wipe/account-deletion proposals use
-checkbox scopes, show all dependent deletions, and require all five independent approvals.
-Residence deletion uses its separate two-voter rule above. Any rejection cancels;
-membership/data changes invalidate approval. Administrator #1 explicitly confirms execution.
+Each has a separate private approval key. System-wipe proposals use checkbox
+scopes, show dependent changes, and require five independent approvals.
+Account and residence deletion use their respective two-voter reviews above.
+Any rejection cancels the review. Membership or data changes invalidate approval.
+Administrator #1 explicitly confirms execution.
 Total wipe preserves administrators, governance and protected recovery/audit artifacts.
 In native Supabase, key recovery requires two other active administrators with
 enrolled approval keys. The proposer counts once and the target cannot consent to their

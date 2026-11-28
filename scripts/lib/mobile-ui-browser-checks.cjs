@@ -31,8 +31,13 @@ module.exports = async ({ viewport, load, evaluate, until, test, capture, comman
       assert(Math.abs(mobile.left) <= 1 && Math.abs(mobile.right - mobile.viewport) <= 1 && Math.abs(mobile.bottom - mobile.height) <= 1, 'Mobile surface connects to the bottom and sides of the viewport');
       return;
     }
-    const rail = await evaluate(`(()=>{const n=[...document.querySelectorAll('.pv-compact-sidebar')].find(e=>e.getClientRects().length);if(!n)return null;const b=n.querySelector('[aria-current="page"]'),circle=b?.querySelector('.pv-sidebar-highlight');return{theme:document.documentElement.dataset.theme,circle:circle?getComputedStyle(circle).backgroundColor:null,label:b?.querySelector('.pv-sidebar-label').textContent,icon:b?getComputedStyle(b.querySelector('.pv-sidebar-icon')).color:null}})()`);
-    if(rail){assert(rail.label);assert.equal(rail.circle,rail.theme==='light'?'rgb(0, 53, 102)':'rgb(255, 214, 10)');assert.equal(rail.icon,rail.theme==='light'?'rgb(255, 255, 255)':'rgb(0, 29, 61)');return;}
+    const sidebar = await evaluate(`(()=>{const n=[...document.querySelectorAll('.pv-desktop-sidebar')].find(e=>e.getClientRects().length);if(!n)return null;const b=n.querySelector('[aria-current="page"]'),line=b?.querySelector('.pv-sidebar-underline');return{theme:document.documentElement.dataset.theme,line:line?getComputedStyle(line).backgroundColor:null,icon:b?getComputedStyle(b.querySelector('.pv-sidebar-icon')).color:null}})()`);
+    if (sidebar) {
+      const accent = sidebar.theme === 'light' ? 'rgb(0, 53, 102)' : 'rgb(255, 214, 10)';
+      assert.equal(sidebar.line, accent);
+      assert.equal(sidebar.icon, accent);
+      return;
+    }
     const selected = await evaluate(`(()=>{return [...document.querySelectorAll('[data-portal-navigation] [aria-current="page"],nav[data-page-tabs] [aria-current="page"],button[data-page-tabs][aria-current="page"]')].filter(e=>e.getClientRects().length).map(e=>{const shape=e.querySelector('.user-navigation-highlight')||e,s=getComputedStyle(shape);return {label:e.textContent.trim(),fill:s.backgroundImage,ink:getComputedStyle(e).color}})})()`);
     assert(selected.length > 0, 'An actual active navigation control renders');
     for (const paint of selected) {

@@ -371,6 +371,12 @@ browser journeys remain acceptance checks; isolated tests send no live announcem
 
 ## Administrator settings credentials (native Supabase)
 
+Landing-page partner changes use the active administrator session and current
+settings key. The server validates the request and re-encodes logo uploads as
+bounded WebP images. The private partner table checks the settings grant for
+writes and allows reads through the server's catalog role. Public responses
+contain only the partner name, public identifier and versioned image URL.
+
 Active administrator membership and a live account-bound Auth session are required.
 Settings keys use salted scrypt with the administrator context and `settings` purpose;
 approval keys cannot authorize settings. Enrollment is one-time and requires an actual
@@ -1267,6 +1273,21 @@ filters and restrictive media/Storage policies enforce the same boundary.
 Review evidence stays private; administrator-key decisions and account-sanction
 approvals remain separate. See [automatic moderation](content-moderation.md)
 for failure handling, child-safety limits and hosted activation verification.
+
+Customer wishlist requests and merchant offers publish only after the same
+server content policy approves their text and any decoded photo. The service
+keeps approved photos as bounded, metadata-free WebP. It rejects flagged
+wishlist drafts without creating a listing or retaining their content in the
+wishlist. Wishlist tables use private-schema RLS and have no browser or scoped
+backend grants. The HTTP routes bind requests to the primary buyer and offers
+to the approved seller's own store. Request deletion cascades to the associated
+offers and both sides' photos. Buyer–seller conversations still use the existing
+encrypted marketplace inbox.
+
+Market insights require a current Pine Star or Pine Pro store. The search
+counter keeps per-listing daily totals from opted-in title matches, without
+persisting query text or identifiers for individual shoppers. Reports use verified
+handovers and suppress small samples. AI receives only aggregate category counts.
 
 ## Duplicate primary signup
 

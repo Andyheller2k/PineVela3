@@ -121,7 +121,6 @@ html.theme-changing :where(#root *, dialog, dialog *):not(.theme-environment, .t
   .theme-atmosphere { animation: none; }
 }
 .pinevela-brand-mark { transition: filter var(--pv-time) ease; }
-[data-theme="dark"] .pinevela-brand-mark { filter: drop-shadow(0 2px 5px #00081840); }
 .theme-preference { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .pv-scroll-filters { display: flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; scroll-padding-inline: 4px; }
 .pv-scroll-filters > button { flex: 0 0 auto; white-space: nowrap; min-height: 44px; }

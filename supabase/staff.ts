@@ -6,6 +6,8 @@ import { verifiedClaims,type SupabaseAuth,type AuthRequest } from './auth.js';
 import { requireConfirmationSettings,signupChallenge,signupProviderConfig } from '../supabaseSignup.js';
 import { notify } from './notifications.js';
 import { housingDashboardRows } from './dashboardReads.js';
+import { AttemptBudgets } from '../resourceSecurity.js';
+import { sendStaffInvitationEmail } from './invitationEmail.js';
 
 const route=(work:(req:AuthRequest,res:Response)=>Promise<unknown>):RequestHandler => (req,res,next)=>{work(req as AuthRequest,res).catch(next);};
 const digest=(token:string)=>crypto.createHash('sha256').update(token).digest('hex');
@@ -39,7 +41,8 @@ async function blockId(client:PoolClient,residenceId:string,value:unknown) {
 }
 export async function reserveStaffInvitation(client:PoolClient,actor:VerifiedActor,body:any,token:string) {
   const residenceId=await staffManagerResidence(client,actor,body?.hostelId);
-  if (!(await client.query('select private.residence_has_reviewed_setup($1) as allowed',[residenceId])).rows[0].allowed)
+  const residence=(await client.query('select name,private.residence_has_reviewed_setup(id) as allowed from public.residences where id=$1',[residenceId])).rows[0];
+  if (!residence?.allowed)
     throw new ApiError(403,'Complete and obtain approval for residence registration before inviting staff.');
   const name=text(body?.name,'staff name',120,true),phone=text(body?.phone,'phone',40,true),email=text(body?.email,'email',254,true).toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new ApiError(400,'Enter a valid staff email.');
@@ -55,8 +58,8 @@ export async function reserveStaffInvitation(client:PoolClient,actor:VerifiedAct
     values ($1,'staff',$2,$3,$4,$5,clock_timestamp()+interval '24 hours') returning id`,[actor.contextId,email,digest(invitationToken(token)),residenceId,JSON.stringify({displayName:name,phone,role,shift,assignedBlockId:block})])).rows[0].id;}
   catch(error) {if((error as any)?.code==='23505') throw new ApiError(409,'This email already has an invitation awaiting verification.');throw error;}
   await audit(client,actor,'staff_invited','account_enrollment',id);
-  await notify(client,[actor.contextId],{category:'staff',title:'Staff Invitation Created',message:`An invitation for ${name} is awaiting their work email verification. Share the invitation link with this staff member.`});
-  return {invitationId:id,name,email,status:'pending_email',invitationToken:token};
+  await notify(client,[actor.contextId],{category:'staff',title:'Staff Invitation Created',message:`An invitation for ${name} is awaiting work email verification.`});
+  return {invitationId:id,name,email,residenceName:residence.name,status:'pending_email',invitationToken:token};
 }
 async function audit(client:PoolClient,actor:Pick<VerifiedActor,'contextId'>,event:string,resource:string,id:string) {
   await client.query('insert into private.audit_events(actor_context_id,event_type,resource_type,resource_id) values ($1,$2,$3,$4)',[actor.contextId,event,resource,id]);
@@ -142,7 +145,8 @@ export async function editStaffProfile(client:PoolClient,actor:VerifiedActor,bod
 async function ownedStaffInvitation(c:PoolClient,a:VerifiedActor,id:unknown) {
   const initial=(await c.query("select residence_id from private.account_enrollments where id=$1 and kind='staff' and initiator_context_id=$2",[uuid(id),a.contextId])).rows[0];
   if(!initial)throw new ApiError(404,'Staff invitation not found.');await staffManagerResidence(c,a,initial.residence_id);
-  const e=(await c.query("select * from private.account_enrollments where id=$1 and kind='staff' and initiator_context_id=$2 for update",[id,a.contextId])).rows[0];
+  const e=(await c.query(`select e.*,h.name as residence_name from private.account_enrollments e join public.residences h on h.id=e.residence_id
+    where e.id=$1 and e.kind='staff' and e.initiator_context_id=$2 for update of e`,[id,a.contextId])).rows[0];
   if(e.status!=='pending_email')throw new ApiError(409,'This invitation is no longer pending.');return e;
 }
 export async function rotateStaffInvitation(c:PoolClient,a:VerifiedActor,id:unknown,token:string) {
@@ -151,6 +155,7 @@ export async function rotateStaffInvitation(c:PoolClient,a:VerifiedActor,id:unkn
   await c.query("update private.account_enrollments set token_digest=$2,expires_at=clock_timestamp()+interval '24 hours' where id=$1",[e.id,digest(invitationToken(token))]);
   await audit(c,a,'staff_invitation_rotated','account_enrollment',e.id);
   await notify(c,[a.contextId],{category:'staff',title:'Staff Invitation Renewed',message:`The invitation for ${e.enrollment_fields.displayName} was renewed. The previous link is no longer valid.`});
+  return {invitationId:e.id,name:e.enrollment_fields.displayName,email:e.invited_email,residenceName:e.residence_name,invitationToken:token};
 }
 export async function cancelStaffInvitation(c:PoolClient,a:VerifiedActor,id:unknown) {
   const e=await ownedStaffInvitation(c,a,id);
@@ -161,14 +166,29 @@ export async function cancelStaffInvitation(c:PoolClient,a:VerifiedActor,id:unkn
 }
 
 export function installStaff(app:Express,auth:SupabaseAuth) {
-  app.post('/api/staff',auth.require(['manager']),route(async(req,res)=>res.status(201).json(await auth.db.authorizedSystem(req.actor,['manager'],c=>reserveStaffInvitation(c,req.actor,req.body,crypto.randomBytes(32).toString('hex'))))));
+  const invitationBudgets = new AttemptBudgets();
+  const managerInvitationBudget = (actor: VerifiedActor) => ({
+    scope:'manager-staff-invitations',identity:actor.contextId,maximum:50,windowMs:3600000,
+  });
+  app.post('/api/staff',auth.require(['manager']),route(async(req,res)=>{
+    invitationBudgets.reserve([managerInvitationBudget(req.actor)]);
+    const token=crypto.randomBytes(32).toString('hex');
+    const invitation=await auth.db.authorizedSystem(req.actor,['manager'],c=>reserveStaffInvitation(c,req.actor,req.body,token));
+    const emailSent=await sendStaffInvitationEmail(invitation);
+    return res.status(201).json({...invitation,emailSent});
+  }));
   app.get('/api/staff/invitations',auth.require(['manager']),route(async(req,res)=>res.json(await auth.db.authorizedSystem(req.actor,['manager'],async c=>(await c.query(`select e.id,e.invited_email as email,e.enrollment_fields->>'displayName' as name,e.status,e.expires_at,e.auth_user_id is not null as signup_started
     from private.account_enrollments e where e.kind='staff' and e.initiator_context_id=$1 and e.status='pending_email'
     and exists(select 1 from public.manager_assignments m where m.manager_context_id=$1 and m.residence_id=e.residence_id and m.ended_at is null) order by e.created_at desc`,[req.actor.contextId])).rows))));
   app.post('/api/staff/invitations/:id/rotate',auth.require(['manager']),route(async(req,res)=>{
+    const id=uuid(req.params.id);
+    invitationBudgets.reserve([managerInvitationBudget(req.actor),{
+      scope:'staff-invitation-renewal',identity:`${req.actor.contextId}:${id}`,maximum:1,windowMs:60000,
+    }]);
     const token=crypto.randomBytes(32).toString('hex');
-    await auth.db.authorizedSystem(req.actor,['manager'],c=>rotateStaffInvitation(c,req.actor,req.params.id,token));
-    return res.json({invitationToken:token});
+    const invitation=await auth.db.authorizedSystem(req.actor,['manager'],c=>rotateStaffInvitation(c,req.actor,id,token));
+    const emailSent=await sendStaffInvitationEmail(invitation);
+    return res.json({...invitation,emailSent});
   }));
   app.delete('/api/staff/invitations/:id',auth.require(['manager']),route(async(req,res)=>{
     await auth.db.authorizedSystem(req.actor,['manager'],c=>cancelStaffInvitation(c,req.actor,req.params.id));return res.json({success:true});

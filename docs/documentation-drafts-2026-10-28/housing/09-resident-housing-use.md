@@ -12,11 +12,11 @@ Your separate accommodation agreement identifies your housing provider, premises
 
 Use your own verified account and the authorized activation process. Keep room keys, passwords, verification codes and recovery information private. A resident may have only one active allocation. Ask the authorized housing operator to correct an error; do not activate another person's room or reuse a key after closure.
 
-`[FILL: supported room activation steps, relocation process and what happens when an academic/housing period ends.]` Describe the current room workflow accurately; reserve future bed-level or hotel-booking functionality for a roadmap.
+In your main PineVela account, open **Room** and enter the activation key your manager issued for the assignment. Follow the prompts to complete activation. If you set a room PIN, use your primary email and enter that PIN in the Password field on the login page for room access. To reset it, sign in to your main account with your account password and open the active room card. If you move rooms, ask your manager for the updated assignment and key. `[FILL: property-specific relocation and end-of-term arrangements.]`
 
 ## Maintenance, notices and reviews
 
-Report maintenance through the relevant housing workflow and include only information needed to address the problem. For immediate danger use the appropriate local emergency service or housing emergency contact: `[FILL: verified property-specific emergency contact]`. Do not rely on an app notification as an emergency dispatch guarantee.
+Report maintenance from your activated room. Describe the issue and attach a relevant photo if helpful. You can follow the report as your manager assigns the work and staff update it. When available, confirm completion and rate the repair. For an emergency, use the appropriate local emergency service or the residence's emergency contact. `[FILL: verified property-specific emergency contact.]`
 
 Resident-to-staff reviews are limited to eligible activated housing relationships. Maintenance repair ratings are separate. Give honest, relevant feedback without threats, discriminatory abuse or private information. These rules do not create public staff ratings or general housing chat.
 

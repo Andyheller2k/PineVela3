@@ -98,21 +98,17 @@ html[data-theme] .market-buy-button:disabled { opacity: .55; cursor: not-allowed
 .merchant-registration-button svg, .merchant-registration-requirements svg { flex: none; }
 .merchant-registration-requirements svg { margin-top: 2px; color: var(--pv-link); }
 .merchant-registration-review { margin-top: 12px; }
-/* Gold travels with the shared selection indicator when Merchant is active. */
+/* Keep the Merchant glow on the phone bar and around the desktop selection. */
 @media (forced-colors: none) {
-  html[data-theme] .user-bottom-navigation[data-active-destination="merchant"] .pv-nav-indicator,
-  html[data-theme] .user-dashboard [data-navigation-id="merchant"][aria-current="page"] :is(.pv-sidebar-highlight, .user-navigation-highlight) {
+  html[data-theme] .user-bottom-navigation[data-active-destination="merchant"] .pv-nav-indicator {
     background: linear-gradient(135deg, #ffc300, #ffe66b);
     box-shadow: 0 0 20px #ffc30066, inset 0 1px 0 #fff3ba;
   }
   .user-bottom-navigation [data-navigation-id="merchant"][aria-current="page"] {
     --pv-nav-on-accent: #001d3d;
   }
-  .user-dashboard .pv-sidebar-destination[data-navigation-id="merchant"][aria-current="page"] {
-    --pv-rail-on-accent: #001d3d;
-  }
-  html[data-theme] .user-dashboard [data-user-navigation][data-navigation-id="merchant"][aria-current="page"] :is(svg, div) {
-    color: #001d3d !important;
+  .pv-desktop-sidebar [data-navigation-id="merchant"][aria-current="page"] .pv-sidebar-underline {
+    box-shadow: 0 0 14px #ffc30044;
   }
 }
 .market-filter-categories { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }

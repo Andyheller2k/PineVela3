@@ -6,6 +6,26 @@ copying or backing up the project.
 
 ## Latest signed APK
 
+[PineVela 1.0, November 27](pinevela-1.0-production-candidate-20261127.apk)
+includes the redesigned launcher icon, launch screen and in-app branding.
+The APK passed signature, 16 KiB alignment and bundled-asset checks.
+[Android bundle](pinevela-1.0-production-candidate-20261127.aab) ·
+[Artifact checksums](pinevela-release-20261127.json)
+
+## Previous signed APKs
+
+[PineVela 1.0, build 4](pinevela-1.0-build-4-20261125.apk) includes the themed
+More menu, compact admin residence cards and account deletion. It uses the same
+package and release certificate as build 3. Signature, 16 KiB alignment,
+bundled files, 11 Java unit tests and 47 mobile-flow tests passed.
+[Verification details](pinevela-release-20261125.json)
+
+[PineVela 1.0, build 3](pinevela-1.0-build-3-20261124.apk) includes the manager
+room-key actions and sign-in continuation, plus the shared desktop sidebar.
+It uses the same package and signing certificate as build 2. The APK signature,
+16 KiB alignment, bundled assets and 11 Java unit tests passed.
+[Verification details](pinevela-release-20261124.json)
+
 [PineVela 1.0, build 2](pinevela-1.0-build-2-20261119.apk) was built on 19 November
 2026. It includes the current marketplace pages, catalog pagination and the
 consolidated account-update flow. It uses the same `app.pinevela.mobile` package

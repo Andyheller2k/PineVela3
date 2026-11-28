@@ -23,16 +23,16 @@ test('seller digital billing restriction is limited to the native Android app',(
 test('existing Android seller plans render benefits without checkout controls or purchase links',()=>{
   for(const plan of ['default','star','pro'] as const) {
     const html=renderToStaticMarkup(<SellerSubscriptionPlans currentPlan={plan} prices={{default:0,star:30,pro:60}} accountOnly busy={false} onChoose={()=>{throw Error('No Android purchase');}} onKeep={()=>{}}/>);
-    assert.ok(html.includes('Your included benefits'));
+    assert.deepEqual([...html.matchAll(/data-plan-id="([^"]+)"/g)].map(match=>match[1]),[plan]);
+    assert.ok(html.includes('Plan limits'));
     assert.ok(html.includes('Back to my store'));
-    assert.ok(!/data-subscription-checkout|data-subscription-price|<a\b|seller-plan-other-plans/.test(html));
+    assert.doesNotMatch(html,/data-subscription-checkout|data-subscription-price|<a\b|data-seller-plan-select/);
     assert.ok(html.includes('not available in this Android app'));
   }
 });
 
 test('website subscription choices and administrator prices remain available',()=>{
   const html=renderToStaticMarkup(<SellerSubscriptionPlans currentPlan="default" prices={{default:0,star:37,pro:71}} busy={false} onChoose={()=>{}} onKeep={()=>{}}/>);
-  assert.ok(html.includes('data-subscription-checkout="star"'));
-  assert.ok(html.includes('37')&&html.includes('71'));
-  assert.ok(html.includes('See all plans and renewal prices'));
+  assert.deepEqual([...html.matchAll(/data-subscription-checkout="([^"]+)"/g)].map(match=>match[1]),['default','star','pro']);
+  assert.ok(html.includes('GH₵0.00')&&html.includes('GH₵37.00')&&html.includes('GH₵71.00'));
 });

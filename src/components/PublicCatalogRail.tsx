@@ -1,4 +1,4 @@
-import { Children, isValidElement, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { Children, isValidElement, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useMotionActivity } from '../hooks/useMotionActivity';
 import { NATIVE_APP } from '../native/environment';
@@ -9,30 +9,36 @@ export default function PublicCatalogRail({ label, children, orbit = false }: { 
   const items = Children.toArray(children), looping = orbit && !NATIVE_APP && items.length > 1;
   const [keyboard, setKeyboard] = useState(false);
   const [edges, setEdges] = useState({ previous: false, next: false });
+  const canGoPrevious = looping || edges.previous, canGoNext = looping || edges.next;
   useMotionActivity(root);
-  useLayoutEffect(() => {
+  useEffect(() => {
     const element = track.current;
     if (!element) return;
-    const update = () => {
-      if (looping) {
-        const width = element.clientWidth;
-        const cardWidth = Math.min(width, Math.max(208, (width - 28) / 3));
-        const travel = Math.max(width + cardWidth + 28, items.length * (cardWidth + 14));
-        root.current?.style.setProperty('--catalog-width', `${width}px`);
-        root.current?.style.setProperty('--catalog-card-width', `${cardWidth}px`);
-        root.current?.style.setProperty('--catalog-loop-end', `${width + 14 - travel}px`);
-        root.current?.style.setProperty('--catalog-duration', `${Math.max(48000, Math.ceil(travel / 22 * 1000))}ms`);
-      }
-      const previous = looping || element.scrollLeft > 2;
-      const next = looping || element.scrollLeft + element.clientWidth < element.scrollWidth - 2;
+    let measuredWidth = -1;
+    const updateEdges = (width: number) => {
+      const previous = element.scrollLeft > 2;
+      const next = element.scrollLeft + width < element.scrollWidth - 2;
       setEdges(current => current.previous === previous && current.next === next ? current : { previous, next });
     };
-    const resize = new ResizeObserver(update);
+    // Read the track width from the observer's completed layout instead of
+    // forcing document layout when React mounts the cards mid-scroll.
+    const resize = new ResizeObserver(([entry]) => {
+      const width = entry.contentRect.width;
+      if (!looping) { updateEdges(width); return; }
+      if (!width || width === measuredWidth) return;
+      measuredWidth = width;
+      const cardWidth = Math.min(width, Math.max(208, (width - 28) / 3));
+      const travel = Math.max(width + cardWidth + 28, items.length * (cardWidth + 14));
+      root.current?.style.setProperty('--catalog-width', `${width}px`);
+      root.current?.style.setProperty('--catalog-card-width', `${cardWidth}px`);
+      root.current?.style.setProperty('--catalog-loop-end', `${width + 14 - travel}px`);
+      root.current?.style.setProperty('--catalog-duration', `${Math.max(48000, Math.ceil(travel / 22 * 1000))}ms`);
+    });
     resize.observe(element);
-    for (const child of element.children) resize.observe(child);
-    element.addEventListener('scroll', update, { passive: true }); update();
-    return () => { resize.disconnect(); element.removeEventListener('scroll', update); };
-  }, [children, looping, items.length]);
+    const onScroll = () => updateEdges(element.clientWidth);
+    if (!looping) element.addEventListener('scroll', onScroll, { passive: true });
+    return () => { resize.disconnect(); element.removeEventListener('scroll', onScroll); };
+  }, [looping, items.length]);
   const move = (direction: number) => {
     const element = track.current;
     if (!element) return;
@@ -51,9 +57,10 @@ export default function PublicCatalogRail({ label, children, orbit = false }: { 
     const positions = [0, ...Array.from(element.children, child => Math.min(max, (child as HTMLElement).offsetLeft - (first?.offsetLeft || 0))), max];
     const next = direction > 0 ? positions.find(left => left >= element.scrollLeft + step - 2)
       : positions.reverse().find(left => left <= element.scrollLeft - step + 2);
-    element.scrollTo({ left: next ?? (direction > 0 ? max : 0), behavior: 'instant' });
+    const staticMotion = matchMedia('(prefers-reduced-motion: reduce), (forced-colors: active)').matches;
+    element.scrollTo({ left: next ?? (direction > 0 ? max : 0), behavior: staticMotion ? 'instant' : 'smooth' });
   };
-  return <div ref={root} className="public-catalog-rail" data-public-catalog-rail data-can-previous={edges.previous} data-can-next={edges.next}
+  return <div ref={root} className="public-catalog-rail" data-public-catalog-rail data-can-previous={canGoPrevious} data-can-next={canGoNext}
     data-catalog-orbit={looping || undefined} data-orbit-direction={label === 'PineResidence' ? 'right' : 'left'} data-orbit-keyboard={keyboard}
     style={{ '--catalog-count': items.length } as CSSProperties}
     onFocusCapture={event => { if (looping && event.target instanceof HTMLElement && event.target.matches(':focus-visible')) setKeyboard(true); }}
@@ -69,9 +76,9 @@ export default function PublicCatalogRail({ label, children, orbit = false }: { 
       {looping ? items.map((child, index) => <div key={isValidElement(child) ? child.key ?? index : index} data-catalog-orbit-card
         style={{ '--catalog-index': index } as CSSProperties}>{child}</div>) : children}
     </div>
-    {(edges.previous || edges.next) && <div className="public-catalog-controls">
-      <button type="button" aria-label={`Previous ${label} listings`} disabled={!edges.previous} onClick={() => move(-1)}><ChevronLeft size={18} aria-hidden="true" /></button>
-      <button type="button" aria-label={`Next ${label} listings`} disabled={!edges.next} onClick={() => move(1)}><ChevronRight size={18} aria-hidden="true" /></button>
+    {(canGoPrevious || canGoNext) && <div className="public-catalog-controls">
+      <button type="button" aria-label={`Previous ${label} listings`} disabled={!canGoPrevious} onClick={() => move(-1)}><ChevronLeft size={18} aria-hidden="true" /></button>
+      <button type="button" aria-label={`Next ${label} listings`} disabled={!canGoNext} onClick={() => move(1)}><ChevronRight size={18} aria-hidden="true" /></button>
     </div>}
   </div>;
 }

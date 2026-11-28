@@ -119,7 +119,19 @@ async function browserSubscription(publicKey:string,ask:boolean){
     const existing=subscription.options.applicationServerKey;
     if(existing&&new Uint8Array(existing).some((value,index)=>value!==bytes[index])){await subscription.unsubscribe();subscription=null;}
   }
-  return subscription||await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:bytes});
+  if(subscription)return subscription;
+  try {
+    return await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:bytes});
+  } catch(error) {
+    if(error instanceof DOMException && error.name==='AbortError'
+      && /^Registration failed - push service (?:error|not available)$/i.test(error.message)) {
+      const brave=(navigator as Navigator & {brave?:{isBrave():Promise<boolean>}}).brave;
+      if(await brave?.isBrave().catch(()=>false)) {
+        throw new Error('Brave could not connect to its push service. Open brave://settings/privacy, turn on “Use Google services for push messaging”, relaunch Brave, and try again.', {cause:error});
+      }
+    }
+    throw error;
+  }
 }
 export async function subscribeDevicePush(config:DevicePushConfig,preferences:DevicePushPreferences,contextId:string,ask:boolean,signal?:AbortSignal){
   if(!supportsDevicePush())throw new Error('This device or browser does not support push notifications.');

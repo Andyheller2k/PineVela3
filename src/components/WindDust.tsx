@@ -11,10 +11,9 @@ const CURVES = [
 ] as const;
 const MAX_PIXELS = 900_000;
 
-function paint(canvas: HTMLCanvasElement, width: number, height: number, colors: string[], layer: number, variant: WindVariant) {
-  const scale = width && height ? Math.min(devicePixelRatio || 1, 1.25, Math.sqrt(MAX_PIXELS / (width * height))) : 1;
+function paint(canvas: HTMLCanvasElement, width: number, height: number, colors: string[], layer: number, variant: WindVariant, dpr: number) {
+  const scale = Math.min(dpr, Math.sqrt(MAX_PIXELS / (width * height)));
   canvas.width = Math.floor(width * scale); canvas.height = Math.floor(height * scale);
-  if (!width || !height) return;
   const context = canvas.getContext('2d');
   if (!context) return;
   context.setTransform(scale, 0, 0, scale, 0, 0);
@@ -109,31 +108,59 @@ export default function WindDust({ variant = 'login' }: { variant?: WindVariant 
     const canvases = [...element.querySelectorAll('canvas')];
     const motion = matchMedia('(prefers-reduced-motion: reduce)');
     const forcedColors = matchMedia('(forced-colors: active)');
-    let visible = false, width = 0, height = 0;
-    const sync = () => {
-      element.dataset.paused = String(!visible || document.hidden || motion.matches || forcedColors.matches);
+    let visible = false, width = 0, height = 0, frame = 0, painted = '', colors: string[] | undefined;
+    let currentTheme = document.documentElement.dataset.theme;
+    const pixelRatio = () => Math.min(window.devicePixelRatio || 1, 1.25);
+    let dpr = pixelRatio();
+    const active = () => visible && !document.hidden && !motion.matches && !forcedColors.matches;
+    const draw = () => {
+      frame = 0;
+      // A route can detach before its effect cleanup runs.
+      if (!active() || !width || !height || !element.isConnected) return;
+      if (!colors) {
+        const style = getComputedStyle(element);
+        colors = ['--pv-wind-blue', '--pv-wind-gold', '--pv-wind-sky'].map(name => style.getPropertyValue(name).trim());
+      }
+      const palette = colors;
+      const key = `${width}:${height}:${dpr}:${palette.join(',')}`;
+      if (key !== painted) {
+        canvases.forEach((canvas, i) => paint(canvas, width, height, palette, i, variant, dpr));
+        painted = key;
+      }
+      if (element.dataset.paused !== 'false') element.dataset.paused = 'false';
     };
-    const cache = () => {
-      // A route can detach before React runs the effect cleanup. Detached
-      // computed styles contain no palette and are not valid canvas colors.
-      if (!element.isConnected) return;
-      const style = getComputedStyle(element);
-      const colors = ['--pv-wind-blue', '--pv-wind-gold', '--pv-wind-sky'].map(name => style.getPropertyValue(name).trim());
-      canvases.forEach((canvas, i) => paint(canvas, width, height, colors, i, variant));
+    const sync = () => {
+      if (active()) {
+        if (!frame) frame = requestAnimationFrame(draw);
+      } else {
+        if (frame) cancelAnimationFrame(frame);
+        frame = 0;
+        if (element.dataset.paused !== 'true') element.dataset.paused = 'true';
+      }
     };
     const resize = new ResizeObserver(([entry]) => {
-      width = entry.contentRect.width; height = entry.contentRect.height;
-      cache();
+      const nextWidth = Math.round(entry.contentRect.width), nextHeight = Math.round(entry.contentRect.height);
+      if (width === nextWidth && height === nextHeight) return;
+      width = nextWidth; height = nextHeight;
+      sync();
     });
     const intersection = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; sync(); });
-    const theme = new MutationObserver(cache);
+    const theme = new MutationObserver(() => {
+      const value = document.documentElement.dataset.theme;
+      if (currentTheme === value) return;
+      currentTheme = value; colors = undefined; sync();
+    });
+    const resizeScreen = () => { const next = pixelRatio(); if (dpr !== next) { dpr = next; sync(); } };
     resize.observe(element); intersection.observe(element);
     theme.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
     document.addEventListener('visibilitychange', sync);
+    window.addEventListener('resize', resizeScreen, { passive: true });
     motion.addEventListener('change', sync); forcedColors.addEventListener('change', sync);
     return () => {
       resize.disconnect(); intersection.disconnect(); theme.disconnect();
+      if (frame) cancelAnimationFrame(frame);
       document.removeEventListener('visibilitychange', sync);
+      window.removeEventListener('resize', resizeScreen);
       motion.removeEventListener('change', sync); forcedColors.removeEventListener('change', sync);
       canvases.forEach(canvas => { canvas.width = canvas.height = 0; });
     };

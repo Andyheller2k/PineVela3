@@ -4,6 +4,11 @@
 .admin-dashboard-content > :not(dialog):not([data-dashboard-overlay]) { min-width: 0; max-width: 100%; }
 .admin-dashboard-content :is(input, select, textarea) { max-width: 100%; }
 .admin-dashboard-content .overflow-x-auto { max-width: 100%; overscroll-behavior-x: contain; }
+.admin-residence-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 19.5rem), 1fr));
+  gap: 1.25rem;
+}
 .admin-dashboard > [data-portal-navigation="header"] { min-width: 0; flex-shrink: 0; gap: 8px; }
 .admin-dashboard > [data-portal-navigation="header"] :is(button, a) { min-width: 44px; min-height: 44px; }
 .admin-dashboard > [data-portal-navigation="sidebar"] { height: calc(100dvh - 3rem); }

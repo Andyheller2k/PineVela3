@@ -1,0 +1,27 @@
+{
+  "applicationId": "app.pinevela.mobile",
+  "versionName": "1.0",
+  "versionCode": 4,
+  "artifacts": [
+    {
+      "file": "pinevela-1.0-build-4-20261125.apk",
+      "bytes": 13421897,
+      "sha256": "85c9b7b087c2682c22ad9dce5b7521b6799d6749f359625fd862079285b18aaf"
+    }
+  ],
+  "verification": {
+    "signed": true,
+    "signerMatchesBuild3": true,
+    "signerSha256": "ec179dd2c3174b40b846ad914bc3be1fa6ee51e5f226481cb5388287e101faad",
+    "zipAlignment16KiB": true,
+    "minSdk": 24,
+    "targetSdk": 36,
+    "debuggable": false,
+    "verifiedBundledFiles": 189,
+    "javaUnitTests": 11,
+    "mobileFlowTests": 47,
+    "physicalDeviceTested": false
+  },
+  "webRelease": "admin-ui-account-erasure-20261125",
+  "storeSubmitted": false
+}

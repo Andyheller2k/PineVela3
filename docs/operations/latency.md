@@ -1,5 +1,7 @@
 # PineVela latency evidence
 
+[November 27 app performance check](app-performance-2026-11-27.md) covers current production first-byte times, a local before/after browser comparison, and verified performance changes.
+
 ## 17 October 2026: asset delivery and background work
 
 Production frontend delivery now negotiates Brotli/gzip and gives generated

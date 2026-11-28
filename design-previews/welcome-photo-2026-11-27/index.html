@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PineVela welcome photo placements</title>
+  <style>
+    @font-face {
+      font-family: Outfit;
+      src: url('../../assets/fonts/native/outfit-latin-variable.woff2') format('woff2');
+      font-weight: 100 900;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'PineVela Wordmark';
+      src: url('../../public/brand/caviar-dreams-bold.ttf') format('truetype');
+      font-weight: 800;
+      font-display: swap;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Outfit, system-ui, sans-serif;
+      color: #001d3d;
+      background: #eef3f8;
+    }
+    .gallery { width: min(100%, 1380px); margin: auto; padding: clamp(20px, 4vw, 48px); }
+    .gallery h1 { margin: 0 0 24px; font-size: clamp(26px, 4vw, 44px); font-weight: 750; letter-spacing: -.035em; }
+    .controls { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 22px; margin-bottom: 22px; }
+    fieldset { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; margin: 0; padding: 0; border: 0; }
+    legend { padding: 0 0 7px; color: #3c566e; font-size: 13px; font-weight: 650; }
+    .controls button {
+      min-height: 40px;
+      padding: 7px 13px;
+      border: 1px solid #c5d4e2;
+      border-radius: 9px;
+      background: #fff;
+      color: #193b5a;
+      font: 600 14px Outfit, system-ui, sans-serif;
+      cursor: pointer;
+    }
+    .controls button[aria-pressed="true"] { border-color: #003566; background: #003566; color: #fff; }
+    .controls button:focus-visible { outline: 2px solid #003566; outline-offset: 3px; }
+    .sample {
+      --paper: #fff;
+      --ink: #001d3d;
+      --muted: #3f5875;
+      --art: #073863;
+      --art-deep: #02294c;
+      --art-light: #216494;
+      --button: #003566;
+      --button-ink: #fff;
+      --plate: #fff;
+      --plate-ink: #141414;
+      --plate-shadow: #adc3da;
+      margin: 0 auto;
+      container: welcome / inline-size;
+    }
+    body[data-layout="phone"] .sample { max-width: 390px; }
+    body[data-theme="dark"] .sample {
+      --paper: #001d3d;
+      --ink: #f5f9fc;
+      --muted: #c3d6e9;
+      --art: #ffd60a;
+      --art-deep: #eec015;
+      --art-light: #ffeb85;
+      --button: #ffd60a;
+      --button-ink: #001d3d;
+      --plate: #082c4f;
+      --plate-ink: #ffd60a;
+      --plate-shadow: #335772;
+    }
+    .hero {
+      position: relative;
+      isolation: isolate;
+      display: grid;
+      grid-template-columns: minmax(0, .91fr) minmax(0, 1.09fr);
+      min-height: clamp(430px, 44cqw, 608px);
+      overflow: hidden;
+      border: 1px solid color-mix(in srgb, var(--ink) 15%, var(--paper));
+      border-radius: 26px;
+      background: var(--paper);
+      color: var(--ink);
+    }
+    .copy {
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: center;
+      gap: clamp(14px, 2cqw, 26px);
+      padding: 48px 20px 48px clamp(26px, 5cqw, 68px);
+    }
+    .copy h2 { margin: 0; font-size: clamp(34px, 5.2cqw, 72px); font-weight: 800; line-height: 1.04; letter-spacing: -.055em; }
+    .wordmark {
+      display: inline-flex;
+      align-items: center;
+      font: 800 1em/1.13 'PineVela Wordmark', Outfit, sans-serif;
+      letter-spacing: -.035em;
+      white-space: nowrap;
+    }
+    .wordmark b { padding: .1em .09em .1em .25em; border-radius: .26em 0 0 .26em; background: #ffd60a; color: #191919; }
+    .wordmark span { padding-left: .07em; color: var(--plate-ink); }
+    .copy h2 .wordmark { display: flex; margin-top: 10px; }
+    .copy p { max-width: 35ch; margin: 0; color: var(--muted); font-size: clamp(13px, 1.55cqw, 19px); line-height: 1.65; text-wrap: pretty; }
+    .copy strong { color: var(--ink); font-weight: 650; }
+    .sample-cta {
+      display: inline-flex;
+      align-items: center;
+      gap: 16px;
+      padding: 12px 15px;
+      border-radius: 12px;
+      background: var(--button);
+      color: var(--button-ink);
+      font-weight: 700;
+      font-size: clamp(12px, 1.2cqw, 15px);
+      box-shadow: 0 6px 19px rgb(0 22 43 / .12);
+    }
+    .shortcuts { display: flex; flex-wrap: wrap; gap: 8px 14px; font-size: clamp(10px, 1.13cqw, 14px); font-weight: 650; }
+    .shortcuts span + span { padding-left: 14px; border-left: 1px solid color-mix(in srgb, var(--ink) 24%, var(--paper)); }
+    .visual {
+      --art-width: 100%;
+      --art-left: 0;
+      --art-bottom: 0;
+      --plate-width: 26%;
+      --plate-right: 7%;
+      --plate-bottom: 8%;
+      position: relative;
+      min-width: 0;
+    }
+    .backdrop { display: none; position: absolute; inset: 0; background: var(--art); }
+    .portrait {
+      position: absolute;
+      z-index: 1;
+      bottom: var(--art-bottom);
+      left: var(--art-left);
+      display: block;
+      width: var(--art-width);
+      height: auto;
+      max-height: calc(100% - var(--art-bottom) - 12px);
+      object-fit: contain;
+      object-position: center bottom;
+    }
+    .brand-plate {
+      position: absolute;
+      z-index: 2;
+      right: var(--plate-right);
+      bottom: var(--plate-bottom);
+      width: var(--plate-width);
+      display: grid;
+      justify-items: center;
+      gap: clamp(4px, .7cqw, 9px);
+      padding: clamp(7px, 1.4cqw, 18px) clamp(5px, 1.15cqw, 14px);
+      border: 1px solid var(--plate-shadow);
+      border-radius: clamp(10px, 1.8cqw, 20px);
+      background: var(--plate);
+      color: var(--muted);
+      box-shadow: 3px 4px 0 var(--plate-shadow), 8px 14px 25px rgb(0 22 43 / .26);
+      transform: perspective(800px) rotateX(5deg) rotateY(-12deg) rotate(3deg);
+    }
+    .brand-plate img { display: block; width: clamp(25px, 5cqw, 62px); height: auto; }
+    .brand-plate .wordmark { font-size: clamp(10px, 1.7cqw, 23px); }
+    .brand-caption { color: color-mix(in srgb, var(--plate-ink) 65%, var(--plate)); font-size: clamp(6px, .82cqw, 11px); font-weight: 650; text-align: center; }
+    figcaption { display: grid; gap: 4px; padding: 14px 4px 6px; color: #314f6b; font-size: 15px; }
+    figcaption strong { color: #001d3d; font-size: 19px; }
+
+    /* One portrait and brand card, with a distinct visual boundary for each placement. */
+    body:is([data-option="edge"], [data-option="fade"]) .hero::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      background: var(--art);
+      clip-path: polygon(53% 0, 100% 0, 100% 100%, 45% 100%);
+    }
+    body[data-option="edge"] .visual { --art-width: 108%; --art-left: -5%; --art-bottom: -1px; }
+    body[data-option="frame"] .visual {
+      --art-width: 98%;
+      --art-left: 1%;
+      --plate-right: 6%;
+      margin: clamp(16px, 2.6cqw, 36px) clamp(16px, 3.1cqw, 42px) clamp(16px, 2.6cqw, 36px) 0;
+      overflow: hidden;
+      border-radius: 24px;
+      outline: 1px solid color-mix(in srgb, var(--art) 78%, var(--paper));
+    }
+    body[data-option="frame"] .backdrop { display: block; background: linear-gradient(145deg, var(--art-light), var(--art) 53%, var(--art-deep)); }
+    body[data-option="arch"] .visual {
+      --art-width: 92%;
+      --art-left: 3%;
+      --plate-right: 6%;
+      margin: clamp(16px, 2.7cqw, 40px) clamp(18px, 3cqw, 42px) 0 0;
+    }
+    body[data-option="arch"] .backdrop {
+      display: block;
+      inset: 5% 4% 0 6%;
+      border-radius: 48% 48% 0 0 / 55% 55% 0 0;
+      background: linear-gradient(152deg, var(--art-light), var(--art) 65%);
+      box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--art-light) 60%, transparent);
+    }
+    body[data-option="layer"] .visual { --art-bottom: 8%; --art-width: 98%; --plate-width: 53%; --plate-bottom: 3%; }
+    body[data-option="layer"] .backdrop {
+      display: block;
+      inset: 9% 8% 12% 1%;
+      border-radius: 48% 52% 41% 41% / 49% 50% 44% 45%;
+      background: radial-gradient(ellipse at 42% 33%, var(--art-light), var(--art) 62%, var(--art-deep));
+    }
+    body[data-option="layer"] .brand-plate {
+      left: 7%;
+      right: auto;
+      grid-template-columns: auto 1fr;
+      align-items: center;
+      justify-items: start;
+      column-gap: clamp(6px, 1.4cqw, 18px);
+      row-gap: 2px;
+      transform: perspective(900px) rotateY(-7deg) rotate(-2deg);
+    }
+    body[data-option="layer"] .brand-plate img { grid-row: span 2; }
+    body[data-option="layer"] .brand-plate .wordmark { font-size: clamp(13px, 2.05cqw, 28px); }
+    body[data-option="fade"] .visual { --art-bottom: 8%; --art-width: 100%; --plate-bottom: 10%; }
+    body[data-option="fade"] .portrait { mask-image: linear-gradient(to bottom, #000 78%, transparent 100%); }
+
+    @container welcome (max-width: 680px) {
+      .hero { grid-template-columns: 1fr; min-height: 0; border-radius: 20px; }
+      .copy { align-items: center; padding: 28px 20px 20px; text-align: center; }
+      .copy h2 { font-size: clamp(32px, 9cqw, 48px); }
+      .copy h2 .wordmark { justify-content: center; }
+      .copy p { font-size: 14px; }
+      .shortcuts { display: none; }
+      .visual { aspect-ratio: 4 / 3; }
+      body:is([data-option="edge"], [data-option="fade"]) .hero::before { display: none; }
+      body:is([data-option="edge"], [data-option="fade"]) .backdrop {
+        display: block;
+        clip-path: polygon(0 9%, 100% 0, 100% 100%, 0 100%);
+      }
+      body[data-option="edge"] .visual { --art-width: 100%; --art-left: 0; }
+      body[data-option="frame"] .visual { margin: 6px 16px 16px; border-radius: 16px; }
+      body[data-option="arch"] .visual { margin: 0 10px; }
+      body[data-option="layer"] .visual { --art-bottom: 11%; --art-width: 95%; --art-left: 2%; }
+      body[data-option="layer"] .brand-plate { left: 8%; }
+    }
+  </style>
+</head>
+<body data-option="edge" data-theme="light" data-layout="desktop">
+  <main class="gallery">
+    <h1>Welcome photo placements</h1>
+    <div class="controls">
+      <fieldset data-control="option">
+        <legend>Placement</legend>
+        <button type="button" data-value="edge" aria-pressed="true">1. Flush to the edge</button>
+        <button type="button" data-value="frame" aria-pressed="false">2. Framed portrait</button>
+        <button type="button" data-value="arch" aria-pressed="false">3. Rounded arch</button>
+        <button type="button" data-value="layer" aria-pressed="false">4. Brand card in front</button>
+        <button type="button" data-value="fade" aria-pressed="false">5. Soft fade</button>
+      </fieldset>
+      <fieldset data-control="theme">
+        <legend>Theme</legend>
+        <button type="button" data-value="light" aria-pressed="true">Light</button>
+        <button type="button" data-value="dark" aria-pressed="false">Dark</button>
+      </fieldset>
+      <fieldset data-control="layout">
+        <legend>View</legend>
+        <button type="button" data-value="desktop" aria-pressed="true">Desktop</button>
+        <button type="button" data-value="phone" aria-pressed="false">Phone</button>
+      </fieldset>
+    </div>
+    <figure class="sample">
+      <section class="hero" aria-labelledby="demo-title">
+        <div class="copy">
+          <h2 id="demo-title">Welcome to <span class="wordmark"><b>Pine</b><span>Vela</span></span></h2>
+          <p>Find your place. Discover campus sellers. Bring <strong>properties, people and services</strong> together with PineVela.</p>
+          <span class="sample-cta">Create your free account <span aria-hidden="true">↗</span></span>
+          <div class="shortcuts"><span>PineMarket</span><span>PineResidence</span></div>
+        </div>
+        <div class="visual">
+          <div class="backdrop" aria-hidden="true"></div>
+          <img class="portrait" src="../../assets/marketing-artwork/landing-welcome.webp" width="1448" height="1086" alt="A smiling student using her phone beside illustrations of campus shopping and hostel repairs.">
+          <div class="brand-plate" aria-label="PineVela Premium Residences">
+            <img src="../../public/store-covers/pinevela-logo.svg" width="62" height="62" alt="">
+            <span class="wordmark"><b>Pine</b><span>Vela</span></span>
+            <span class="brand-caption">Premium Residences</span>
+          </div>
+        </div>
+      </section>
+      <figcaption aria-live="polite">
+        <strong>1. Flush to the edge</strong>
+        <span>The photo meets the bottom of the panel so the crop reads as part of the layout.</span>
+      </figcaption>
+    </figure>
+  </main>
+  <script>
+    const descriptions = {
+      edge: 'The photo meets the bottom of the panel so the crop reads as part of the layout.',
+      frame: 'A rounded frame gives the photo a clear, deliberate edge.',
+      arch: 'The portrait sits on the base of a rounded arch.',
+      layer: 'The PineVela card sits in front of the photo and covers its lower edge.',
+      fade: 'The bottom of the photo blends gently into the background.',
+    };
+    for (const group of document.querySelectorAll('[data-control]')) {
+      group.addEventListener('click', event => {
+        const selected = event.target.closest('button');
+        if (!selected) return;
+        const { control } = group.dataset;
+        const { value } = selected.dataset;
+        document.body.dataset[control] = value;
+        for (const button of group.querySelectorAll('button')) {
+          button.setAttribute('aria-pressed', String(button === selected));
+        }
+        if (control === 'option') {
+          document.querySelector('figcaption strong').textContent = selected.textContent;
+          document.querySelector('figcaption span').textContent = descriptions[value];
+        }
+      });
+    }
+  </script>
+</body>
+</html>

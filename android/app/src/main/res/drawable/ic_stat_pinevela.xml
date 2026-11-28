@@ -1,3 +1,11 @@
-<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
-    <path android:fillColor="#FFFFFFFF" android:pathData="M12,8C8,8 6,10 6,14L6,17C6,20.3 8.5,22 12,22C15.5,22 18,20.3 18,17L18,14C18,10 16,8 12,8ZM11,11L13,11L13,13L11,13ZM8.5,14L10.5,14L10.5,16L8.5,16ZM13.5,14L15.5,14L15.5,16L13.5,16ZM11,17L13,17L13,19L11,19ZM12,7C9,6 7,4 7,2C9,2 11,3 12,5C12,2 13,1 15,1C15,3 14,5 13,7ZM10,7C7,7 5,5 4,3C7,3 9,4 10,7ZM14,7C15,4 17,3 20,3C19,5 17,7 14,7Z"/>
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generated from assets/branding/pinevela-mark.svg. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="512" android:viewportHeight="512">
+    <group android:translateX="0" android:translateY="0" android:scaleX="1" android:scaleY="1">
+        <path android:fillColor="#FFFFFF" android:pathData="M124 95 190 117 247 200H200ZM388 95 322 117 265 200H312Z" android:fillType="evenOdd" />
+        <path android:fillColor="#FFFFFF" android:pathData="M168 31 213 58 256 144 299 58 344 31 261 201H251Z" android:fillType="evenOdd" />
+        <path android:fillColor="#FFFFFF" android:pathData="M185 198H327a69 69 0 0 1 69 69v144a69 69 0 0 1-69 69H185a69 69 0 0 1-69-69V267a69 69 0 0 1 69-69ZM173 241h22a8 8 0 0 1 8 8v22a8 8 0 0 1-8 8h-22a8 8 0 0 1-8-8v-22a8 8 0 0 1 8-8Zm72 0h22a8 8 0 0 1 8 8v22a8 8 0 0 1-8 8h-22a8 8 0 0 1-8-8v-22a8 8 0 0 1 8-8Zm72 0h22a8 8 0 0 1 8 8v22a8 8 0 0 1-8 8h-22a8 8 0 0 1-8-8v-22a8 8 0 0 1 8-8ZM173 305h22a8 8 0 0 1 8 8v22a8 8 0 0 1-8 8h-22a8 8 0 0 1-8-8v-22a8 8 0 0 1 8-8Zm72 0h22a8 8 0 0 1 8 8v22a8 8 0 0 1-8 8h-22a8 8 0 0 1-8-8v-22a8 8 0 0 1 8-8Zm72 0h22a8 8 0 0 1 8 8v22a8 8 0 0 1-8 8h-22a8 8 0 0 1-8-8v-22a8 8 0 0 1 8-8ZM173 369h22a8 8 0 0 1 8 8v22a8 8 0 0 1-8 8h-22a8 8 0 0 1-8-8v-22a8 8 0 0 1 8-8Zm144 0h22a8 8 0 0 1 8 8v22a8 8 0 0 1-8 8h-22a8 8 0 0 1-8-8v-22a8 8 0 0 1 8-8ZM224 480v-72a32 32 0 0 1 64 0v72Z" android:fillType="evenOdd" />
+    </group>
 </vector>

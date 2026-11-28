@@ -59,9 +59,11 @@ Migration 32 adds founder-keyed invitations reserving slots 2–5 for exactly 24
 Only a verified primary identity matching the private link and invited mailbox can
 accept; an existing mailbox is also bound to its exact Auth UUID. Existing secondary
 portals cannot be promoted through this flow. Acceptance creates membership and empty
-key records atomically, without creating a local password or issuing keys. Tokens are
-shown once, persist only as a digest and remain outside browser storage. Share links
-manually through a trusted channel. Founder cancellation releases a reservation;
+key records atomically, without creating a local password or issuing keys. PineVela
+emails the private link to the invited address after the reservation commits. The
+creation confirmation also offers the link for private sharing, including when the
+mail provider cannot confirm sending. Tokens persist only as a digest and remain
+outside browser storage. Founder cancellation releases a reservation;
 issuer key/status changes immediately invalidate grants, including later reversals.
 Creation, cancellation, expiration and acceptance notify the exact active roster.
 Migration 33 adds founder-keyed suspension and restoration. SQL protects the founder,

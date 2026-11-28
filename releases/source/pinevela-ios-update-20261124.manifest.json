@@ -1,0 +1,631 @@
+{
+  "formatVersion": 1,
+  "release": "PineVela room keys and desktop sidebars",
+  "date": "2026-11-24",
+  "baseCommit": "244dcebbf29a11e4356e671a1d378d7ee72df67a",
+  "patch": {
+    "file": "pinevela-ios-update.patch",
+    "sha256": "ceae8a6d71f76a376be1a71aa9e3815c298b0a611c0fb43ec2b2f316d34b4b08",
+    "bytes": 756213,
+    "appliedAndVerifiedAgainstBase": true
+  },
+  "changes": [
+    "Fixed manager room key actions and the Room link sign-in continuation",
+    "Unified expanded and minimized desktop sidebars across user, resident, manager, staff and admin dashboards",
+    "Included the published landing navigation and artwork needed by the shared frontend",
+    "Updated Mac preflight to validate the installed project dependency lockfile versions"
+  ],
+  "project": "ios/App/App.xcodeproj",
+  "scheme": "App",
+  "webDir": "dist-mobile",
+  "bundleId": "app.pinevela.mobile",
+  "notificationExtensionBundleId": "app.pinevela.mobile.notifications",
+  "minimumIOS": "15.0",
+  "nodeMajorMinimum": 22,
+  "packageLockSha256": "ddb32de5d4268a5783674b6e5a61cf0ae238f8c650df7cf876cd5e38c5fdddcd",
+  "capacitorVersions": {
+    "core": "8.6.0",
+    "cli": "8.6.0",
+    "ios": "8.5.3",
+    "android": "8.6.0"
+  },
+  "iosNativeManifestSha256": {
+    "ios/App/App/Info.plist": "3c013ab501289c6a9e44f12f007dbd5c42be68a53ef7cd60c8745a863362ccfd",
+    "ios/App/App/PrivacyInfo.xcprivacy": "0a15227b3920764b28b3983903d81774fa1b087fc77e2be3b769cf0247ba21e9"
+  },
+  "commands": [
+    "npm ci",
+    "npm run ios:preflight",
+    "npm run test:theme",
+    "node --import tsx --test tests/publicContinuation.test.ts",
+    "npm run ios:build:simulator",
+    "node --import tsx --test tests/mobileAppBuild.test.ts"
+  ],
+  "serverApiOrigin": "https://pinevela.app",
+  "databaseMigrationRequired": false,
+  "iosBuildVerification": "Run on the Mac after applying. This handoff verifies the patch and source hashes on Linux.",
+  "files": [
+    {
+      "path": "assets/marketing-artwork/landing-feature-management.jpeg",
+      "operation": "add",
+      "base": null,
+      "source": {
+        "sha256": "6c2151c2a1e0664177444b8299a366250c71c8690660a133fe8954c91cd22867",
+        "bytes": 49625
+      }
+    },
+    {
+      "path": "assets/marketing-artwork/landing-feature-marketplace.webp",
+      "operation": "update",
+      "base": {
+        "sha256": "06d1338090e6637445772313a95df70f10e7e06d18105a568307a55008d88a0e",
+        "bytes": 151448
+      },
+      "source": {
+        "sha256": "8c953329a51c8cc96a754545b4fa5c8c91a897b40e9032e51cc6796e11aa9e3b",
+        "bytes": 116250
+      }
+    },
+    {
+      "path": "assets/marketing-artwork/landing-feature-rooms.jpeg",
+      "operation": "add",
+      "base": null,
+      "source": {
+        "sha256": "8dfa1a45cfe431f53d23a13535ddcec7e81a13a9164abbaf5432c69d4b5debc1",
+        "bytes": 45874
+      }
+    },
+    {
+      "path": "docs/product-rules.md",
+      "operation": "update",
+      "base": {
+        "sha256": "0ed50dfbc2c6436608c3a05b997e97906eb31725570e9946e8255fd2d851ada0",
+        "bytes": 40308
+      },
+      "source": {
+        "sha256": "b16efce2e56d9cfa26a465ec9938c659431b9a60499c18f186e389e3e0e01772",
+        "bytes": 40471
+      }
+    },
+    {
+      "path": "docs/public-scroll-preview.md",
+      "operation": "update",
+      "base": {
+        "sha256": "f9632ec80803a0a4d08419b37b0b51d2e105a40c5dcee649495f9e1443dd86b6",
+        "bytes": 3888
+      },
+      "source": {
+        "sha256": "0654273624f5d2d87e0507621bebfd4f134d86d6cad36c9009ac9031dba9fe58",
+        "bytes": 4947
+      }
+    },
+    {
+      "path": "publicContinuation.ts",
+      "operation": "update",
+      "base": {
+        "sha256": "25ce677968ed61f0432383f12fccbd21ee0251185e7ba9498db28764e0778430",
+        "bytes": 2577
+      },
+      "source": {
+        "sha256": "7e628d2292bc6fd4600787710b3ff497aafed14b0c52d774859716922da76210",
+        "bytes": 2678
+      }
+    },
+    {
+      "path": "scripts/lib/compact-sidebar-browser-checks.cjs",
+      "operation": "update",
+      "base": {
+        "sha256": "43f5a29865fc3610665a32a2621697e08b8f7c7f2a725b7887d4d6a5f697330c",
+        "bytes": 9431
+      },
+      "source": {
+        "sha256": "725c06a851e6635fc00fc07dd3152985782a65879fcd1be83d79c81f6dd1619e",
+        "bytes": 11575
+      }
+    },
+    {
+      "path": "scripts/lib/landing-hero-browser-checks.cjs",
+      "operation": "update",
+      "base": {
+        "sha256": "c560322ff3fa692a9bc1ebb0a1254ef61d4f70f4eacfe8783783a21d34584508",
+        "bytes": 13169
+      },
+      "source": {
+        "sha256": "9330e426085128341ab5d525a003fb0cb4816212fa0f374f9d467d9e48c7ef11",
+        "bytes": 14724
+      }
+    },
+    {
+      "path": "scripts/lib/manager-room-keys-browser-checks.cjs",
+      "operation": "add",
+      "base": null,
+      "source": {
+        "sha256": "e4c1dea5c2b60061f4f94e9cee7cdb777a9a7ec4e9714e24eece3f6e716c37de",
+        "bytes": 6762
+      }
+    },
+    {
+      "path": "scripts/lib/public-scroll-browser-checks.cjs",
+      "operation": "update",
+      "base": {
+        "sha256": "d47dbf0fd27f1901b3d63104b175c74df9ace8fd896264a5cbc0d97901faf951",
+        "bytes": 10556
+      },
+      "source": {
+        "sha256": "0b6f4ef873bb19f781ee937e5e8218ff6ac8b08878eca38305dcdce13269874a",
+        "bytes": 31321
+      }
+    },
+    {
+      "path": "scripts/lib/sidebar-motion-browser-checks.cjs",
+      "operation": "update",
+      "base": {
+        "sha256": "213179fc70dff8c48a3fdf229fb036d96443f4b136ea500ab1b5b13df2fe6cc3",
+        "bytes": 6712
+      },
+      "source": {
+        "sha256": "002d3fad2356ad494b84cea3ef22849555230e9a34903dd28d1722aa3677ba76",
+        "bytes": 6693
+      }
+    },
+    {
+      "path": "scripts/mac-ios-preflight.mjs",
+      "operation": "update",
+      "base": {
+        "sha256": "8c1ebfa0e62b97efbe3504c96a9338faa9c2780d90285d9f7c7b65c6a2bf2dc9",
+        "bytes": 3849
+      },
+      "source": {
+        "sha256": "46d9168f686b8079eb380fc662c57cd1fe0479a15851f96ec73979b2cd0ae517",
+        "bytes": 4128
+      }
+    },
+    {
+      "path": "scripts/verify-public-appearance-browser.cjs",
+      "operation": "update",
+      "base": {
+        "sha256": "5f140d860eb1b3c4c975bd3c2a1d8d55e120344d0af7c3dec2793d426a27bc5b",
+        "bytes": 112316
+      },
+      "source": {
+        "sha256": "40b8f43e2f338095dfc8508505d0c64b19915d91acd9b46934a62a1d46f2cbe5",
+        "bytes": 114827
+      }
+    },
+    {
+      "path": "src/compactSidebar.css",
+      "operation": "delete",
+      "base": {
+        "sha256": "cc1ec0ac0e71e8db1375ce40f9e5c7aba1665768d0b33a788f2cbab680243692",
+        "bytes": 4314
+      },
+      "source": null
+    },
+    {
+      "path": "src/components/CompactSidebarNavigation.tsx",
+      "operation": "delete",
+      "base": {
+        "sha256": "ab877c485e75e7717beba2e69b640d22f074975769a2ea23b932d943ad9ccadb",
+        "bytes": 2895
+      },
+      "source": null
+    },
+    {
+      "path": "src/components/DesktopSidebarNavigation.tsx",
+      "operation": "add",
+      "base": null,
+      "source": {
+        "sha256": "74990a0aabcd45359251c803cb658cdceba7fdff471217ac32b6f2c0fa1d843d",
+        "bytes": 4900
+      }
+    },
+    {
+      "path": "src/components/LandingFeatures.tsx",
+      "operation": "update",
+      "base": {
+        "sha256": "aaf173132763f7300de03996b7980549e49d0af4eb99d585c46ba5fe04f894ca",
+        "bytes": 3573
+      },
+      "source": {
+        "sha256": "afe7ea062d63f8be0a06ed58728b7bceff47ef81757e61112180519ce1d5c52e",
+        "bytes": 3961
+      }
+    },
+    {
+      "path": "src/components/LandingSectionNav.tsx",
+      "operation": "add",
+      "base": null,
+      "source": {
+        "sha256": "5f69ba0af6900dc6b48f0c7bd61e120ee9adee3e09c6dd3031be2c41fd169ac0",
+        "bytes": 5704
+      }
+    },
+    {
+      "path": "src/components/ManagerDigitalKeysView.tsx",
+      "operation": "update",
+      "base": {
+        "sha256": "b3532c470c49b48382874ebefce3c3688343bf1dca4eb3abad73c7d53d53637c",
+        "bytes": 29256
+      },
+      "source": {
+        "sha256": "fd7823034ec3a07bfe46ed0a285b9555b5106d5581928fd84a7e825fa33663db",
+        "bytes": 29304
+      }
+    },
+    {
+      "path": "src/components/Page1Public.tsx",
+      "operation": "update",
+      "base": {
+        "sha256": "5dbfe8b71773a235a7a222a9c310dabf9a6eb003eb693b3c233a150f22b07840",
+        "bytes": 13856
+      },
+      "source": {
+        "sha256": "f536fdf990b0113d70d753a5974f6d4e721112e8fd47876bb76715138d82179c",
+        "bytes": 15493
+      }
+    },
+    {
+      "path": "src/components/PageAdminDashboard.tsx",
+      "operation": "update",
+      "base": {
+        "sha256": "ee09dfc97bd5f55e955ff8836be3c52c7c8fcb6fe9f7351a43884d7118a18a12",
+        "bytes": 191380
+      },
+      "source": {
+        "sha256": "df293bdd38f01f8875eb38310839fabe2fc3893c282300be9e7a70df0913b1bf",
+        "bytes": 185340
+      }
+    },
+    {
+      "path": "src/components/PageFAQ.tsx",
+      "operation": "update",
+      "base": {
+        "sha256": "266a30348925e7b2d0847ef3d36f9fc317757653260ede592838b72d25dafcdb",
+        "bytes": 4015
+      },
+      "source": {
+        "sha256": "ee6044eb22c37108495005ab1c95caaca33fe460e801ca38ce1c3fc1b800d9ac",
+        "bytes": 3913
+      }
+    },
+    {
+      "path": "src/components/PageManagerDashboard.tsx",
+      "operation": "update",
+      "base": {
+        "sha256": "e29273905f85967204cc496db773c8d75abdbf9934359437c042624af80db507",
+        "bytes": 210189
+      },
+      "source": {
+        "sha256": "96f08d28ed86c453e3b110c5c5ff1b3ad30e38862e12205000ede0828ca65a34",
+        "bytes": 201700
+      }
+    },
+    {
+      "path": "src/components/PageResidentDashboard.tsx",
+      "operation": "update",
+      "base": {
+        "sha256": "c823213660c10df49805f2f6d485dd591fe83b529b5d0ff5355fc74f6be52502",
+        "bytes": 107271
+      },
+      "source": {
+        "sha256": "db2bbd9539b5f99033e1c22eedaa8d4b920800c59eba795192400e9c54cfbf39",
+        "bytes": 99883
+      }
+    },
+    {
+      "path": "src/components/PageStaffDashboard.tsx",
+      "operation": "update",
+      "base": {
+        "sha256": "9b19e26fa56b002554a1c25a047fc30e0324148f6be2abeadd9f8bc92b630d37",
+        "bytes": 93453
+      },
+      "source": {
+        "sha256": "1c9de50f3d2ba23979690babbb905c247a10bea8110e14488b40e411fd194b62",
+        "bytes": 83185
+      }
+    },
+    {
+      "path": "src/components/PageUserDashboard.tsx",
+      "operation": "update",
+      "base": {
+        "sha256": "401f90605b277a15e0cde956edf6b44baa8671932783ad1eae3cd829cd027034",
+        "bytes": 185026
+      },
+      "source": {
+        "sha256": "0d4af8a5c289e8e1ef25e0b78b08492d9ee00f2d5a6fc825fc8634e6a1962262",
+        "bytes": 184960
+      }
+    },
+    {
+      "path": "src/components/PageWhyUs.tsx",
+      "operation": "update",
+      "base": {
+        "sha256": "dc81b2c0851e2806653ed5653bf6c88b9539b8cb36bea5fbccbd7016205e89b9",
+        "bytes": 5156
+      },
+      "source": {
+        "sha256": "76c6d6a3c6a98d2fddfa6ddc41f0ca5984b22a974c601da6be45c144907b7c20",
+        "bytes": 4950
+      }
+    },
+    {
+      "path": "src/components/PineLogo.tsx",
+      "operation": "update",
+      "base": {
+        "sha256": "9e41226666ebd5f636c045ae152dab72c4917bf275cadd29e2a05edeca064774",
+        "bytes": 989
+      },
+      "source": {
+        "sha256": "708191276df75ad010c00c867ff5271940f25b291fbe0f97d742aa6e2a70e74c",
+        "bytes": 1157
+      }
+    },
+    {
+      "path": "src/components/ProtectedRoute.tsx",
+      "operation": "update",
+      "base": {
+        "sha256": "1f7ec2cda227fd26c8185f8433e7c4a514c68ac9affdcb3e7927a6f6c0a534f2",
+        "bytes": 5348
+      },
+      "source": {
+        "sha256": "ffc04fa62427676f692217a5e6a8cea2327c6569395a057a0886b0d6b622a0f5",
+        "bytes": 5586
+      }
+    },
+    {
+      "path": "src/components/PublicCatalogRail.tsx",
+      "operation": "update",
+      "base": {
+        "sha256": "cb91929827ae65aaa507abc65ca0d899b9b4bfd1b9df8878dcbb9d641fd473e1",
+        "bytes": 5575
+      },
+      "source": {
+        "sha256": "030439c98d5df28d88153a0cac13370fd9ff28e5250d92d253debcf93b5cd9b0",
+        "bytes": 5707
+      }
+    },
+    {
+      "path": "src/components/PublicHeader.tsx",
+      "operation": "update",
+      "base": {
+        "sha256": "68367df84cd51ef0fb2685cea5b6218423049e2dd1b8515772f6017cfdf8ba6f",
+        "bytes": 8123
+      },
+      "source": {
+        "sha256": "f970ff2a758c8f3db151923de32f8717fe6c6b82e7b35f43023350aab3fbc1d4",
+        "bytes": 8460
+      }
+    },
+    {
+      "path": "src/components/PublicMarketCatalog.tsx",
+      "operation": "update",
+      "base": {
+        "sha256": "d5f46c6326bfca9b79b93ef6afc8330f38b1f6c17aa02943c88784afcf435a5d",
+        "bytes": 8710
+      },
+      "source": {
+        "sha256": "f18156e8bdcbc2a3089e67a87dafd4d0ddf51ddb145f877fe257003e09107f36",
+        "bytes": 8766
+      }
+    },
+    {
+      "path": "src/components/PublicResidenceCatalog.tsx",
+      "operation": "update",
+      "base": {
+        "sha256": "d9dd327533dd38fb0199a056a6dc2412e587a057d4b8ef8eb3a5ff9de2baa0d8",
+        "bytes": 5862
+      },
+      "source": {
+        "sha256": "5849f3ecfa7c1d5a60e95581156a6ad9caaf1d62d23615624de8bab73142487d",
+        "bytes": 6048
+      }
+    },
+    {
+      "path": "src/components/ResidenceDetails.tsx",
+      "operation": "update",
+      "base": {
+        "sha256": "67a612f16b7690949ee043f643a6f0e79828afe16e5f00d148c8495100884ce9",
+        "bytes": 5680
+      },
+      "source": {
+        "sha256": "710cdbbbbc955fcf26e1a00e8db8be26d15b83722bd6466f07d79364ff303a1a",
+        "bytes": 6453
+      }
+    },
+    {
+      "path": "src/components/UserDashboardNavigation.tsx",
+      "operation": "update",
+      "base": {
+        "sha256": "209c50ed84e11de28452d2eb094af6a81cb7ce15ef3e5679d73e93d8f3294e47",
+        "bytes": 10909
+      },
+      "source": {
+        "sha256": "9e7ee0ef789a14145f2faf0cdd28e2ed7860cc46089f957f7bbbc334a524f907",
+        "bytes": 5963
+      }
+    },
+    {
+      "path": "src/desktopSidebar.css",
+      "operation": "add",
+      "base": null,
+      "source": {
+        "sha256": "571c3045bcfd0b0be52182511c29dc0dca7a0b3afdf9b1a6974072fd30479d18",
+        "bytes": 6475
+      }
+    },
+    {
+      "path": "src/hooks/useLandingTextReveal.ts",
+      "operation": "update",
+      "base": {
+        "sha256": "e7071ffb464d57726b2efebb474fb68408c2a829f3399508aab3df69881ea593",
+        "bytes": 1167
+      },
+      "source": {
+        "sha256": "50ddf25da9effe2ecf40678f60f6de802cec99e5f56c2d274db7c6856a5b4ad1",
+        "bytes": 3994
+      }
+    },
+    {
+      "path": "src/hooks/usePublicScrollMotion.ts",
+      "operation": "update",
+      "base": {
+        "sha256": "6493593faba03cc784f60b4d5c0318af18021a1349815749507e32ccaef38958",
+        "bytes": 8278
+      },
+      "source": {
+        "sha256": "ec21549856ee9b8650151eda2d43306dd92a58cd19f76d7bf19501c2fe164a01",
+        "bytes": 10161
+      }
+    },
+    {
+      "path": "src/landingFeatures.css",
+      "operation": "update",
+      "base": {
+        "sha256": "3a4366a8e8f24da45db6f7c2d4ce74aea51da1066f95cdfeda598c5beb1451c1",
+        "bytes": 7252
+      },
+      "source": {
+        "sha256": "2c15ac513ffa0c48da23bf247c89f31d462f61d0ed7f07bb4b8b5407e138b789",
+        "bytes": 9813
+      }
+    },
+    {
+      "path": "src/landingMotion.css",
+      "operation": "update",
+      "base": {
+        "sha256": "da70af9bbf3859989deffca49514a01312c979937a4f5d4fbb63cf762ccb5df1",
+        "bytes": 10273
+      },
+      "source": {
+        "sha256": "8aee76be0891ab1ab435e5f5b4da9cde39389dccaa9f2e1146b03ea7617e1e97",
+        "bytes": 15286
+      }
+    },
+    {
+      "path": "src/landingSectionNav.css",
+      "operation": "add",
+      "base": null,
+      "source": {
+        "sha256": "0b091eaa8cba3efe4fa0c394830669b28ba712a889ddda0789bd0ba214d9d3d8",
+        "bytes": 4721
+      }
+    },
+    {
+      "path": "src/lib/publicAppUrl.ts",
+      "operation": "update",
+      "base": {
+        "sha256": "0bcfd02cab60568da869d4c312276edecc6500823ef4d2b903ba2183c3868ba6",
+        "bytes": 277
+      },
+      "source": {
+        "sha256": "56e4ce401c042a039b096f380c07ae5e6b1eea78f4042f352ae08c8639f7d497",
+        "bytes": 446
+      }
+    },
+    {
+      "path": "src/lib/scrollToPublicSection.ts",
+      "operation": "add",
+      "base": null,
+      "source": {
+        "sha256": "1d971a3485808d862d8f03c7ac88e99a779d291332b9fd74dd64f41701dea09a",
+        "bytes": 588
+      }
+    },
+    {
+      "path": "src/marketPages.css",
+      "operation": "update",
+      "base": {
+        "sha256": "dbaf049c4df736e895ca93b788c8335dd72a43e0167540404ba01014be42c139",
+        "bytes": 10645
+      },
+      "source": {
+        "sha256": "5ba4c09c310c356fbe62f83c23fa9edcd51105ec76aec0ecb72c8fa27a605b83",
+        "bytes": 10377
+      }
+    },
+    {
+      "path": "src/navigationGlass.css",
+      "operation": "update",
+      "base": {
+        "sha256": "af34e010b4d6e2b920d6bd4586f345317d34739dd073987dd479612c38e8c871",
+        "bytes": 3822
+      },
+      "source": {
+        "sha256": "7226dd71dc0d93b91f07434e055dc607e0e30c55091e5319b10db8b3b1d50456",
+        "bytes": 4964
+      }
+    },
+    {
+      "path": "src/productControls.css",
+      "operation": "update",
+      "base": {
+        "sha256": "ec18464ca4fa12b15e61c21dcaf0e4574c18290a95f9bec09d37866b174c099e",
+        "bytes": 2647
+      },
+      "source": {
+        "sha256": "c8463475f5590f5135e33d9d2bfae817333402a0efba79b3144a04529de4551e",
+        "bytes": 2791
+      }
+    },
+    {
+      "path": "src/publicCatalogOrbit.css",
+      "operation": "update",
+      "base": {
+        "sha256": "041c20eb2691d6c658f1193dfa672c2ba68f82c71eb26acbd5a949f7d1932003",
+        "bytes": 2034
+      },
+      "source": {
+        "sha256": "85d14e2a1db10214afad0b66fd92076abfb8598c3aa246c98a13951b33a083c5",
+        "bytes": 2737
+      }
+    },
+    {
+      "path": "src/publicPages.css",
+      "operation": "update",
+      "base": {
+        "sha256": "82f34548e6adfdf2b3c34eefd580f5bf90bf0e0d581c5e0e4065425fceaa0984",
+        "bytes": 19536
+      },
+      "source": {
+        "sha256": "070a76926782f25b0320e1e77d78b3dceea92f5a1dd349a786e1175f0ccde590",
+        "bytes": 22973
+      }
+    },
+    {
+      "path": "src/publicScrollMotion.css",
+      "operation": "update",
+      "base": {
+        "sha256": "649b02f18728b54faa6ccfdb8f24955b20ac639d7f6bf4aa77c32bd2419134c5",
+        "bytes": 1950
+      },
+      "source": {
+        "sha256": "dd81f8c385e983da6cbecb1cd3f9882acf89bb35be66cb6512673d28b8ba4050",
+        "bytes": 2580
+      }
+    },
+    {
+      "path": "src/userDashboard.css",
+      "operation": "update",
+      "base": {
+        "sha256": "9ee4df44b77ceda9ca65770b11a5257396e80ae9b9bf7572ad101da61a6b7780",
+        "bytes": 17712
+      },
+      "source": {
+        "sha256": "63b5d98b88f49b22b72443afed232f526d75c8e7cbb4a71dec4385afb0e2fcd2",
+        "bytes": 16432
+      }
+    },
+    {
+      "path": "tests/publicContinuation.test.ts",
+      "operation": "update",
+      "base": {
+        "sha256": "75430a29059a3d58c5ce5373f1c71d78815223846443fc24fc5a2299a45409c0",
+        "bytes": 2413
+      },
+      "source": {
+        "sha256": "38eb80fd60d1c9fd07f94e94592c5154d47bf757d0f7b79bc15ab4578372bc6b",
+        "bytes": 3024
+      }
+    }
+  ]
+}

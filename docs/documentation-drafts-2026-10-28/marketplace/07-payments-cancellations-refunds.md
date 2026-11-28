@@ -8,7 +8,7 @@ Status: UNPUBLISHED DRAFT. Complete the commercial fields before accepting live 
 | --- | --- | --- |
 | Goods paid for at handover | Buyer pays merchant directly | Seller identity, full price, returns and refund method |
 | Merchant activation/registration | Platform charge only where enabled | Amount, currency, taxes, entitlement and approval dependency |
-| Store-fee period | Platform entitlement; current code uses two-month periods | Start/end, price, renewal and lapse behaviour |
+| Store fee | Two-month store access where applicable | Start and end dates, price, renewal and expiry |
 | Optional store subscription | Selected plan where offered | Features, period, price, cancellation and any renewal |
 | Housing rent/deposit | Separate housing relationship; do not assume PineVela collects it | Collector, tenancy, receipt and refund authority |
 | Service booking/deposit | `[DECIDE: currently enabled arrangement]` | Scope, performance, cancellation and permitted payment method |
@@ -19,7 +19,7 @@ Never describe all these as one payment flow. Test-mode payment success is not p
 
 Before you pay, the applicable checkout or seller must show the recipient, amount, currency, taxes and fees, what the charge covers and the relevant cancellation terms. Use only the disclosed payment method. PineVela does not hold a wallet or escrow balance for the current direct-at-handover goods flow.
 
-Platform payments may use Paystack where configured. A browser success screen alone does not grant a paid entitlement: the server verifies the provider transaction and applies the approved entitlement. Reversed or refunded transactions may require entitlement reconciliation. `[FILL: supported live payment methods, merchant of record and support contact.]`
+Use the payment method and provider shown at checkout for PineVela charges. Check your seller or housing dashboard for the confirmed payment and what it covers. A reversal or refund can change the access or benefits paid for by that transaction. `[FILL: supported payment methods, merchant of record and refund contact.]`
 
 ## Draft cancellation wording
 

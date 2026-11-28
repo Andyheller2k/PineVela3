@@ -190,13 +190,16 @@ function pageResult(rows: any[], size: number, items: unknown[]): CachedPage {
 
 async function readMarketPage(db: SupabaseDatabase, page: MarketPage) {
   const {sql,values} = marketSelection(page);
-  const rows = await db.publicRows(sql, values);
-  const kept = rows.slice(0,page.size);
-  const details = kept.length ? await db.publicRows(`select l.id, ${marketDecorations}
-    from unnest($1::uuid[],$2::uuid[]) l(id,store_id)`, [kept.map(row => row.id), kept.map(row => row.store_id)]) : [];
-  const byId = new Map(details.map(row => [row.id,row]));
-  return pageResult(rows, page.size, kept.map(row => product({...row,...byId.get(row.id)})));
+  // Select a bounded page before reading its details. Keeping both parts in
+  // one statement also makes selection and decoration see the same snapshot.
+  const rows = await db.publicRows(`with listing_page as materialized (${sql})
+    select l.*, (select row_to_json(details) from (select ${marketDecorations}) details) as decorations
+    from listing_page l order by l.cursor_rank::numeric desc, l.created_at desc, l.id desc`, values);
+  const selected = rows.map(({decorations, ...row}) => row);
+  const items = rows.slice(0,page.size).map(({decorations, ...row}) => product({...row,...decorations}));
+  return pageResult(selected, page.size, items);
 }
+
 export function installCatalog(app: Express, db: SupabaseDatabase) {
   installNearbyStores(app,db);
   const cachedMarket = createPageCache();

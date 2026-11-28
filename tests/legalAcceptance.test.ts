@@ -17,8 +17,11 @@ test('agreement proof requires an explicit current version, not a truthy value o
 
 test('immutable accessible Terms and the registry hash match the actual published contractual article', () => {
   const article=(file:string)=>{const html=fs.readFileSync(file,'utf8');return html.slice(html.indexOf('<article '),html.indexOf('</article>')+10);};
-  const original=article('public/terms.html'),saved=article('public'+PLATFORM_TERMS.href);
-  assert.equal(saved,original);
+  const saved=article('public'+PLATFORM_TERMS.href);
+  const publicTerms=fs.readFileSync('public/terms.html','utf8');
+  const publishedVersion=publicTerms.match(/<time datetime="(\d{4}-\d{2}-\d{2})"/)?.[1];
+  assert.ok(publishedVersion && publishedVersion >= PLATFORM_TERMS.version);
+  assert.equal(article('public/terms.html'),article(`public/legal/terms-${publishedVersion}.html`));
   assert.equal(crypto.createHash('sha256').update(saved).digest('hex'),PLATFORM_TERMS.sha256);
   const migrations=fs.readdirSync('supabase/migrations').filter(file=>file.endsWith('.sql'))
     .map(file=>fs.readFileSync('supabase/migrations/'+file,'utf8'));

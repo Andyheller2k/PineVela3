@@ -100,7 +100,7 @@ const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
     await until(`document.querySelector('[data-native-welcome]')&&document.documentElement.dataset.theme==='light'&&!document.querySelector('#pv-app-launch')`, 'Light welcome');
     await scenario('Cold launch shows the glass welcome over the original landing artwork', async () => {
       assert.equal(await evaluate(`Capacitor.getPlatform()`), 'android');
-      assert(await evaluate(`(()=>{const e=document.querySelector('.native-welcome-artwork img'),s=getComputedStyle(document.querySelector('.native-welcome-card'));return e.complete&&e.naturalWidth===1448&&e.currentSrc.startsWith(location.origin+'/')&&e.currentSrc.includes('landing-welcome-transparent')&&s.backgroundImage.includes('0.68')&&s.backdropFilter.includes('blur')&&!document.querySelector('form')&&!document.querySelector('iframe')&&document.documentElement.scrollWidth<=innerWidth+1})()`));
+      assert(await evaluate(`(()=>{const e=document.querySelector('.native-welcome-artwork img'),s=getComputedStyle(document.querySelector('.native-welcome-card'));return e.complete&&e.naturalWidth===1448&&e.naturalHeight===1086&&e.currentSrc.startsWith(location.origin+'/')&&e.currentSrc.includes('landing-welcome-')&&e.currentSrc.endsWith('.webp')&&s.backgroundImage.includes('0.68')&&s.backdropFilter.includes('blur')&&!document.querySelector('form')&&!document.querySelector('iframe')&&document.documentElement.scrollWidth<=innerWidth+1})()`));
       await capture('welcome-light', 'light');
     });
     await scenario('Sign in opens the local login card and the selector animates both ways', async () => {

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { validatePublicContinuation } from '../publicContinuation';
+import { ROOM_ACTIVATION_PATH, validateLoginContinuation, validatePublicContinuation } from '../publicContinuation';
 import { filterResidences, residenceImages } from '../src/lib/residenceCatalog';
 
 test('post-login selection accepts only one catalog action and rejects redirect or role manipulation', () => {
@@ -11,6 +11,14 @@ test('post-login selection accepts only one catalog action and rejects redirect 
   assert.equal(validatePublicContinuation('/user/dashboard?marketStore=store-id&storeAction=edit'), undefined);
   assert.equal(validatePublicContinuation('/user/dashboard?marketStore=store-id&marketItem=other'), undefined);
   for (const value of [null, [], 'https://evil.example', '//evil.example', '/admin/dashboard', '/user/dashboard', '/user/dashboard?residence=', '/user/dashboard?residence=x&residence=x', '/user/dashboard?residence=x&marketItem=y', '/user/dashboard?residence=x&userId=other', '/user/dashboard?marketItem=x&marketPrice=-1', '/user/dashboard?residence=x&residenceAction=delete', '/user/dashboard?residence=x#admin', '/user/dashboard?residence=%0d%0aLocation%3Aevil']) assert.equal(validatePublicContinuation(value), undefined, String(value));
+});
+
+test('a shared room link resumes only the exact primary Room tab after sign-in', () => {
+  assert.equal(validateLoginContinuation(ROOM_ACTIVATION_PATH), ROOM_ACTIVATION_PATH);
+  assert.equal(validateLoginContinuation(`${ROOM_ACTIVATION_PATH}&roomKey=example`), undefined);
+  assert.equal(validateLoginContinuation(`${ROOM_ACTIVATION_PATH}&tab=options`), undefined);
+  assert.equal(validateLoginContinuation(`${ROOM_ACTIVATION_PATH}#other`), undefined);
+  assert.equal(validateLoginContinuation(`https://example.invalid${ROOM_ACTIVATION_PATH}`), undefined);
 });
 
 test('catalog shows only approved active residences and only their own uploaded images', () => {

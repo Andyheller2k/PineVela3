@@ -1,9 +1,15 @@
-/* Direct scroll movement only; content stays sharp, opaque and visible. */
+/* Scroll movement follows the viewport without a timed transition. */
+/* Keep live values on the moving element so descendants can reuse their styles. */
+@property --scroll-x { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --scroll-y { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --scroll-alpha { syntax: "<number>"; inherits: false; initial-value: 1; }
 [data-public-scroll="ready"] .public-scroll-item {
   translate: var(--scroll-x, 0px) var(--scroll-y, 0px);
   transition: translate 0s;
 }
 [data-public-scroll="ready"] .public-scroll-item[data-scroll-nearby="true"] { will-change: translate; }
+[data-public-scroll="ready"] .landing-benefit.public-scroll-item { opacity: var(--scroll-alpha, 1); }
+[data-public-scroll="ready"] .landing-benefit[data-scroll-nearby="true"] { will-change: opacity; }
 [data-public-scroll="ready"] .public-scroll-story {
   translate: none; transform: translate3d(var(--scroll-x, 0px), var(--scroll-y, 0px), 0); transition: none;
 }
@@ -27,6 +33,7 @@
 }
 @media (prefers-reduced-motion: reduce), (forced-colors: active) {
   [data-public-scroll="ready"] .public-scroll-item { translate: none !important; will-change: auto; }
+  [data-public-scroll="ready"] .landing-benefit.public-scroll-item { opacity: 1; will-change: auto; }
   [data-public-scroll="ready"] .public-scroll-story { transform: none !important; }
 }
 @media (forced-colors: active), (prefers-contrast: more) {

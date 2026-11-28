@@ -1,14 +1,69 @@
 /* Landing-only motion. Existing color, type, artwork bounds and layout rules
    remain in publicPages.css; these effects animate transforms and opacity. */
 .landing-peak-page [data-landing-text="waiting"]:not(:focus-within) { opacity: 0; }
-.landing-peak-page [data-landing-text="visible"] { animation: landing-text-fade 540ms ease-out both; }
-.landing-peak-page .landing-peak-copy > p[data-landing-text="visible"] { animation-delay: 85ms; }
+.landing-peak-page [data-landing-text="visible"] { animation: landing-text-fade 540ms ease-out backwards; }
+.landing-peak-page .landing-peak-shortcuts[data-landing-text="visible"] { animation: landing-intro-in 540ms ease-out 210ms backwards; }
 @keyframes landing-text-fade {
   from { opacity: 0; }
   to { opacity: 1; }
 }
+@keyframes landing-intro-in {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes landing-typewriter-letter {
+  from { visibility: hidden; }
+  to { visibility: visible; }
+}
+
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  [data-landing-typewriter="waiting"] .landing-typewriter-letter { visibility: hidden; }
+  [data-landing-typewriter="visible"] .landing-typewriter-letter {
+    animation: landing-typewriter-letter 1ms step-end var(--landing-type-delay) backwards;
+  }
+  .landing-peak-copy[data-landing-welcome="waiting"] :is(.landing-welcome-letter, .pinevela-wordmark) { visibility: hidden; }
+  .landing-peak-copy[data-landing-welcome="waiting"] .landing-welcome-word { opacity: 0; }
+  .landing-peak-copy[data-landing-welcome="visible"] .landing-welcome-letter {
+    animation: landing-typewriter-letter 1ms step-end calc(var(--welcome-index) * 50ms) backwards;
+  }
+  .landing-peak-copy[data-landing-welcome="visible"] .pinevela-wordmark {
+    animation: landing-typewriter-letter 1ms step-end 550ms backwards;
+  }
+  .landing-peak-copy[data-landing-welcome="visible"] .landing-welcome-word {
+    animation: landing-text-fade 260ms ease-out calc(1020ms + var(--welcome-index) * 60ms) backwards;
+  }
+  .landing-peak-page [data-landing-photo="waiting"] img { opacity: 0; }
+  .landing-peak-page [data-landing-photo="visible"] img {
+    animation: landing-photo-in 600ms cubic-bezier(.22, 1, .36, 1) backwards;
+  }
+  .landing-peak-hero[data-motion-active="true"] .landing-peak-cta:not(:is(:hover, :focus-visible)) svg {
+    animation: landing-cta-arrow-sway 7s ease-in-out infinite;
+  }
+  .landing-peak-page .landing-peak-cta::before {
+    content: '';
+    position: absolute;
+    inset: 2px;
+    border: 1px solid currentColor;
+    border-radius: inherit;
+    clip-path: inset(0 100% 0 0);
+    opacity: 0;
+    pointer-events: none;
+    transition: clip-path 580ms cubic-bezier(.22, 1, .36, 1), opacity 220ms ease;
+  }
+  .landing-peak-page .landing-peak-cta:is(:hover, :focus-visible)::before { clip-path: inset(0); opacity: .42; }
+  .landing-peak-page .landing-peak-cta:focus-visible svg { transform: translate(3px, -3px); }
+}
+@keyframes landing-photo-in {
+  from { opacity: 0; scale: .96; }
+  to { opacity: 1; scale: 1; }
+}
+@keyframes landing-cta-arrow-sway {
+  0%, 100% { rotate: 0deg; }
+  25% { rotate: 15deg; }
+  75% { rotate: -15deg; }
+}
 @media (prefers-reduced-motion: reduce), (forced-colors: active) {
-  .landing-peak-page [data-landing-text] { opacity: 1 !important; animation: none; }
+  .landing-peak-page [data-landing-text] { opacity: 1 !important; animation: none !important; }
 }
 
 .landing-peak-page[data-landing-motion] .landing-reveal {
@@ -63,11 +118,85 @@
   transition-delay: var(--landing-reveal-delay, 0ms), var(--landing-reveal-delay, 0ms), 0ms;
 }
 .landing-peak-page .landing-peak-scene {
+  --landing-portrait-fade: linear-gradient(to bottom, #000 78%, transparent 100%);
   position: relative;
   width: 100%;
   transform-origin: 48% 58%;
   transform-style: preserve-3d;
+  -webkit-mask-image: var(--landing-portrait-fade);
+  mask-image: var(--landing-portrait-fade);
+}
+.landing-peak-page .landing-peak-image {
+  object-position: center bottom;
   filter: drop-shadow(1px 2px 1px rgb(0 29 61 / .14)) drop-shadow(4px 7px 3px rgb(0 29 61 / .12)) drop-shadow(0 24px 26px rgb(0 29 61 / .2));
+}
+.landing-peak-portrait-overlay { display: none; }
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  .landing-peak-scene { animation: landing-portrait-float 10.8s ease-in-out infinite paused; }
+  .landing-peak-scene[data-motion-active="true"],
+  .landing-peak-scene[data-motion-active="true"] .landing-peak-portrait-part { animation-play-state: running; }
+
+  @supports (mask-image: none) and (width: 1cqw) {
+    .landing-peak-portrait-overlay {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: end center;
+      container-type: size;
+      pointer-events: none;
+    }
+    .landing-peak-portrait-frame {
+      position: relative;
+      width: min(100cqw, calc(100cqh * 4 / 3));
+      aspect-ratio: 4 / 3;
+    }
+    /* Paint two small crops of the same image, aligned to its contained frame. */
+    .landing-peak-portrait-part {
+      position: absolute;
+      left: calc(var(--portrait-left) * 100%);
+      top: calc(var(--portrait-top) * 100%);
+      width: calc(var(--portrait-width) * 100%);
+      height: calc(var(--portrait-height) * 100%);
+      background-image: var(--landing-portrait);
+      background-repeat: no-repeat;
+      background-size: calc(100% / var(--portrait-width)) calc(100% / var(--portrait-height));
+      background-position:
+        calc(100% * var(--portrait-left) / (1 - var(--portrait-width)))
+        calc(100% * var(--portrait-top) / (1 - var(--portrait-height)));
+    }
+    [data-portrait-part="hair"] {
+      --portrait-left: .12;
+      --portrait-top: 0;
+      --portrait-width: .48;
+      --portrait-height: .207;
+      mask-image: radial-gradient(ellipse 59% 76% at 46% 34%, #000 44%, transparent 93%);
+      transform-origin: 69% 93%;
+      animation: landing-portrait-hair 9.4s ease-in-out infinite paused;
+    }
+    [data-portrait-part="shirt"] {
+      --portrait-left: .05;
+      --portrait-top: .53;
+      --portrait-width: .37;
+      --portrait-height: .20;
+      mask-image: radial-gradient(ellipse 59% 59% at 43% 48%, #000 37%, transparent 91%);
+      transform-origin: 81% 10%;
+      animation: landing-portrait-shirt 8.6s ease-in-out 1.05s infinite paused;
+    }
+  }
+}
+@keyframes landing-portrait-float {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 clamp(-7px, -.65vw, -3px); }
+}
+@keyframes landing-portrait-hair {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+  34% { transform: translate3d(-.8%, -1.2%, 0) rotate(-1.45deg); }
+  69% { transform: translate3d(.65%, .5%, 0) rotate(.85deg); }
+}
+@keyframes landing-portrait-shirt {
+  0%, 100% { transform: translate3d(0, 0, 0) skewX(0deg); }
+  38% { transform: translate3d(-1.4%, .65%, 0) skewX(-1.3deg); }
+  71% { transform: translate3d(.85%, -.55%, 0) skewX(.8deg); }
 }
 .landing-peak-page[data-landing-motion] .public-catalog-track > .landing-reveal {
   translate: 12px 0;
@@ -238,7 +367,7 @@
   .landing-peak-page .landing-peak-shortcuts button::after { transition: none; }
 }
 @media (forced-colors: active) {
-  .landing-peak-page .landing-peak-scene { filter: none; }
+  .landing-peak-page .landing-peak-image { filter: none; }
   .landing-peak-page .landing-peak-hero .landing-peak-cta { animation: none; translate: none; }
   .landing-peak-page .landing-peak-cta::after { display: none; animation: none; }
 }

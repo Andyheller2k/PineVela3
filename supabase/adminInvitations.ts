@@ -6,6 +6,7 @@ import type { SupabaseAuth,AuthRequest } from './auth.js';
 import { bodyFields,type SettingsGrant } from './adminSettings.js';
 import { checkApprovalKey,deniedApprovalKey,requireApprovalGrant } from './adminGovernance.js';
 import { AttemptBudgets } from '../resourceSecurity.js';
+import { isInvitationEmail,sendAdministratorInvitationEmail } from './invitationEmail.js';
 const route=(work:(req:AuthRequest,res:any)=>Promise<unknown>):RequestHandler=>(req,res,next)=>{work(req as AuthRequest,res).catch(next);};
 export function administratorInvitationToken(value:unknown) {
   if(typeof value!=='string'||!/^[a-zA-Z0-9_-]{43}$/.test(value))throw new ApiError(400,'Open a valid private administrator invitation.');
@@ -36,7 +37,7 @@ export async function createAdministratorInvitation(c:PoolClient,a:VerifiedActor
   const row=(await c.query(`insert into private.admin_invitations(invited_email,invited_name,invited_auth_user_id,reserved_slot,invitation_digest,
     created_by_context_id,issued_approval_key_version,expires_at) values($1,$2,$3,$4,$5,$6,$7,clock_timestamp()+interval '24 hours')
     returning id,reserved_slot,expires_at`,[body.email,body.name,subject,slot,administratorInvitationToken(invitationToken),a.contextId,grant.version])).rows[0];
-  return {success:true,invitationId:row.id,invitationToken,email:body.email,slot:row.reserved_slot,expiresAt:row.expires_at,
+  return {success:true,invitationId:row.id,invitationToken,name:body.name,email:body.email,slot:row.reserved_slot,expiresAt:row.expires_at,
     message:'Invitation reserved for 24 hours. Share the private link with its intended recipient; the token is shown once.'};
 }
 export async function cancelAdministratorInvitation(c:PoolClient,a:VerifiedActor,grant:SettingsGrant,id:string) {
@@ -83,7 +84,7 @@ export class SupabaseAdminInvitations {
     bodyFields(body,['name','email','privateKey']);
     if(typeof body.name!=='string'||!body.name.trim()||body.name.length>100||typeof body.email!=='string'||body.email.length>254)
       throw new ApiError(400,'Provide an administrator name and valid email.');
-    const email=body.email.trim().toLowerCase();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))throw new ApiError(400,'Provide a valid administrator email.');
+    const email=body.email.trim().toLowerCase();if(!isInvitationEmail(email))throw new ApiError(400,'Provide a valid administrator email.');
     const grant=await this.grant(a,body.privateKey);
     return this.auth.db.authorizedSystem(a,['admin'],c=>createAdministratorInvitation(c,a,grant,{name:body.name.trim(),email}));
   }
@@ -94,7 +95,13 @@ export class SupabaseAdminInvitations {
 }
 export function installAdminInvitations(app:Express,auth:SupabaseAuth) {
   const service=new SupabaseAdminInvitations(auth),budgets=new AttemptBudgets();
-  app.post('/api/admin/governance/invitations',auth.require(['admin']),route(async(req,res)=>res.json(await service.create(req.actor,req.body))));
+  app.post('/api/admin/governance/invitations',auth.require(['admin']),route(async(req,res)=>{
+    const invitation = await service.create(req.actor,req.body);
+    const emailSent = await sendAdministratorInvitationEmail(invitation);
+    return res.json({ ...invitation, emailSent, message: emailSent
+      ? 'The administrator invitation email was sent.'
+      : 'Invitation created. Email sending could not be confirmed. Copy and share the private link.' });
+  }));
   app.post('/api/admin/governance/invitations/:id/cancel',auth.require(['admin']),route(async(req,res)=>res.json(await service.cancel(req.actor,req.params.id,req.body))));
   for(const action of ['inspect','accept'] as const)app.post(`/api/auth/admin-invitation/${action}`,auth.require(['primary']),route(async(req,res)=>{
     bodyFields(req.body,['invitationToken']);const digest=administratorInvitationToken(req.body.invitationToken);

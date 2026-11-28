@@ -1,5 +1,26 @@
-/* One material for titlebars, side rails and the shaped mobile bar. Detailed
-   desktop navigation retains its navy palette; compact rails follow the theme. */
+/* Desktop sidebars share one appearance across layouts and portals. */
+:root {
+  --pv-sidebar-solid: #fff;
+  --pv-sidebar-glass: var(--pv-chrome-light);
+  --pv-sidebar-ink: #153552;
+  --pv-sidebar-muted: #425f7d;
+  --pv-sidebar-edge: rgb(0 53 102 / .14);
+  --pv-sidebar-hover: rgb(0 53 102 / .08);
+  --pv-sidebar-accent: var(--pv-blue-primary);
+  --pv-sidebar-on-accent: #fff;
+}
+:root[data-theme="dark"] {
+  --pv-sidebar-solid: var(--pv-blue-primary);
+  --pv-sidebar-glass: rgb(0 53 102 / .88);
+  --pv-sidebar-ink: #edf5ff;
+  --pv-sidebar-muted: var(--pv-blue-soft);
+  --pv-sidebar-edge: rgb(211 229 247 / .22);
+  --pv-sidebar-hover: rgb(231 243 255 / .13);
+  --pv-sidebar-accent: var(--pv-brand-gold);
+  --pv-sidebar-on-accent: var(--pv-blue-navy);
+}
+
+/* Set a solid fallback before enabling backdrop support. */
 html[data-theme][data-appearance="product"] :is(
   [data-portal-navigation="sidebar"][data-sidebar-collapsed],
   [data-portal-navigation="header"]:not([data-support-header]),
@@ -11,12 +32,13 @@ html[data-theme][data-appearance="product"] :is(
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
 }
-html[data-theme][data-appearance="product"] :is(
-  [data-portal-navigation="sidebar"][data-sidebar-collapsed="true"],
-  [data-product-tabs]
-) {
+html[data-theme][data-appearance="product"] [data-product-tabs] {
   --pv-navigation-material: var(--pv-chrome-surface);
   --pv-navigation-solid: var(--pv-chrome-solid);
+}
+html[data-theme][data-appearance="product"] [data-portal-navigation="sidebar"][data-sidebar-collapsed] {
+  --pv-navigation-material: var(--pv-sidebar-glass);
+  --pv-navigation-solid: var(--pv-sidebar-solid);
 }
 @media (max-width: 1023px) {
   html[data-theme="light"][data-appearance="product"] [data-portal-navigation="header"]:not([data-support-header]) {
@@ -71,15 +93,28 @@ html[data-theme][data-appearance="product"] nav.pv-bottom-navigation[data-curved
   --pv-chrome-light: #ffffff;
   --pv-chrome-dark: #001d3d;
   --pv-chrome-filter: none;
+  --pv-sidebar-glass: var(--pv-sidebar-solid);
 }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-  :root[data-theme] { --pv-chrome-light: #ffffff; --pv-chrome-dark: #001d3d; --pv-chrome-filter: none; }
+  :root[data-theme] {
+    --pv-chrome-light: #ffffff; --pv-chrome-dark: #001d3d; --pv-chrome-filter: none;
+    --pv-sidebar-glass: var(--pv-sidebar-solid);
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .pv-bottom-navigation .pv-nav-glass { will-change: auto; }
 }
 @media (forced-colors: active) {
-  :root[data-theme] { --pv-chrome-light: Canvas; --pv-chrome-dark: Canvas; --pv-chrome-solid: Canvas; --pv-chrome-filter: none; }
+  :root[data-theme] {
+    --pv-chrome-light: Canvas; --pv-chrome-dark: Canvas; --pv-chrome-solid: Canvas; --pv-chrome-filter: none;
+    --pv-sidebar-solid: Canvas;
+    --pv-sidebar-glass: Canvas;
+    --pv-sidebar-ink: CanvasText;
+    --pv-sidebar-muted: CanvasText;
+    --pv-sidebar-edge: CanvasText;
+    --pv-sidebar-accent: Highlight;
+    --pv-sidebar-on-accent: HighlightText;
+  }
   html[data-theme][data-appearance="product"] :is([data-portal-navigation="sidebar"][data-sidebar-collapsed], [data-portal-navigation="header"]:not([data-support-header]), [data-product-tabs]) {
     background: Canvas !important;
     -webkit-backdrop-filter: none !important;

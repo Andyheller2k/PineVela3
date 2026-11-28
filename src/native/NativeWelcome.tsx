@@ -4,7 +4,7 @@ import { ArrowRight, LogIn } from 'lucide-react';
 import HelpLink from '../components/HelpLink';
 import PineLogo from '../components/PineLogo';
 import ThemeToggle from '../components/ThemeToggle';
-import welcomeArtwork from '../../assets/landing-welcome-transparent.png';
+import welcomeArtwork from '../../assets/marketing-artwork/landing-welcome.webp';
 import './welcome.css';
 
 export default function NativeWelcome({ restoringSession = false }: { restoringSession?: boolean }) {

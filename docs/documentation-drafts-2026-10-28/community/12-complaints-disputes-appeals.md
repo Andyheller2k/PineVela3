@@ -15,7 +15,7 @@ Status: UNPUBLISHED DRAFT. Contact: pinevela@pinevela.app. Version/effective dat
 
 ## Draft process
 
-Tell us what happened, when, the relevant reference and the outcome you request. We may ask for proportionate information to verify your authority or understand the issue. Never send passwords, full bank/card credentials, room activation secrets, AI provider keys or recovery phrases.
+Tell us what happened, when, the relevant reference and the outcome you request. We may ask for information to confirm your identity or understand the issue. Leave passwords, bank or card credentials, room keys and recovery phrases out of the request.
 
 We aim to acknowledge within `[FILL: achievable target]` and provide a substantive response within `[FILL]`. If more time is needed, we will explain the next step where appropriate. These targets do not replace an applicable legal deadline.
 
@@ -23,7 +23,7 @@ An authorized reviewer will consider relevant records, supplied evidence and the
 
 ## Appeals and external rights
 
-If you dispute a decision, provide its reference, what is incorrect and any new relevant evidence through `[FILL: actual appeal channel]` within `[FILL: fair review window, preserving statutory rights]`. `[DECIDE: independent reviewer and conflict-of-interest handling.]`
+If you receive a restriction or account closure notice and believe there has been a mistake, open **Help** or follow the support directions in the notice. Include the decision reference, explain what you dispute and provide any relevant evidence. `[FILL: applicable review windows and conflict-of-interest handling.]`
 
 PineVela's support process does not replace lawful consumer remedies, a housing dispute route, a payment-provider dispute process or the right to contact Ghana's Data Protection Commission about data protection concerns. Use the regulator's current official contact information at https://dpc.gov.gh/contact/.
 

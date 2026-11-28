@@ -14,7 +14,6 @@ import '../publicPages.css';
 import '../ux.css';
 import '../publicAppearance.css';
 import '../mobileViewport.css';
-import './fonts.css';
 import './preview.css';
 import './iosGlass.css';
 

@@ -6,6 +6,7 @@ import { useAuth } from '../context/AuthContext';
 import { usePlatformSettings } from '../context/PlatformSettingsContext';
 import { queryClient } from '../lib/queryClient';
 import { useActionFeedback } from '../lib/useActionFeedback';
+import AdminPartnersPanel from './AdminPartnersPanel';
 
 const input = 'w-full min-w-0 rounded-xl border border-blue-200 bg-white/80 px-4 py-3 text-sm text-slate-900 focus:ring-2 focus:ring-blue-500';
 const button = 'rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white disabled:opacity-40';
@@ -115,6 +116,7 @@ function AdministratorSettingsContent() {
     </form>}
     {newKey && <div className="space-y-3 rounded-2xl border border-amber-300 bg-amber-50 p-5"><p className="text-sm font-semibold">Save this settings key privately. This is its only display.</p><code className="block select-all break-all text-sm">{newKey}</code><button type="button" className={button} onClick={() => setNewKey('')}>I saved my settings key</button></div>}
     <div className="rounded-2xl border border-blue-200 bg-white/65 p-5"><label className="block text-sm font-semibold">Your private settings key<input type="password" autoComplete="off" value={key} maxLength={128} onChange={event => setKey(event.target.value)} className={input} /></label><p className="mt-2 text-xs text-slate-600">Required for every settings or profile change. {('Lost-key recovery requires two other administrators through Shared approvals.')}</p></div>
+    <AdminPartnersPanel settingsKey={key} enrolled={Boolean(self?.settingsKeyEnrolled)} busy={busy} apiFetch={apiFetch} act={act} onSaved={setNotice} />
     <form aria-label="Propose marketplace pricing" className="space-y-6 rounded-3xl border border-blue-200 bg-white/65 p-6" onSubmit={event => { event.preventDefault(); void act(async () => { const result = await post('/api/admin/governance/pricing', { prices: { registrationFee: Number(fee), semesterFee: Number(semesterFee), subscriptionPrices: Object.fromEntries(Object.entries(planPrices).map(([plan, value]) => [plan, Number(value)])), commission: Number(commission) }, reason: pricingReason, settingsKey: key }); if (!result.success) throw new Error('Pricing proposal could not be saved.'); setDirty(false); setPricingReason(''); setNotice(result.message); await queryClient.invalidateQueries({ queryKey: [('adminSettingsStatus')] }); }); }}>
       <h4 className="font-bold">Propose marketplace pricing</h4><p className="text-sm text-slate-600">At least three distinct administrators must approve. Up to five may vote. Only administrator #1 can make the final push; submitting or voting never changes live prices.</p>
       {!pricingReady && <p role="status" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">Pricing needs at least three active administrators with enrolled settings keys, including administrator #1. Invite/enroll the required administrators through Admin Approvals.</p>}

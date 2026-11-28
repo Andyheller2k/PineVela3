@@ -144,6 +144,32 @@ module.exports = async ({ viewport, load, evaluate, until, test, capture, comman
     await pause(350);
     measurements.push({ afterActualSecondaryTap: true, ...await checkNavigation(page, 390, theme) });
     await capture(`390-${theme}-caption-after-more`);
+    await click('nav[data-curved-navigation] [data-navigation-id="more"]');
+    const paint = await evaluate(`(() => {
+      const panel = document.querySelector('.ux-more-panel');
+      const selected = panel.querySelector('[aria-current="page"]');
+      const idle = panel.querySelector('[data-page-tabs]:not([aria-current="page"])');
+      return {
+        surface: getComputedStyle(panel).backgroundImage,
+        label: getComputedStyle(panel.querySelector('h2')).color,
+        accent: getComputedStyle(selected).backgroundImage,
+        selectedInk: getComputedStyle(selected.querySelector('span')).color,
+        idleSurface: getComputedStyle(idle).backgroundColor
+      };
+    })()`);
+    if (theme === 'light') {
+      assert.match(paint.surface, /rgba?\(255, 255, 255/);
+      assert.equal(paint.label, 'rgb(0, 29, 61)');
+      assert.match(paint.accent, /rgb\(0, 53, 102\)/);
+      assert.equal(paint.selectedInk, 'rgb(255, 255, 255)');
+      assert.equal(paint.idleSurface, 'rgb(234, 240, 247)');
+    } else {
+      assert.match(paint.surface, /rgba?\(0, 29, 61/);
+      assert.equal(paint.label, 'rgb(255, 214, 10)');
+      assert.match(paint.accent, /rgb\(255, 214, 10\)/);
+      assert.equal(paint.selectedInk, 'rgb(0, 29, 61)');
+    }
+    await capture(`390-${theme}-more-sheet`);
   });
   await test('curved mobile navigation switches at the existing role breakpoints', async () => {
     for (const [name, sizes] of [['primary dashboard', [1023, 1024]], ['seller dashboard', [639, 640]]]) {

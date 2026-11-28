@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowRight, Building2, LockKeyhole, X } from 'lucide-react';
+import { AnimatePresence } from 'motion/react';
 import { useAuth } from '../context/AuthContext';
 import type { Residence } from '../lib/residenceCatalog';
 import { CATALOG_PREVIEW_SIZE } from '../../catalogFilters';
@@ -37,17 +38,19 @@ export default function PublicResidenceCatalog({ preview = false, searchQuery = 
   const cards = shown.map(hostel => <ResidenceCard key={hostel.id} hostel={hostel} onInspect={setSelected} onActivate={activate} />);
   return <div className="space-y-6" data-public-residence={preview ? 'preview' : 'catalog'}>
     <div className="public-catalog-heading flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-3">
-      <div><Heading className={`${preview ? 'text-3xl' : 'text-lg'} font-black text-slate-900 flex items-center gap-2`}><Building2 className="w-5 h-5 text-blue-700" />PineResidence</Heading><p className="text-xs text-slate-500 font-semibold mt-1">Explore verified residences and accommodations.</p></div>
-      {preview && <button type="button" onClick={() => navigate(`/pineresidence${searchQuery ? `?search=${encodeURIComponent(searchQuery)}` : ''}`)} className="flex items-center gap-2 rounded-xl bg-blue-900 hover:bg-blue-800 px-4 py-2.5 text-xs font-black text-white">Explore Residence <ArrowRight size={16} /></button>}
+      <div><Heading tabIndex={preview ? -1 : undefined} className={`${preview ? 'text-3xl' : 'text-lg'} font-black text-slate-900 flex items-center gap-2`}><Building2 className="w-5 h-5 text-blue-700" />PineResidence</Heading><p className="text-xs text-slate-500 font-semibold mt-1">Explore verified residences and accommodations.</p></div>
+      {preview && <button type="button" data-public-explore onClick={() => navigate(`/pineresidence${searchQuery ? `?search=${encodeURIComponent(searchQuery)}` : ''}`)} className="flex items-center gap-2 rounded-xl bg-blue-900 hover:bg-blue-800 px-4 py-2.5 text-xs font-black text-white">Explore Residence <ArrowRight size={16} /></button>}
     </div>
     {requested && !preview && property.isError && <p role="alert">This residence could not load. <button type="button" className="market-text-button" onClick={() => void property.refetch()}>Try again</button></p>}
     {query.isPending ? <p role="status" className="p-8 text-center text-sm font-semibold text-slate-500">Loading residences…</p>
       : query.isError && !query.data ? <div role="alert" className="rounded-2xl border border-rose-200 bg-rose-50 p-6 text-center text-sm text-rose-800"><p>Residences could not load. Please try again.</p><button type="button" onClick={() => void query.refetch()} className="mt-3 rounded-xl bg-blue-600 px-4 py-2 text-white font-bold">Try again</button></div>
       : !shown.length ? <div className="p-8 text-center space-y-2"><Building2 className="w-8 h-8 text-slate-300 mx-auto" /><p className="text-sm font-bold text-slate-700">{searchQuery ? 'No matching residences found' : 'No registered residences available yet'}</p></div>
       : preview ? <PublicCatalogRail label="PineResidence" orbit>{cards}</PublicCatalogRail>
-      : <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">{cards}</div>}
+      : <div className="public-residence-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">{cards}</div>}
     {!preview && <CatalogLoadMore label="Load more residences" query={query} />}
-    {selected && <ResidenceDetails key={selected.id} hostel={selected} onClose={() => setSelected(null)} onActivate={activate} />}
+    <AnimatePresence>
+      {selected && <ResidenceDetails key={selected.id} hostel={selected} onClose={() => setSelected(null)} onActivate={activate} publicMotion />}
+    </AnimatePresence>
     {activation && <DashboardOverlay layer={200} aria-label="Sign in to PineResidence" onClose={() => setActivation(null)} className="fixed inset-0 bg-slate-950/70 backdrop-blur-xl flex items-center justify-center p-4">
       <section className="relative w-full max-w-sm rounded-3xl bg-white border border-blue-200 p-7 shadow-2xl text-center space-y-5">
         <button type="button" aria-label="Close sign-in prompt" onClick={() => setActivation(null)} className="absolute right-3 top-3 p-2 text-slate-500"><X size={18} /></button>

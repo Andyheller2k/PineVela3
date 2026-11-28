@@ -1,10 +1,9 @@
 import type { MobileDestination } from './MobileNavigation';
-import { Bell, CheckCircle2, Home, Key, LogOut, Package, PanelLeftClose, Settings, Store } from 'lucide-react';
+import { Bell, Home, Key, LogOut, Package, Settings, Store } from 'lucide-react';
 import { activateOnKeyboard } from '../lib/keyboardActivation';
 import HelpLink from './HelpLink';
 import MobileNavigation from './MobileNavigation';
-import CompactSidebarNavigation from './CompactSidebarNavigation';
-import NavigationHighlight from './NavigationHighlight';
+import DesktopSidebarNavigation from './DesktopSidebarNavigation';
 import PineLogo, { PineWordmark } from './PineLogo';
 import TopNavBadge from './TopNavBadge';
 import { renderAvatarGraphic } from './UserAvatarSelector';
@@ -25,7 +24,7 @@ export function userDashboardDestinations(hasRoom: boolean, roomDescription: str
 export default function UserDashboardNavigation({
   items: navItems, activeTab, onSelect: handleNavClick, isSidebarCompact, onLayoutChange: setIsSidebarCompact,
   profile: currentUser, hostelName, unreadCount: unreadNotificationsCount, badgeFor: tabUnreadCount,
-  navigationId, onSignOut,
+  onSignOut,
 }: {
   items: UserDashboardDestination[];
   activeTab: string;
@@ -36,7 +35,6 @@ export default function UserDashboardNavigation({
   hostelName?: string;
   unreadCount: number;
   badgeFor: (id: string) => number;
-  navigationId: string;
   onSignOut: () => void;
 }) {
   return <>
@@ -77,96 +75,20 @@ export default function UserDashboardNavigation({
       {/* MOBILE BOTTOM NAV (lg:hidden) */}
       <MobileNavigation className="user-bottom-navigation" animatedSelection label="User navigation" activeTab={activeTab} onSelect={handleNavClick} items={navItems.filter(tab => tab.id !== 'notifications').map(tab => ({ ...tab, badge: tabUnreadCount(tab.id), label: tab.id === 'home' ? 'Home' : tab.id === 'digital-market' ? 'Purchases' : tab.id === 'login-room' ? 'Room' : tab.id === 'merchant' ? 'Merchant' : 'Options' }))} />
 
-      {isSidebarCompact && <CompactSidebarNavigation id="user-dashboard-sidebar" label="User navigation sidebar"
-        activeTab={activeTab} onSelect={handleNavClick} onExpand={() => setIsSidebarCompact(false)} onSignOut={onSignOut}
-        items={navItems.map(tab => ({ ...tab, badge: tabUnreadCount(tab.id), label: tab.id === 'home' ? 'Home' : tab.id === 'digital-market' ? 'Purchases' : tab.id === 'login-room' ? 'Room' : tab.id === 'notifications' ? 'Alerts' : tab.id === 'merchant' ? 'Merchant' : 'Options' }))} />}
-
-      {/* Desktop sidebar */}
-      {!isSidebarCompact && <aside id="user-dashboard-sidebar" data-portal-navigation="sidebar" aria-label="User navigation sidebar" data-sidebar-collapsed="false" data-brand-surface="inverse" className="user-dashboard-sidebar hidden lg:flex w-72 p-6 my-6 ml-6 h-[calc(100vh-3rem)] bg-gradient-to-br from-sky-100/90 via-blue-100/85 to-amber-50/40 backdrop-blur-3xl border border-sky-200/80 shadow-2xl rounded-3xl flex flex-col justify-between shrink-0 overflow-y-auto z-10 relative">
-
-        <div className="space-y-6">
-          {/* Logo & Header */}
-          <div className="flex items-center justify-between px-2">
-            <div role="button" tabIndex={0} aria-label="Go to home" onKeyDown={activateOnKeyboard} className="flex items-center space-x-3 cursor-pointer" onClick={() => handleNavClick('home')}>
-              <PineLogo size={36} hideText />
-              <div>
-                <h1 className="text-sm font-extrabold tracking-tight bg-gradient-to-r from-blue-900 to-cyan-800 bg-clip-text text-transparent"><PineWordmark /></h1>
-                <p className="text-[10px] font-medium text-blue-600/70 uppercase tracking-widest">User Account</p>
-              </div>
-            </div>
-            <button onClick={() => setIsSidebarCompact(true)} title="Minimize sidebar" aria-label="Minimize sidebar" data-sidebar-toggle aria-controls="user-dashboard-sidebar" aria-expanded="true" className="p-2 text-slate-500 hover:text-blue-700 hover:bg-white/70 rounded-xl transition-colors cursor-pointer"><PanelLeftClose className="w-4 h-4" /></button>
-          </div>
-
-          {/* Student Profile Pill */}
-          <div className="p-3 bg-white/70 border border-blue-200/60 rounded-2xl flex items-center justify-between shadow-xs overflow-hidden">
-            <div className="flex items-center gap-3 overflow-hidden">
-              {renderAvatarGraphic(currentUser?.avatar, "w-10 h-10 text-xs shrink-0")}
-              <div className="overflow-hidden">
-                <div className="text-xs font-bold text-slate-900 truncate">{currentUser?.name || 'PineVela User'}</div>
-                <div className="text-[10px] font-semibold text-emerald-700 flex items-center gap-1">
-                  <CheckCircle2 className="w-3 h-3 text-emerald-600 inline shrink-0" />
-                  <span className="truncate">Verified Account</span>
-                </div>
-              </div>
-            </div>
-            <div className="flex items-center gap-1 shrink-0"><button onClick={() => handleNavClick('options')} title="Account Options" className="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-100/50 rounded-lg transition-colors cursor-pointer"><Settings className="w-3.5 h-3.5" /></button></div>
-          </div>
-
-          {/* Navigation Links */}
-          <nav aria-label="Dashboard destinations" className="space-y-1.5">
-            {navItems.map(tab => {
-              const Icon = tab.icon;
-              const isActive = activeTab === tab.id;
-
-              return (
-                <button
-                  key={tab.id}
-                  data-user-navigation=""
-                  data-navigation-id={tab.id}
-                  aria-current={isActive ? 'page' : undefined}
-                  onClick={() => handleNavClick(tab.id)}
-                  title={tab.label}
-                  className={`w-full flex items-center justify-between px-3.5 py-3 rounded-2xl transition-all duration-150 group cursor-pointer ${
-                    isActive
-                      ? 'bg-blue-600 text-white shadow-md shadow-blue-500/25 ring-1 ring-blue-500'
-                      : 'text-slate-600 hover:bg-white/60 hover:text-slate-900'
-                  }`}
-                >
-                  {isActive && <NavigationHighlight id={`sidebar-${navigationId}`} />}
-                  <div className="flex items-center space-x-3 overflow-hidden">
-                    <div className={`p-2 rounded-xl transition-colors shrink-0 relative ${
-                      isActive ? 'bg-white/20 text-white' : 'bg-blue-200/70 text-blue-700 group-hover:bg-blue-300/80'
-                    }`}>
-                      <Icon className="w-4 h-4" />
-                      <TopNavBadge inset color="blue" count={tabUnreadCount(tab.id)} />
-                    </div>
-                    <div className="text-left overflow-hidden">
-                      <div className="text-xs font-semibold tracking-wide flex items-center gap-1.5 truncate">{tab.label}</div>
-                      <div className={`text-[10px] font-normal truncate ${isActive ? 'text-blue-100' : 'text-slate-500'}`}>
-                        {tab.sub}
-                      </div>
-                    </div>
-                  </div>
-                </button>
-              );
-            })}
-          </nav>
-        </div>
-
-        {/* Sign Out Footer */}
-        <div className="space-y-2 pt-4 border-t border-sky-200/80 mt-4">
-          <button
-            onClick={() => onSignOut()}
-            title="Sign Out"
-            className="w-full flex items-center justify-center space-x-2 px-4 py-2.5 bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 rounded-2xl font-semibold text-xs transition-all shadow-xs cursor-pointer"
-          >
-            <LogOut className="w-4 h-4 shrink-0" />
-            <span>Sign Out</span>
+      <DesktopSidebarNavigation id="user-dashboard-sidebar" label="User navigation sidebar" heading="User Account"
+        compact={isSidebarCompact} activeTab={activeTab} onSelect={handleNavClick}
+        onLayoutChange={setIsSidebarCompact} onSignOut={onSignOut} onHome={() => handleNavClick('home')}
+        profile={<>
+          {renderAvatarGraphic(currentUser?.avatar, 'h-9 w-9 shrink-0 text-xs')}
+          <div className="pv-sidebar-account"><span>{currentUser?.name || 'PineVela User'}</span><span>Verified Account</span></div>
+          <button type="button" title="Account Options" aria-label="Account Options" onClick={() => handleNavClick('options')}>
+            <Settings size={17} aria-hidden="true" />
           </button>
-        <div className="flex justify-center pt-3"><HelpLink /></div>
-        </div>
-
-      </aside>}
+        </>}
+        items={navItems.map(tab => ({
+          ...tab, description: tab.sub, badge: tabUnreadCount(tab.id), hasUpdates: tabUnreadCount(tab.id) > 0,
+        }))}
+      />
 
   </>;
 }

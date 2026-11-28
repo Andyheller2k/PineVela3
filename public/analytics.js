@@ -117,7 +117,7 @@
     panel = document.createElement('section'); panel.id = 'pinevela-analytics-choice'; panel.className = 'pv-analytics-choice';
     panel.setAttribute('role', 'region'); panel.setAttribute('aria-labelledby', 'pv-analytics-heading'); panel.tabIndex = -1;
     var heading = document.createElement('h2'); heading.id = 'pv-analytics-heading'; heading.textContent = 'Optional analytics'; panel.appendChild(heading);
-    var copy = document.createElement('p'); copy.textContent = 'Allow Google Analytics to help us understand visits and improve PineVela? You can use the app either way.'; panel.appendChild(copy);
+    var copy = document.createElement('p'); copy.textContent = 'Help us improve PineVela by allowing Google Analytics and anonymous PineMarket search counts. You can use the app either way.'; panel.appendChild(copy);
     var link = document.createElement('a'); link.href = '/privacy.html#analytics'; link.textContent = 'Privacy and analytics details'; panel.appendChild(link);
     if (privacySignal()) { var signal = document.createElement('p'); signal.textContent = 'Your browser privacy setting keeps analytics off.'; panel.appendChild(signal); }
     var actions = document.createElement('div'); actions.className = 'pv-analytics-actions';

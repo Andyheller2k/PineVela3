@@ -37,9 +37,9 @@ export const whyUsSections = [
     id: 'why-residence', number: '02', title: 'Hostel living, with clearer next steps',
     intro: 'Your room, repair requests and hostel updates deserve a place you can return to.',
     comparisons: [
-      { id: 'residences', icon: Compass, title: 'Compare residences more easily',
+      { id: 'residences', icon: Compass, title: 'Keep your hostel details handy',
         traditional: 'Property photos, location and management details may require separate enquiries.',
-        pinevela: 'Browse published residence profiles with available photos, location and manager contact details. Residence onboarding includes inspection and approval.' },
+        pinevela: 'If your hostel uses PineVela, its profile shows any published photos, location and manager contact details.' },
       { id: 'room', icon: KeyRound, title: 'Keep your room information accessible',
         traditional: 'Room details and allocation information may depend on paper records or repeated enquiries.',
         pinevela: 'Activate your resident portal using your manager-issued room key and view your recorded room details.' },

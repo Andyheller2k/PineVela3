@@ -81,6 +81,10 @@ async function endResidentRoomAccess(client:PoolClient,actor:VerifiedActor,occup
       JSON.stringify({residenceId:residence.id,roomId,residentContextId:occupant.resident_context_id})]);
   // Notices become visible only at COMMIT. Record them while the resident
   // still resolves as a live actor, before ending their allocation/context.
+  await revokeResidentRoomAccess(client,occupant,keyId,roomId);
+}
+
+async function revokeResidentRoomAccess(client:PoolClient,occupant:{ id:string; resident_context_id:string },keyId:string,roomId:string) {
   await client.query('update public.allocations set ended_at = now() where id = $1',[occupant.id]);
   await client.query("update public.account_contexts set status = 'closed',updated_at = now() where id = $1 and kind = 'resident'",[occupant.resident_context_id]);
   await client.query('delete from private.account_sessions where active_context_id = $1',[occupant.resident_context_id]);
@@ -137,18 +141,24 @@ export async function releaseOwnResidentRoom(client:PoolClient,actor:VerifiedAct
   await endResidentRoomAccess(client,actor,occupant,target.key_id,target.room_id,{id:target.residence_id,name:target.residence_name},true);
   return {success:true,signInRequired:true,rooms:[],message:'Your room access has ended. Your verified identity, shared seller portal and account history are retained.'};
 }
-export async function releaseResidentRoom(client:PoolClient,actor:VerifiedActor,keyId:string,confirm:unknown) {
+export async function releaseResidentRoom(client:PoolClient,actor:VerifiedActor,keyId:string,confirm:unknown,forErasure=false) {
   if (confirm !== true) throw new ApiError(400,'Confirm that resident room access will be removed.');
   const target = (await client.query(`select k.room_id,h.id as residence_id from private.room_activation_keys k
     join public.rooms r on r.id = k.room_id join public.floors f on f.id = r.floor_id join public.blocks b on b.id = f.block_id
     join public.residences h on h.id = b.residence_id where k.id = $1 and k.revoked_at is null`,[keyId])).rows[0];
   if (!target) throw new ApiError(404,'Current room key not found.');
   const residence = await managedResidence(client,actor,target.residence_id);
-  const key = (await client.query('select id from private.room_activation_keys where id = $1 and revoked_at is null for update',[keyId])).rows[0];
+  const key = (await client.query('select id,claimed_by from private.room_activation_keys where id = $1 and revoked_at is null for update',[keyId])).rows[0];
   if (!key) throw new ApiError(409,'The room key has changed. Refresh the room list.');
   await client.query('select id from public.rooms where id = $1 for update',[target.room_id]);
   const occupant = (await client.query('select id,resident_context_id from public.allocations where room_id = $1 and ended_at is null for update',[target.room_id])).rows[0];
   if (!occupant) throw new ApiError(409,'This room is already available.');
+  if (forErasure) {
+    if (actor.kind!=='admin' || key.claimed_by!==occupant.resident_context_id)
+      throw new ApiError(409,'The reviewed room assignment changed.');
+    await revokeResidentRoomAccess(client,occupant,keyId,target.room_id);
+    return;
+  }
   // Close only the resident context. The verified Auth identity and any shared
   // seller portal remain intact, while every existing resident binding is revoked.
   await endResidentRoomAccess(client,actor,occupant,keyId,target.room_id,residence);
@@ -161,6 +171,10 @@ export function installHousing(app:Express,auth:SupabaseAuth) {
     // manager assignment without evaluating nested room/bed RLS per row.
     const row = await auth.db.readActor(req.actor,async c => {
       return (await c.query(`select h.*,private.residence_has_reviewed_setup(h.id) as operational,
+        (select v.status from public.verification_cases v where v.residence_id=h.id and v.applicant_context_id=$1
+          and v.kind='manager_registration' order by v.submitted_at desc limit 1) as physical_registration_status,
+        (select v.review_notes from public.verification_cases v where v.residence_id=h.id and v.applicant_context_id=$1
+          and v.kind='manager_registration' order by v.submitted_at desc limit 1) as physical_registration_notes,
         (select v.status from public.verification_cases v where v.residence_id = h.id and v.kind = 'residence_registration') as registration_status,
         (select v.review_notes from public.verification_cases v where v.residence_id = h.id and v.kind = 'residence_registration') as registration_review_notes,
         (select v.submitted_at from public.verification_cases v where v.residence_id = h.id and v.kind = 'residence_registration') as registration_submitted_at,
@@ -175,7 +189,8 @@ export function installHousing(app:Express,auth:SupabaseAuth) {
         isApproved:row.operational,approvalStatus:row.registration_status || 'not_submitted',
         registrationRequired:!row.setup_submitted_at,registrationStatus:row.registration_status || 'not_submitted',
         registrationReviewNotes:row.registration_review_notes || '',registrationSubmittedAt:row.registration_submitted_at,
-        registrationReviewedAt:row.registration_reviewed_at,managerId:req.actor.contextId};
+        registrationReviewedAt:row.registration_reviewed_at,managerId:req.actor.contextId,
+        managerVerificationStatus:row.physical_registration_status,managerVerificationNotes:row.physical_registration_notes};
     return res.json({success:true,hostel});
   }));
   app.get('/api/room-keys',auth.require(['manager','admin','staff']),route(async (req,res) => res.json(await auth.db.authorizedSystem(req.actor,['manager','admin','staff'],

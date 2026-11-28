@@ -1,29 +1,42 @@
 # Public website motion and local preview
 
-The welcome artwork, greeting and labels stay still. Other public copy and
-artwork move directly with viewport position in both scroll directions.
-About Us/story images and complete text columns
+On its first visible visit in a browser tab, the welcome heading types out one
+letter at a time and the description fades in word by word. The copy stays
+steady as the header wordmark folds on scroll. The first time the carousel
+enters view, its side cards glide in from the edges and the center rises from
+below over 1.2 seconds. The cards stay assembled on later passes and float at
+staggered intervals. A continuous heartbeat trace travels across the screen
+behind the carousel. The line and selected card glow are blue in light
+mode and yellow in dark mode. The welcome portrait floats gently and uses two
+small crops of the original image to move the hair and shirt. These ambient
+motions pause offscreen. The benefit cards fade individually as they enter and
+leave the viewport.
+About Us story images and complete text columns
 slide from opposite sides, settle into their original positions when in view,
 and retreat toward their original side on exit. In the two-column layout, a picture remains beside the
 section while its text scrolls and leaves when the next story starts arriving.
 At the stacked mobile breakpoint, pictures keep their normal space above the
-copy, with no vertical pinning over text.
-There is no scroll blur, haze,
-opacity animation or delayed settling loop. Only nearby pieces receive a
-compositor hint and the controller is idle when scrolling stops.
+copy. Only nearby pieces receive a compositor hint, and the scroll controller
+reuses section positions between layout changes. The carousel entrance uses
+a one-time viewport trigger and CSS transforms.
 
 Login artwork follows the existing form scroll with short travel; fields and
 form geometry stay steady. Native iOS retains its existing presentation. Reduced
 motion and forced colors remove movement, and keyboard focus resets a target's
 position immediately. PineMarket and PineResidence each have a slow, opposing
 catalog loop with edge fading, a 48-second minimum cycle, and bounded travel
-speed as the number of listings grows. Cards keep at least 14 pixels of space. Each real card renders once, preserving
-its actions and keyboard order. Loops pause outside the viewport, on hover and
-while inspecting a card; static reduced-motion/keyboard
-navigation are provided. The header search field has pill corners. Landing section
-links jump directly to their destination. Compact navigation uses content-sized
-grid rows, with a scrollable panel for short windows; support links and account
-buttons remain separate in Safari as well as Chromium.
+speed as the number of listings grows. The cards gently rise and fall, and
+PineMarket preview cards fit their content. Cards keep at least 14 pixels of
+space. Each real card renders once with its actions and keyboard order. Motion
+pauses outside the viewport, on hover and while inspecting a card. The rails
+provide static reduced-motion and keyboard navigation. Landing section links
+scroll smoothly and focus the destination heading. The glass desktop sidebar
+expands to show section names. Its progress line fills and drains with scroll
+position, in blue for light mode and yellow for dark mode. The side-by-side
+market and residence catalogs share a stop. The compact menu animates in.
+Public residence details slide in from
+the right on desktop and up from the bottom on phones. FAQ answers expand and
+collapse with native disclosure transitions when supported. [Chrome disclosure guidance](https://developer.chrome.com/docs/modern-web-guidance/guides/ui-components/accordion)
 
 References: [Appetize](https://appetize.io/), [Linear](https://linear.app/) and
 [Motion's scroll examples](https://motion.dev/docs/react-scroll-animations).

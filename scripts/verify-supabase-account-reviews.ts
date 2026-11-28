@@ -120,7 +120,7 @@ try{await withIsolatedBackup(backup,async config=>{
     check(directory.users.filter(u=>u.role==='user').every(u=>u.primaryAccountId===u.id&&u.parentId===null),'Primary directory identities remain independent');
     check(directory.users.filter(u=>u.role==='admin').every(u=>u.parentRole==='user'&&u.primaryAccountId===u.parentId),'Administrator directory links use persisted identity relationships');
     check(!JSON.stringify(directory).includes('hash')&&!JSON.stringify(directory).includes('session'),'Directory projects no credential/session records');
-    const available=await status();check(available.capabilities.accountReviews&&available.capabilities.accountApplication&&!available.capabilities.accountDeletion,'Reviewed policy application is enabled; deletion remains disabled');
+    const available=await status();check(available.capabilities.accountReviews&&available.capabilities.accountApplication&&available.capabilities.accountDeletion,'Reviewed policy application and the separate account-deletion lifecycle are available');
     await denied(()=>Promise.resolve().then(()=>checkAccountReviewContext(founder,second.contextId)),409,'A stale browser account header is rejected');
     checkAccountReviewContext(founder,founder.contextId);checks++;
     for(const extra of [{userId:founder.authUserId},{managerId:founder.contextId},{targetId:'bad'},{targetRole:'__proto__'},{action:'delete'},

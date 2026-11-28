@@ -6,6 +6,9 @@ html[data-theme][data-appearance="product"] [data-page-tabs] {
   --pv-action-hover-gradient: var(--pv-navigation-hover-gradient);
   --pv-on-action: #001d3d;
 }
+html[data-theme="light"][data-appearance="product"] .ux-more-panel [data-page-tabs] {
+  --pv-on-action: #fff;
+}
 html[data-theme][data-appearance="product"] :is(button, a[href]):is(
   [class~="bg-amber-400"], [class~="bg-amber-500"], [class~="bg-amber-600"],
   [class~="bg-yellow-400"], [class~="bg-yellow-500"], [class~="bg-yellow-600"],
@@ -22,17 +25,17 @@ html[data-theme][data-appearance="product"] :is(button, a[href]):is(
   [class~="bg-orange-500"], [class~="bg-orange-600"],
   [class~="from-amber-400"], [class~="from-amber-500"], [class~="from-yellow-400"], [class~="from-yellow-500"]
 ):not([data-avatar-preset], [data-plan-card]) :is(span, svg) { color: inherit; }
-html[data-theme][data-appearance="product"] [data-portal-navigation]:not([data-curved-navigation]) :is(button, a)[aria-current="page"],
+html[data-theme][data-appearance="product"] [data-portal-navigation]:not([data-curved-navigation], [data-portal-navigation="sidebar"]) :is(button, a)[aria-current="page"],
 html[data-theme][data-appearance="product"] [data-portal-navigation="mobile"]:not([data-curved-navigation]) [data-navigation-id="more"][aria-expanded="true"],
-html[data-theme][data-appearance="product"] [data-portal-navigation]:not([data-curved-navigation]) :is(button, a)[aria-current="page"]:not(:disabled):is(:hover, :focus-visible, :active) {
+html[data-theme][data-appearance="product"] [data-portal-navigation]:not([data-curved-navigation], [data-portal-navigation="sidebar"]) :is(button, a)[aria-current="page"]:not(:disabled):is(:hover, :focus-visible, :active) {
   background: var(--pv-navigation-gradient);
-  color: #001d3d;
-  border-color: #ffd60a;
+  color: var(--pv-on-action, #001d3d);
+  border-color: var(--pv-navigation-selection-edge, #ffd60a);
 }
 @media (forced-colors: active) {
-  html[data-theme][data-appearance="product"] [data-portal-navigation]:not([data-curved-navigation]) :is(button, a)[aria-current="page"],
+  html[data-theme][data-appearance="product"] [data-portal-navigation]:not([data-curved-navigation], [data-portal-navigation="sidebar"]) :is(button, a)[aria-current="page"],
   html[data-theme][data-appearance="product"] [data-portal-navigation="mobile"]:not([data-curved-navigation]) [data-navigation-id="more"][aria-expanded="true"],
-  html[data-theme][data-appearance="product"] [data-portal-navigation]:not([data-curved-navigation]) :is(button, a)[aria-current="page"]:not(:disabled):is(:hover, :focus-visible, :active) {
+  html[data-theme][data-appearance="product"] [data-portal-navigation]:not([data-curved-navigation], [data-portal-navigation="sidebar"]) :is(button, a)[aria-current="page"]:not(:disabled):is(:hover, :focus-visible, :active) {
     background: Highlight;
     color: HighlightText;
     border-color: Highlight;

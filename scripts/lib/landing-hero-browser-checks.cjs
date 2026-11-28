@@ -10,6 +10,12 @@ module.exports=async({assert,test,viewport,load,command,evaluate,until,capture,p
    assert(contrast(s.ink,s.background)>=4.5&&contrast(s.heading,s.background)>=3,'Copy retains readable contrast');
    assert(!s.overflow&&s.dustBehind&&(s.dustHidden||Math.abs(s.dustWidth-s.heroWidth)<1),'Dust spans the viewport behind the foreground');
    assert.equal(s.heroTextMotion,0,'Greeting and portrait retain their static scroll behavior');
+   const fade=await evaluate(`({
+    portrait: getComputedStyle(document.querySelector('.landing-peak-scene')).maskImage,
+    brandCard: getComputedStyle(document.querySelector('.landing-peak-brand-card')).maskImage,
+   })`);
+   assert.match(fade.portrait,/^linear-gradient\(.*78%.*100%\)$/,'The welcome portrait fades into the panel at its lower edge');
+   assert.equal(fade.brandCard,'none','The portrait fade leaves the brand card clear');
    if(width<1024)assert(!s.desktopSplit&&s.cutTop>=s.copyBottom,'The mobile diagonal begins below the copy and CTA');else assert(s.desktopSplit);
    await capture(`welcome-diagonal-${width}-${theme}`);
    if(width<1024){
@@ -28,13 +34,20 @@ module.exports=async({assert,test,viewport,load,command,evaluate,until,capture,p
  for(const width of [390,1440])for(const theme of ['light','dark'])await test(`Welcome portrait stays loaded across repeated scroll returns at ${width}-${theme}`,async()=>{
   await ready(width,theme);
   await command('Emulation.setEmulatedMedia',{features:[{name:'prefers-color-scheme',value:theme},{name:'prefers-reduced-motion',value:'no-preference'}]});
+  await until("document.querySelector('.landing-peak-scene').dataset.motionActive==='true' && document.querySelectorAll('.landing-peak-portrait-part').length===2",'Visible welcome portrait enables movement');
+  const pose=await evaluate("(()=>{const scene=document.querySelector('.landing-peak-scene'),base=scene.querySelector('img');return{source:base.currentSrc,count:scene.querySelectorAll('img').length,pose:getComputedStyle(scene).translate,parts:[...scene.querySelectorAll('.landing-peak-portrait-part')].map(part=>{const style=getComputedStyle(part);return{part:part.dataset.portraitPart,sample:style.backgroundImage,mask:style.maskImage,transform:style.transform,state:style.animationPlayState};})}})()");
+  assert.equal(pose.count,1,'The welcome portrait uses one accessible image');
+  assert.deepEqual(pose.parts.map(part=>part.part),['hair','shirt']);
+  assert(pose.parts.every(part=>part.sample.includes(pose.source)&&part.mask.includes('radial-gradient')&&part.state==='running'),'Hair and shirt move using small crops of the loaded portrait');
+  await until(`getComputedStyle(document.querySelector('.landing-peak-scene')).translate!==${JSON.stringify(pose.pose)} && [...document.querySelectorAll('.landing-peak-portrait-part')].every((part,index)=>getComputedStyle(part).transform!==${JSON.stringify(pose.parts.map(part=>part.transform))}[index])`,'The portrait floats and its hair and fabric each move');
   await evaluate("(()=>{const i=document.querySelector('.landing-peak-image');window.__pvWelcomeContinuity={image:i,src:i.currentSrc,loads:0,requests:performance.getEntriesByName(i.currentSrc).length};i.addEventListener('load',()=>window.__pvWelcomeContinuity.loads++);return i.decode().then(()=>true);})()");
   for(let cycle=0;cycle<2;cycle++){
    await evaluate('scrollTo({top:1800,behavior:"instant"})');
    await until("document.querySelector('.landing-peak-hero').getBoundingClientRect().bottom<0",'Welcome leaves the viewport');
+   await until("['.landing-peak-scene','[data-portrait-part=hair]','[data-portrait-part=shirt]'].every(selector=>getComputedStyle(document.querySelector(selector)).animationPlayState==='paused')",'Portrait motion pauses offscreen');
    await evaluate('scrollTo({top:0,behavior:"instant"})');
-   const stable=await evaluate("new Promise(resolve=>{let frames=0,ok=true;const check=()=>{const p=window.__pvWelcomeContinuity,i=document.querySelector('.landing-peak-image'),s=getComputedStyle(i),scene=i.closest('.landing-peak-scene');ok&&=i===p.image&&i.isConnected&&i.complete&&i.naturalWidth>0&&i.currentSrc===p.src&&s.opacity==='1'&&s.visibility==='visible'&&getComputedStyle(scene).opacity==='1'&&!scene.hasAttribute('data-artwork-layered')&&!scene.querySelector('svg');if(++frames===8)resolve(ok&&p.loads===0&&performance.getEntriesByName(p.src).length===p.requests);else requestAnimationFrame(check);};requestAnimationFrame(check);})");
-   assert(stable,'Returning to welcome keeps the same visible decoded portrait without image reloads, masks or a reveal reset');
+   const stable=await evaluate("new Promise(resolve=>{let frames=0,ok=true;const check=()=>{const p=window.__pvWelcomeContinuity,i=document.querySelector('.landing-peak-image'),s=getComputedStyle(i),scene=getComputedStyle(i.closest('.landing-peak-scene'));ok&&=i===p.image&&i.isConnected&&i.complete&&i.naturalWidth>0&&i.currentSrc===p.src&&s.opacity==='1'&&s.visibility==='visible'&&scene.maskImage.includes('78%')&&scene.opacity==='1';if(++frames===8)resolve(ok&&p.loads===0&&performance.getEntriesByName(p.src).length===p.requests);else requestAnimationFrame(check);};requestAnimationFrame(check);})");
+   assert(stable,'Returning to welcome keeps the same visible decoded portrait');
   }
   await capture(`welcome-reentry-${width}-${theme}`);
  });

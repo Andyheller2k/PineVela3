@@ -1,11 +1,12 @@
 import React, { useState, useMemo, useRef, useCallback, memo } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
-import { 
-  Key, Search, Copy, Check, Send, Share2, Filter, 
-  RefreshCw, Building2, Users, Mail, XCircle, Download, 
-  Layers, CheckCircle2, ChevronRight, Hash, ShieldCheck, Trash2
+import {
+  Key, Search, Copy, Check, Send, Link2,
+  RefreshCw, Building2, Users, Mail, XCircle, Download,
+  Layers, ChevronRight, Trash2
 } from 'lucide-react';
 import { useClipboardFeedback } from '../lib/useClipboardFeedback';
+import { roomActivationUrl } from '../lib/publicAppUrl';
 
 export interface RoomKeyItem {
   id: string;
@@ -34,7 +35,6 @@ interface ManagerDigitalKeysViewProps {
   onSelectBlock: (block: any) => void;
   onRefreshKeys: () => void;
   loadingKeys: boolean;
-  primaryProperty: any;
   onOpenDispatch: (keyItem: RoomKeyItem) => void;
   onTriggerToast: (msg: string) => void;
   onRequestBlockChange?: () => void;
@@ -45,25 +45,25 @@ interface ManagerDigitalKeysViewProps {
 const DigitalKeyCard = memo(function DigitalKeyCard({
   keyItem,
   onCopy,
-  onShare,
+  onCopyLink,
   onDispatch,
   onRelease,
   isCopied,
-  isShareCopied
+  isLinkCopied
 }: {
   keyItem: RoomKeyItem;
   onCopy: (key: string, id: string) => void;
-  onShare: (keyItem: RoomKeyItem) => void;
+  onCopyLink: (id: string) => void;
   onDispatch: (keyItem: RoomKeyItem) => void;
   onRelease: (keyItem: RoomKeyItem) => void;
   isCopied: boolean;
-  isShareCopied: boolean;
+  isLinkCopied: boolean;
 }) {
   const isAssigned = Boolean(keyItem.isAssigned || keyItem.status === 'Assigned' || keyItem.status === 'Occupied');
 
   return (
-    <div
-      className={`p-4 rounded-2xl border flex flex-col justify-between space-y-3.5 transition-colors ${
+    <article aria-label={`Room ${keyItem.roomNumber}`}
+      className={`min-w-0 p-4 rounded-2xl border flex flex-col justify-between space-y-3.5 transition-colors ${
         isAssigned
           ? 'bg-blue-50/40 border-blue-200'
           : 'bg-white border-slate-200 hover:border-blue-400 shadow-xs'
@@ -71,9 +71,9 @@ const DigitalKeyCard = memo(function DigitalKeyCard({
       style={{ contain: 'content' }}
     >
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <span className="text-base font-black text-slate-900 tracking-tight">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <span className="min-w-0 break-words text-base font-black text-slate-900 tracking-tight">
             Room {keyItem.roomNumber}
           </span>
           <span className="text-[10px] font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md">
@@ -100,7 +100,8 @@ const DigitalKeyCard = memo(function DigitalKeyCard({
           type="button"
           onClick={() => onCopy(keyItem.roomKey, keyItem.id || keyItem.roomKey)}
           className="p-1 text-slate-400 hover:text-white rounded transition-colors cursor-pointer shrink-0 ml-2"
-          title={isCopied ? 'Copied' : 'Copy key code'}
+          title={isCopied ? 'Copied' : 'Copy room key'}
+          aria-label={isCopied ? 'Room key copied' : 'Copy room key'}
         >
           {isCopied ? (
             <span className="text-[10px] text-emerald-400 font-sans font-bold flex items-center gap-0.5">
@@ -138,23 +139,23 @@ const DigitalKeyCard = memo(function DigitalKeyCard({
         <button
           type="button"
           onClick={() => onDispatch(keyItem)}
-          className="px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl transition-colors flex items-center justify-center gap-1.5 cursor-pointer shadow-xs"
+          className="min-h-11 px-2 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl transition-colors flex items-center justify-center gap-1.5 cursor-pointer shadow-xs"
         >
-          <Send className="w-3 h-3" />
-          <span>Send Key</span>
+          <Send className="w-3 h-3 shrink-0" />
+          <span>{isAssigned ? 'Resend key' : 'Send key'}</span>
         </button>
 
         <button
           type="button"
-          onClick={() => onShare(keyItem)}
-          className="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
-          title={isShareCopied ? 'Copied' : 'Copy formatted share message'}
+          onClick={() => onCopyLink(keyItem.id || keyItem.roomKey)}
+          className="min-h-11 px-2 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+          title={isLinkCopied ? 'Copied' : 'Copy room activation link'}
         >
-          {isShareCopied ? <Check className="w-3 h-3" /> : <Share2 className="w-3 h-3" />}
-          <span>{isShareCopied ? 'Copied' : 'Share'}</span>
+          {isLinkCopied ? <Check className="w-3 h-3 shrink-0" /> : <Link2 className="w-3 h-3 shrink-0" />}
+          <span>{isLinkCopied ? 'Copied' : 'Copy link'}</span>
         </button>
       </div>
-    </div>
+    </article>
   );
 });
 
@@ -165,7 +166,6 @@ export default function ManagerDigitalKeysView({
   onSelectBlock,
   onRefreshKeys,
   loadingKeys,
-  primaryProperty,
   onOpenDispatch,
   onTriggerToast,
   onReleaseRoom,
@@ -179,25 +179,7 @@ export default function ManagerDigitalKeysView({
   // Parent virtualizer scroll container ref
   const parentScrollRef = useRef<HTMLDivElement>(null);
 
-  // Determine number of columns based on container width or responsive standard
   const [columnsCount, setColumnsCount] = useState<number>(3);
-
-  React.useEffect(() => {
-    const updateColumns = () => {
-      const width = parentScrollRef.current ? parentScrollRef.current.clientWidth : window.innerWidth;
-      if (width < 600) {
-        setColumnsCount(1);
-      } else if (width < 960) {
-        setColumnsCount(2);
-      } else {
-        setColumnsCount(3);
-      }
-    };
-
-    updateColumns();
-    window.addEventListener('resize', updateColumns);
-    return () => window.removeEventListener('resize', updateColumns);
-  }, []);
 
   // Pre-calculate block room keys map for instant block switching
   const blockKeys = useMemo(() => {
@@ -262,6 +244,20 @@ export default function ManagerDigitalKeysView({
     return result;
   }, [blockKeys, statusFilter, floorFilter, searchQuery]);
 
+  const hasKeys = filteredKeys.length > 0;
+  React.useLayoutEffect(() => {
+    const container = parentScrollRef.current;
+    if (!container) return;
+    const updateColumns = () => {
+      const width = container.clientWidth;
+      setColumnsCount(width < 600 ? 1 : width < 960 ? 2 : 3);
+    };
+    updateColumns();
+    const observer = new ResizeObserver(updateColumns);
+    observer.observe(container);
+    return () => observer.disconnect();
+  }, [hasKeys]);
+
   // Group filtered keys into rows for multi-column virtualization
   const virtualRows = useMemo(() => {
     const rows: RoomKeyItem[][] = [];
@@ -270,12 +266,17 @@ export default function ManagerDigitalKeysView({
     }
     return rows;
   }, [filteredKeys, columnsCount]);
+  const getRowKey = useCallback((index: number) => {
+    const first = virtualRows[index]?.[0];
+    return first ? `${columnsCount}:${first.id || first.roomKey}` : index;
+  }, [virtualRows, columnsCount]);
 
   // Virtualizer hook from @tanstack/react-virtual
   const rowVirtualizer = useVirtualizer({
     count: virtualRows.length,
     getScrollElement: () => parentScrollRef.current,
-    estimateSize: () => 210, // approximate height of card + gap
+    estimateSize: () => 260,
+    getItemKey: getRowKey,
     overscan: 4 // keep 4 extra rows rendered above and below viewport for instant lag-free scrolling
   });
 
@@ -285,12 +286,11 @@ export default function ManagerDigitalKeysView({
     });
   }, [clipboard.copy, onTriggerToast]);
 
-  const handleShare = useCallback((keyItem: RoomKeyItem) => {
-    const shareText = `*PineVela Room Key Access*\nResidence: ${primaryProperty?.name || 'Hostel'}\nBlock: ${keyItem.blockName}\nRoom: ${keyItem.roomNumber}\n*Digital Key Code:* ${keyItem.roomKey}\n\nUse this digital key on the PineVela student portal to link your room console.`;
-    void clipboard.copy(`share:${keyItem.id || keyItem.roomKey}`, shareText).then(copied => {
-      onTriggerToast(copied ? `Access details for Room ${keyItem.roomNumber} copied to clipboard!` : 'Copy is unavailable. Select the room details to copy them.');
+  const handleCopyLink = useCallback((id: string) => {
+    void clipboard.copy(`link:${id}`, roomActivationUrl()).then(copied => {
+      onTriggerToast(copied ? 'Room activation link copied.' : 'Could not copy the room activation link.');
     });
-  }, [primaryProperty, clipboard.copy, onTriggerToast]);
+  }, [clipboard.copy, onTriggerToast]);
 
   // Batch Export CSV for manager records
   const handleExportKeysCsv = useCallback(() => {
@@ -554,7 +554,7 @@ export default function ManagerDigitalKeysView({
         </div>
 
         {/* Smooth Virtualized Scrolling Grid */}
-        {filteredKeys.length > 0 ? (
+        {hasKeys ? (
           <div
             ref={parentScrollRef}
             className="w-full h-[620px] overflow-y-auto overflow-x-hidden rounded-2xl border border-slate-100 bg-slate-50/30 p-2 custom-scrollbar"
@@ -572,6 +572,8 @@ export default function ManagerDigitalKeysView({
                 return (
                   <div
                     key={virtualRow.key}
+                    data-index={virtualRow.index}
+                    ref={rowVirtualizer.measureElement}
                     style={{
                       position: 'absolute',
                       top: 0,
@@ -592,11 +594,11 @@ export default function ManagerDigitalKeysView({
                         key={keyItem.id || keyItem.roomKey}
                         keyItem={keyItem}
                         onCopy={handleCopy}
-                        onShare={handleShare}
+                        onCopyLink={handleCopyLink}
                         onDispatch={onOpenDispatch}
                         onRelease={onReleaseRoom}
                         isCopied={clipboard.copiedId === `key:${keyItem.id || keyItem.roomKey}`}
-                        isShareCopied={clipboard.copiedId === `share:${keyItem.id || keyItem.roomKey}`}
+                        isLinkCopied={clipboard.copiedId === `link:${keyItem.id || keyItem.roomKey}`}
                       />
                     ))}
                   </div>

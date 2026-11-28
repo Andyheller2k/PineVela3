@@ -7,6 +7,7 @@ import { routePopupFeedback } from '../lib/feedback';
 import { activateOnKeyboard } from '../lib/keyboardActivation';
 import { useActionFeedback } from '../lib/useActionFeedback';
 import AccountModerationPanel from './AccountModerationPanel';
+import AccountDeletionHistory from './AccountDeletionHistory';
 import AdminAccountDirectory from './AdminAccountDirectory';
 import AdminGovernancePanel,{ useAdminGovernance } from './AdminGovernancePanel';
 import AdminMessageGateway from './AdminMessageGateway';
@@ -16,7 +17,7 @@ import AdministratorLabel from './AdministratorLabel';
 import DashboardOverlay from './DashboardOverlay';
 import { AdminManagerClosureRequests } from './ManagerClosureRequest';
 import MobileNavigation from './MobileNavigation';
-import CompactSidebarNavigation from './CompactSidebarNavigation';
+import DesktopSidebarNavigation from './DesktopSidebarNavigation';
 import ResidenceDeletionPanel from './ResidenceDeletionPanel';
 
 import { useQuery } from '@tanstack/react-query';
@@ -42,7 +43,6 @@ Lock,
 LogOut as LogOutIcon,
 MapPin,
 MessageSquare,
-PanelLeftClose,
 Plus,
 Search,
 ShieldAlert,
@@ -80,7 +80,7 @@ import TopNavBadge from './TopNavBadge';
 import '../adminDashboard.css';
 
 export default function PageAdminDashboard() {
-  const [moderationTarget, setModerationTarget] = useState<any>(null);
+  const [moderationTargetId, setModerationTargetId] = useState<string | null>(null);
   const { user, logout, apiFetch } = useAuth();
   const reviewOwner=useRef(user?.id);reviewOwner.current=user?.id;
   const managerReviewPending=useRef(false),managerReviewRequest=useRef<AbortController|null>(null);
@@ -121,7 +121,6 @@ export default function PageAdminDashboard() {
   const [banReasonInput, setBanReasonInput] = useState<string>('');
   const [banningStoreTarget, setBanningStoreTarget] = useState<any | null>(null);
   // Expanded sidebar and compact side rail share a device preference.
-  const isSidebarCollapsed = false;
   const [isSidebarCompact, setIsSidebarCompact] = useSidebarLayout('admin-dashboard-sidebar');
   const actionFeedback = useActionFeedback();
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -675,115 +674,29 @@ export default function PageAdminDashboard() {
             { id: 'messages', label: 'Message Gateway', icon: MessageSquare, group: 'Administration' }, { id: 'governance', label: 'Approvals', icon: ShieldCheck, group: 'Administration', badge: governanceUnread }, { id: 'settings', label: 'Settings', icon: Edit3, group: 'Account', badge: settingsUnread }
           ]} />
 
-      {/* SIDEBAR: PURELY STATIC / FIXED ICE-BLUE FROSTY BLUE WITH CURVED EDGES & BLUE GLOW */}
-
-      {isSidebarCompact && <CompactSidebarNavigation id="admin-dashboard-sidebar" label="Administrator navigation sidebar"
-        activeTab={activeTab} onExpand={() => setIsSidebarCompact(false)} items={[
-          { id: 'overview', label: 'Overview', icon: ShieldCheck },
-          { id: 'user_accounts', label: 'Accounts', icon: Users, badge: allUsersData.totalUsers },
-          { id: 'residences', label: 'Residences', icon: Building2, badge: pendingHostelsCount },
-          { id: 'managers', label: 'Managers', icon: Users, badge: pendingManagersCount },
-          { id: 'digital_market', label: 'Market', icon: ShoppingBag, badge: digitalMarketApps.filter(a => a.status === 'pending').length },
-          { id: 'notifications', label: 'Alerts', icon: Bell, badge: adminAlertCount },
-          { id: 'messages', label: 'Messages', icon: MessageSquare },
-          { id: 'governance', label: 'Approvals', icon: ShieldCheck, badge: governanceUnread },
-          { id: 'settings', label: 'Settings', icon: Edit3, badge: settingsUnread }
-        ]} onSelect={id => setActiveTab(id as any)} onSignOut={() => setShowLogoutConfirm(true)} />}
-      {!isSidebarCompact && <aside id="admin-dashboard-sidebar" data-portal-navigation="sidebar" data-sidebar-collapsed="false" data-brand-surface="inverse" aria-label="Administrator navigation sidebar" className={`hidden lg:flex ${isSidebarCollapsed ? 'w-20 p-4' : 'w-72 p-6'} my-6 ml-6 h-[calc(100vh-3rem)] bg-gradient-to-br from-sky-100/90 via-blue-100/85 to-amber-50/40 backdrop-blur-3xl border border-sky-200/80 shadow-2xl rounded-3xl flex flex-col justify-between shrink-0 overflow-y-auto transition-all duration-300 relative`}>
-        <button onClick={() => setIsSidebarCompact(true)} title="Minimize sidebar" aria-label="Minimize sidebar" data-sidebar-toggle aria-controls="admin-dashboard-sidebar" aria-expanded="true" className="absolute top-3 right-3 p-2 rounded-xl text-slate-500 hover:text-blue-700 hover:bg-white/70 cursor-pointer"><PanelLeftClose className="w-4 h-4" /></button>
-
-        <div className="space-y-8">
-          {/* Logo & Header */}
-          <div className={`flex items-center ${isSidebarCollapsed ? 'justify-center' : 'space-x-3 px-2'}`}>
-            <PineLogo size={isSidebarCollapsed ? 30 : 36} hideText={isSidebarCollapsed} />
-            {!isSidebarCollapsed && (
-              <div>
-                <h1 className="text-sm font-extrabold tracking-tight bg-gradient-to-r from-blue-900 to-cyan-800 bg-clip-text text-transparent">
-                  PineVela Admin {adminSlot ? `#${adminSlot}` : ''}
-                </h1>
-                <p className="text-[10px] font-medium text-blue-600/70 uppercase tracking-widest">Master Control</p>
-              </div>
-            )}
-          </div>
-
-          {/* Navigation Tabs */}
-          <nav className="space-y-2">
-            {!isSidebarCollapsed && (
-              <p className="px-3 text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-2">Management Console</p>
-            )}
-            {[
-              { id: 'overview', label: 'Dashboard Overview', icon: ShieldCheck, sub: 'Metrics & activity audit' },
-              { id: 'user_accounts', label: 'All Registered Accounts', icon: Users, badge: allUsersData.totalUsers || null, sub: 'Primary users and their linked accounts' },
-              { id: 'residences', label: 'Available Residences', icon: Building2, badge: pendingHostelsCount || null, sub: 'Hostels, Hotels & Lounges' },
-              { id: 'managers', label: 'Managers & Staffs', icon: Users, badge: pendingManagersCount || null, sub: 'Approvals, contact & history' },
-              { id: 'digital_market', label: 'Student Digital Market', icon: ShoppingBag, badge: digitalMarketApps.filter(a => a.status === 'pending').length || null, sub: 'Stores, products & applications' },
-              { id: 'notifications', label: 'Notifications', icon: Bell, badge: adminAlertCount || null, sub: 'Manager requests & alerts' },
-              { id: 'messages', label: 'Message Gateway', icon: MessageSquare, sub: 'Announcements to selected accounts' }, { id: 'governance', label: 'Admin Approvals', icon: ShieldCheck, sub: 'Founder roster & wipe proposals', badge: governanceUnread }, { id: 'settings', label: 'Admin Settings', icon: Edit3, sub: 'Fees, commission & controls', badge: settingsUnread }
-            ].map(tab => {
-              const Icon = tab.icon;
-              const isActive = activeTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  aria-current={activeTab === tab.id ? 'page' : undefined}
-                  onClick={() => setActiveTab(tab.id as any)}
-                  title={tab.label}
-                  className={`w-full flex items-center ${isSidebarCollapsed ? 'justify-center' : 'justify-between'} px-4 py-3.5 rounded-2xl font-medium transition-all duration-300 cursor-pointer text-left group relative ${
-                    isActive
-                      ? 'bg-blue-600 text-white shadow-xl shadow-blue-500/40 border border-blue-400/50 ring-2 ring-blue-400/20'
-                      : 'text-slate-600 hover:text-slate-900 hover:bg-blue-200/50'
-                  }`}
-                >
-                  <div className="flex items-center space-x-3 overflow-hidden">
-                    <div className={`w-8 h-8 rounded-xl flex items-center justify-center transition-colors shrink-0 relative ${
-                      isActive ? 'bg-white/20 text-white' : 'bg-blue-200/70 text-blue-700 group-hover:bg-blue-300/80'
-                    }`}>
-                      <Icon className="w-4 h-4" />
-                      {isSidebarCollapsed && tab.badge ? <span className="absolute -top-1 -right-1 min-w-4 rounded-full bg-rose-500 px-1 text-center text-[9px] font-bold text-white">{tab.badge}</span> : null}
-
-                    </div>
-                    {!isSidebarCollapsed && (
-                      <div className="overflow-hidden">
-                        <div className="text-xs font-semibold tracking-wide flex items-center gap-1.5 truncate">
-                          <span>{tab.label}</span>
-
-                        </div>
-                        <div className={`text-[10px] font-normal truncate ${isActive ? 'text-blue-100' : 'text-slate-500'}`}>{tab.sub}</div>
-                      </div>
-                    )}
-                  </div>
-                  {!isSidebarCollapsed && tab.badge ? (
-                    <span className="px-2 py-0.5 text-[10px] bg-rose-500 text-white font-bold rounded-full animate-pulse shadow-sm">
-                      {tab.badge}
-                    </span>
-                  ) : null}
-                </button>
-              );
-            })}
-          </nav>
-        </div>
-
-        {/* Logout Button Box */}
-        <div className="pt-6 border-t border-sky-200/80 mt-6">
-          <button
-            onClick={handleLogout}
-            title="Sign Out"
-            className={`w-full flex items-center justify-center ${isSidebarCollapsed ? 'p-2.5' : 'space-x-2 px-4 py-3'} bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 rounded-2xl font-semibold text-xs transition-all shadow-sm cursor-pointer`}
-          >
-            <LogOutIcon className="w-4 h-4 shrink-0" />
-            {!isSidebarCollapsed && <span>Sign Out</span>}
-          </button>
-        <div className="flex justify-center pt-3"><HelpLink compact={isSidebarCollapsed} /></div>
-        </div>
-
-      </aside>}
+      <DesktopSidebarNavigation id="admin-dashboard-sidebar" label="Administrator navigation sidebar"
+        heading={adminSlot ? `Administrator #${adminSlot}` : 'Administrator'}
+        compact={isSidebarCompact} activeTab={activeTab} onLayoutChange={setIsSidebarCompact}
+        onSelect={id => setActiveTab(id as typeof activeTab)} onSignOut={handleLogout}
+        items={[
+          { id: 'overview', label: 'Dashboard Overview', icon: ShieldCheck },
+          { id: 'user_accounts', label: 'All Registered Accounts', icon: Users, badge: allUsersData.totalUsers },
+          { id: 'residences', label: 'Available Residences', icon: Building2, badge: pendingHostelsCount },
+          { id: 'managers', label: 'Managers & Staff', icon: Users, badge: pendingManagersCount },
+          { id: 'digital_market', label: 'Student Digital Market', icon: ShoppingBag, badge: digitalMarketApps.filter(app => app.status === 'pending').length },
+          { id: 'notifications', label: 'Notifications', icon: Bell, badge: adminAlertCount, hasUpdates: adminAlertCount > 0 },
+          { id: 'messages', label: 'Message Gateway', icon: MessageSquare },
+          { id: 'governance', label: 'Admin Approvals', icon: ShieldCheck, badge: governanceUnread },
+          { id: 'settings', label: 'Admin Settings', icon: Edit3, badge: settingsUnread }
+        ]}
+      />
 
       {/* MAIN CONTENT AREA */}
       <main className={`admin-dashboard-content dashboard-centered-content flex-1 p-6 lg:p-10 space-y-8 overflow-y-auto relative`}>
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-blue-200 bg-white/65 p-4 text-sm backdrop-blur-xl"><span className="flex min-w-0 items-center gap-3 font-semibold text-blue-950">{(user?.photo || user?.avatar) && <img src={user.photo || user.avatar} alt="Administrator profile" className="h-9 w-9 shrink-0 rounded-full object-cover" />}<AdministratorLabel slot={adminSlot} name={user?.name} /></span><button onClick={() => setActiveTab('governance')} className="rounded-xl bg-blue-600 px-4 py-2 font-semibold text-white">Shared approvals{pendingGovernance ? ` (${pendingGovernance})` : ''}</button></div>
         {(adminDataPending) && <p role="status" className="rounded-2xl border border-blue-200 bg-white/70 p-5 text-sm text-slate-700 dark:border-cyan-900 dark:bg-slate-900 dark:text-slate-100">Loading administrator directories…</p>}
         {(adminDataError) && <div role="alert" className="rounded-2xl border border-rose-200 bg-rose-50 p-5 text-sm text-rose-900 dark:border-rose-900 dark:bg-rose-950 dark:text-rose-100"><p>{adminDataError.message}</p>{adminData && <p className="mt-2">Showing the last successfully loaded directory information.</p>}<button type="button" disabled={adminDataFetching} onClick={() => void retryAdminData()} className="mt-2 min-h-11 font-semibold underline disabled:opacity-50">Retry administrator directories</button></div>}
-        {activeTab === 'governance' && <><AdminGovernancePanel />{(<AdminManagerClosureRequests />)}<ResidenceDeletionPanel onClose={() => {}} /><AccountModerationPanel target={null} onClose={() => {}} onApplied={fetchAdminData} /></>}
+        {activeTab === 'governance' && <><AdminGovernancePanel />{(<AdminManagerClosureRequests />)}<ResidenceDeletionPanel onClose={() => {}} /><AccountModerationPanel target={null} onClose={() => {}} onApplied={fetchAdminData} /><AccountDeletionHistory key={user?.id} onApplied={fetchAdminData} /></>}
         {activeTab === 'messages' && <AdminMessageGateway />}
 
         {/* TAB 1: OVERVIEW */}
@@ -908,8 +821,9 @@ export default function PageAdminDashboard() {
         {/* TAB: ALL REGISTERED ACCOUNTS */}
         {activeTab === 'user_accounts' && !adminDirectoriesUnavailable && (
           <div className="space-y-6 animate-fadeIn relative z-10">
-            <AccountModerationPanel target={moderationTarget} onClose={() => setModerationTarget(null)} onApplied={fetchAdminData} />
-            <AdminAccountDirectory accounts={allUsersData.users} onManage={setModerationTarget} />
+            <AccountModerationPanel target={allUsersData.users.find(account => account.id === moderationTargetId) ?? null}
+              onClose={() => setModerationTargetId(null)} onApplied={fetchAdminData} />
+            <AdminAccountDirectory accounts={allUsersData.users} onManage={account => setModerationTargetId(account.id)} />
           </div>
         )}
 
@@ -1018,7 +932,7 @@ export default function PageAdminDashboard() {
             </div>
 
             {/* Residences Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div className="admin-residence-grid">
               {residences
                 .filter(res => {
                   const isApproved = (res.status === 'Approved' || res.approvalStatus === 'Approved' || res.isApproved === true || res.status === 'Open') &&
@@ -1049,9 +963,9 @@ export default function PageAdminDashboard() {
                   const isApproved = (residenceReviewStatus(residence) === 'approved');
 
                   return (
-                    <div key={residence.id} className="bg-white/90 border border-blue-200/80 rounded-3xl overflow-hidden backdrop-blur-xl shadow-xl flex flex-col justify-between">
-                      <div>
-                        <div className="relative h-48 w-full overflow-hidden bg-slate-100">
+                    <article key={residence.id} className="min-w-0 bg-white/90 border border-blue-200/80 rounded-3xl overflow-hidden backdrop-blur-xl shadow-xl flex flex-col justify-between">
+                      <div className="min-w-0">
+                        <div className="relative h-40 sm:h-44 w-full overflow-hidden bg-slate-100">
                           {(!cover) ? <div className="flex h-full items-center justify-center gap-2 text-sm text-slate-600"><Building2 size={24}/>No residence photos uploaded</div> : <img
                             src={residence.image || residence.imageUrl || residence.exteriorPhotoUrl || residence.imagePreviewUrl || residence.images?.[0] || 'https://images.unsplash.com/photo-1555854877-bab0e564b8d5?auto=format&fit=crop&w=800&q=80'}
                             alt={residence.name}
@@ -1079,24 +993,21 @@ export default function PageAdminDashboard() {
                           </div>
                         </div>
 
-                        <div className="p-6 space-y-4">
+                        <div className="space-y-3 p-4 sm:p-5">
                           <div>
-                            <h4 className="text-base font-extrabold text-slate-900">{residence.name}</h4>
-                            <p className="text-xs text-slate-500 flex items-center space-x-1 mt-0.5">
+                            <h4 title={residence.name} className="truncate text-base font-extrabold text-slate-900">{residence.name}</h4>
+                            <p title={residence.location} className="mt-0.5 flex items-center gap-1 text-xs text-slate-500">
                               <span>📍</span>
-                              <span className="truncate">{residence.location}</span>
+                              <span className="min-w-0 truncate">{residence.location}</span>
                             </p>
                           </div>
 
-                          <div className="grid grid-cols-2 gap-2 pt-2 border-t border-blue-100 text-xs">
-                            <div>
-                              <span className="text-slate-400 block text-[10px] uppercase font-semibold">Capacity</span>
-                              {(<span className="font-semibold text-slate-800">{residence.totalRooms} rooms · {residence.totalBeds} beds</span>)}
-                            </div>
+                          <div className="flex flex-wrap items-baseline gap-x-2 border-t border-blue-100 pt-2 text-xs">
+                            <span className="text-[10px] font-semibold uppercase text-slate-500">Capacity</span>
+                            <span className="font-semibold text-slate-800">{residence.totalRooms} rooms · {residence.totalBeds} beds</span>
                           </div>
 
-                          {/* Verified Manager Profile with Photo */}
-                          <div className="p-3 bg-blue-50/70 rounded-2xl border border-blue-200/60 flex items-center gap-3">
+                          <div className="flex items-center gap-3 rounded-2xl border border-blue-200/60 bg-blue-50/70 p-2.5">
                             <div className="relative shrink-0">
                               {(<span className="flex h-10 w-10 items-center justify-center rounded-full bg-blue-100 text-sm font-bold text-blue-900" aria-label="Manager initials">{residence.managerName?.slice(0,2).toUpperCase() || '?'}</span>)}
                               {managerVerified && <span className="absolute -bottom-0.5 -right-0.5 bg-emerald-500 text-white rounded-full p-0.5 shadow-xs" title="Verified Manager">
@@ -1105,17 +1016,17 @@ export default function PageAdminDashboard() {
                             </div>
                             <div className="min-w-0 flex-1">
                               <div className="flex items-center gap-1.5">
-                                <span className="text-xs font-bold text-slate-900 truncate">
+                                <span title={residence.managerName} className="truncate text-xs font-bold text-slate-900">
                                   {residence.managerName || (('Not provided'))}
                                 </span>
                                 {managerVerified && <span className="px-1.5 py-0.2 rounded text-[9px] font-black bg-emerald-100 text-emerald-800 border border-emerald-300 shrink-0">
                                   Verified
                                 </span>}
                               </div>
-                              <p className="text-[10px] text-slate-500 truncate">
+                              <p title={residence.managerEmail} className="truncate text-[10px] text-slate-500">
                                 {residence.managerEmail || (('Email not provided'))}
                               </p>
-                              <p className="text-[10px] text-slate-700 font-semibold">
+                              <p title={residence.managerPhone} className="truncate text-[10px] font-semibold text-slate-700">
                                 {residence.managerPhone || (('Phone not provided'))}
                               </p>
                             </div>
@@ -1123,13 +1034,8 @@ export default function PageAdminDashboard() {
                         </div>
                       </div>
 
-                      <div className="px-6 pb-6 pt-2 flex flex-wrap items-center justify-between gap-3 border-t border-blue-100">
-                        {isApproved ? (
-                          <div className="flex items-center gap-1.5 text-xs text-emerald-700 font-bold bg-emerald-50 px-3 py-1.5 rounded-xl border border-emerald-200">
-                            <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                            <span>Approved Residence</span>
-                          </div>
-                        ) : (
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-blue-100 px-4 py-3 sm:px-5">
+                        {!isApproved && (
                           <div className="flex items-center gap-2">
 
                             <button
@@ -1144,7 +1050,7 @@ export default function PageAdminDashboard() {
                             </button>
                           </div>
                         )}
-                        <div className="flex items-center gap-2">
+                        <div className="ml-auto flex items-center gap-2">
                             {((isApproved)) && <button
                               onClick={() => {
                                 setInspectingResidenceModal(residence);
@@ -1166,7 +1072,7 @@ export default function PageAdminDashboard() {
                           </button>
                         </div>
                       </div>
-                    </div>
+                    </article>
                   );
                 })}
             </div>
@@ -1652,7 +1558,7 @@ export default function PageAdminDashboard() {
           <div className="space-y-6 animate-fadeIn relative z-10 max-w-4xl">
             <AppearanceSettings />
             <AdminSettingsPanel />
-            <AdminCustomerService key={user?.id} onOpenApprovals={() => setActiveTab('governance')} onReviewAccount={report => { const account = allUsersData.users.find(account => account.id === report.targetContextId); setActiveTab('user_accounts'); if (account) setModerationTarget(account); else triggerToast('Refresh Accounts and select the reported account using its account ID to open the required review.'); }} />
+            <AdminCustomerService key={user?.id} onOpenApprovals={() => setActiveTab('governance')} onReviewAccount={report => { const account = allUsersData.users.find(account => account.id === report.targetContextId); setActiveTab('user_accounts'); if (account) setModerationTargetId(account.id); else triggerToast('Refresh Accounts and select the reported account using its account ID to open the required review.'); }} />
 
             <button onClick={() => setActiveTab('governance')} className="w-full rounded-2xl border border-blue-200 bg-blue-50/60 p-5 text-left text-sm font-semibold text-blue-800">Open administrator roster and five-key wipe proposals</button>
           </div>
@@ -2038,7 +1944,7 @@ export default function PageAdminDashboard() {
                                   {
                                     const account=allUsersData.users.find(account => account.id===store.accountId && account.role==='merchant');
                                     setActiveTab('user_accounts');
-                                    if (account) setModerationTarget(account);
+                                    if (account) setModerationTargetId(account.id);
                                     else triggerToast('Refresh Accounts and select this seller to submit a reviewed access proposal.');
                                     return;
                                   }

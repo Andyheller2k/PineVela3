@@ -1,11 +1,12 @@
 /* Both appearances share the comparison layout and the global color roles. */
-.why-us-page { background: var(--pv-canvas); color: var(--pv-text); min-height: 100dvh; }
+.why-us-page { background: var(--pv-canvas); color: var(--pv-text); min-height: 100dvh; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; }
 .why-us-main { width: min(100%, 1160px); margin-inline: auto; padding: calc(var(--pv-public-header-height, 140px) + 48px) 32px 72px; }
 html[data-theme] .why-us-page :is(h1, h2, h3) { background: none; color: var(--pv-link); -webkit-text-fill-color: currentColor; letter-spacing: -.025em; }
+.why-us-page :is(h2, h3) { font-weight: 700; }
 .why-us-intro { max-width: 900px; padding-bottom: 64px; }
-.why-us-back { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: var(--pv-text); font-size: 12px; margin-bottom: 28px; }
+.why-us-back { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: var(--pv-text); font-size: 14px; font-weight: 600; margin-bottom: 28px; }
 .why-us-eyebrow { color: var(--pv-link); font-size: 11px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
-.why-us-intro h1 { margin-top: 16px; font-size: clamp(38px, 5.2vw, 70px); line-height: 1.15; }
+.why-us-intro h1 { margin-top: 16px; font-family: 'Childer', sans-serif; font-size: clamp(38px, 5.2vw, 70px); font-weight: 400; line-height: 1.15; }
 html[data-theme] .why-us-intro h1 span { background: var(--pv-heading-default-gradient); color: var(--pv-link); background-clip: text; -webkit-text-fill-color: transparent; }
 .why-us-lead { margin-top: 22px; color: var(--pv-text); font-size: clamp(20px, 2.2vw, 28px); font-weight: 700; line-height: 1.5; }
 .why-us-description { margin-top: 8px; max-width: 54ch; color: var(--pv-muted); font-size: 16px; line-height: 1.8; }
@@ -16,7 +17,7 @@ html[data-theme] .why-us-intro h1 span { background: var(--pv-heading-default-gr
 .why-us-section { scroll-margin-top: calc(var(--pv-public-header-height, 140px) + 24px); margin-bottom: 72px; }
 .why-us-section-heading { max-width: 760px; padding-top: 32px; border-top: 1px solid var(--pv-edge); margin-bottom: 32px; }
 .why-us-section-heading h2 { font-size: clamp(28px, 3.2vw, 42px); margin-block: 12px; line-height: 1.2; }
-.why-us-section-heading > p:last-child { color: var(--pv-muted); font-size: 15px; line-height: 1.8; }
+.why-us-section-heading > p:last-child { color: var(--pv-muted); font-size: 16px; line-height: 1.75; }
 .why-us-comparisons { display: grid; gap: 28px; }
 .why-us-comparison { min-width: 0; }
 .why-us-comparison-heading { display: flex; align-items: center; gap: 12px; padding: 0 4px 12px; }
@@ -27,18 +28,18 @@ html[data-theme] .why-us-intro h1 span { background: var(--pv-heading-default-gr
 .why-us-pair > div { border-radius: 22px; padding: 24px 26px; min-width: 0; }
 .why-us-traditional { background: var(--pv-secondary); border: 1px solid var(--pv-edge); color: var(--pv-text); }
 .why-us-advantage { background: var(--pv-action-gradient); border: 1px solid var(--pv-link); color: var(--pv-on-action); }
-.why-us-side-label { display: flex; align-items: center; gap: 7px; font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; margin-bottom: 12px; }
+.why-us-side-label { display: flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; margin-bottom: 12px; }
 .why-us-traditional .why-us-side-label { color: var(--pv-muted); }
-.why-us-pair > div > p:last-child { font-size: 15px; font-weight: 600; line-height: 1.85; overflow-wrap: anywhere; }
+.why-us-pair > div > p:last-child { font-size: 16px; line-height: 1.75; overflow-wrap: anywhere; }
 .why-us-closing { padding: 36px; display: flex; flex-wrap: wrap; align-items: center; gap: 28px; border: 1px solid var(--pv-edge); border-radius: 28px; background: var(--pv-canvas); }
 .why-us-closing > div:first-child { flex: 1 1 400px; }
 .why-us-closing h2 { font-size: clamp(26px, 3vw, 36px); line-height: 1.2; margin-block: 12px; }
-.why-us-closing > div > p:last-child { color: var(--pv-muted); font-size: 14px; line-height: 1.8; max-width: 55ch; }
+.why-us-closing > div > p:last-child { color: var(--pv-muted); font-size: 16px; line-height: 1.75; max-width: 55ch; }
 .why-us-closing-actions { display: grid; gap: 10px; }
 .why-us-primary, .why-us-secondary { display: inline-flex; align-items: center; justify-content: center; gap: 12px; min-height: 48px; padding: 13px 18px; border-radius: 13px; font-size: 13px; font-weight: 800; }
 html[data-theme] .why-us-primary { background: var(--pv-action-gradient); color: var(--pv-on-action); border: 1px solid var(--pv-link); }
 .why-us-secondary { border: 1px solid var(--pv-field-edge); color: var(--pv-text); }
-.why-us-footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 20px; padding: 28px max(24px, calc((100vw - 1096px) / 2)); border-top: 1px solid var(--pv-edge); font-size: 12px; color: var(--pv-muted); }
+.why-us-footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 20px; padding: 28px max(24px, calc((100vw - 1096px) / 2)); border-top: 1px solid var(--pv-edge); font-size: 14px; color: var(--pv-muted); }
 .why-us-footer nav { display: flex; gap: 24px; }
 .why-us-footer a { display: inline-flex; align-items: center; min-height: 44px; }
 html[data-theme] #public-header .public-header-whyus { display: inline-flex; align-items: center; gap: 5px; min-height: 44px; }

@@ -10,6 +10,7 @@ import MarketPricePanel from './MarketPricePanel';
 import SupportNotificationLink from './SupportNotificationLink';
 import HelpLink from './HelpLink';
 import AppearanceSettings from './AppearanceSettings';
+import DeviceNotificationSettings from './DeviceNotificationSettings';
 import { activateOnKeyboard } from '../lib/keyboardActivation';
 
 import {
@@ -20,6 +21,7 @@ CheckCheck,
 CheckCircle2,
 ChevronDown,
 Clock,
+ClipboardList,
 Compass,
 CreditCard,
 Crop,
@@ -46,7 +48,8 @@ TrendingUp,
 Users,
 Wrench,
 X,
-XCircle
+XCircle,
+type LucideIcon,
 } from 'lucide-react';
 import React,{ memo,useCallback,useEffect,useRef,useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -81,9 +84,10 @@ import PortalPinSettings from './PortalPinSettings';
 import RouteSkeleton from './RouteSkeleton';
 import StoreBrandingEditor from './StoreBrandingEditor';
 import StoreProfileSummary from './StoreProfileSummary';
-import TopNavBadge from './TopNavBadge';
 import CompactCardDetails from './CompactCardDetails';
 import SellerSubscriptionPlans from './SellerSubscriptionPlans';
+import MerchantWishlist from './MerchantWishlist';
+import MarketInsightsPanel from './MarketInsightsPanel';
 
 export const DIGITAL_MARKET_CATEGORIES = [
   "Services",
@@ -179,6 +183,8 @@ interface SellerInventoryCardProps {
   onUpdateStock: (product: MarketProduct, delta: number) => void;
   onDeleteProduct: (product: MarketProduct) => void;
 }
+
+type SellerTab = 'dashboard' | 'inventory' | 'services' | 'sales' | 'notifications' | 'profile' | 'upgrade' | 'messages' | 'wishlist' | 'insights';
 
 const SellerInventoryCard: React.FC<SellerInventoryCardProps> = memo(
   ({ product, plan, onUpdateStock, onDeleteProduct }) => {
@@ -340,7 +346,8 @@ export default function PageDigitalMarket() {
   }, [user, navigate]);
 
   // Navigation
-  const [activeTab, setActiveTab] = useState<'dashboard' | 'inventory' | 'services' | 'sales' | 'notifications' | 'profile' | 'upgrade' | 'messages'>('dashboard');
+  const [activeTab, setActiveTab] = useState<SellerTab>('dashboard');
+  const sellerHeader = useRef<HTMLElement>(null);
   const [storeData, setStoreData] = useState<any>(cachedDashboard?.store || null);
   const [applicationData, setApplicationData] = useState<any>(cachedDashboard?.application || null);
   const [products, setProducts] = useState<MarketProduct[]>(cachedDashboard?.products || []);
@@ -920,8 +927,6 @@ export default function PageDigitalMarket() {
   // Services segmentation and filtering
   const servicesList = products.filter(isMarketService);
 
-  const physicalProductsList = products.filter(p => !isMarketService(p));
-
   const filteredServices = servicesList
     .filter(s => {
       if (servicesCategoryFilter !== 'All') {
@@ -1214,6 +1219,19 @@ export default function PageDigitalMarket() {
 
   if (!storeData && applicationData?.status === 'approved') return <div className="p-8 text-center"><button onClick={() => navigate('/digital-market/onboard')} className="rounded-xl bg-blue-600 p-4 text-white">Complete store details and secure checkout</button></div>;
 
+  const sellerSections: { id: SellerTab; label: string; icon: LucideIcon; unread?: number }[] = [
+    { id: 'dashboard', label: 'Dashboard', icon: TrendingUp },
+    { id: 'inventory', label: `Inventory (${products.length})`, icon: Package },
+    { id: 'services', label: `Services (${servicesList.length})`, icon: Wrench },
+    { id: 'sales', label: `Successful Sales (${completedCount})`, icon: Clock },
+    { id: 'notifications', label: 'Notifications', icon: Bell, unread: unreadNotifCount },
+    { id: 'messages', label: 'Messages', icon: MessageSquare, unread: sellerMessageUnreadCount },
+    { id: 'wishlist', label: 'Users’ wishlist', icon: ClipboardList },
+    { id: 'insights', label: 'Market insights', icon: TrendingUp },
+    { id: 'upgrade', label: 'Subscription', icon: CreditCard },
+    { id: 'profile', label: 'Store Profile', icon: ShieldCheck },
+  ];
+
   // REDESIGNED MERCHANT MANAGEMENT WORKBENCH (GLOSSY LIGHT-BLUE VIBE)
   return (
     <div data-product-screen="market" className="page-canvas min-h-screen text-slate-800 pb-24 relative">
@@ -1228,10 +1246,9 @@ export default function PageDigitalMarket() {
         </div>
       )}
 
-      {/* TOPBAR SECURE HEADER WITH FROSTY LIGHT-BLUE GLASS BACKGROUND — FIXED TO TOP */}
-      <header data-portal-navigation="header" className="fixed top-0 left-0 right-0 z-40 bg-sky-100/90 backdrop-blur-xl border-b border-blue-200 text-slate-800 shadow-sm">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-18 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
+      <header ref={sellerHeader} data-portal-navigation="header" className="seller-header sticky top-0 z-40 border-b">
+        <div className="max-w-[86rem] mx-auto px-4 sm:px-6 lg:px-8 h-18 flex items-center justify-between gap-2 sm:gap-4">
+          <div className="min-w-0 flex items-center gap-2 sm:gap-3">
             <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-blue-600 to-indigo-600 flex items-center justify-center font-black shadow-md border border-blue-400/30 overflow-hidden shrink-0">
               {storeData?.profilePicture || editProfilePicture ? (
                 <img src={storeData?.profilePicture || editProfilePicture} alt={storeData?.storeName || storeName} className="w-full h-full object-cover" />
@@ -1239,9 +1256,9 @@ export default function PageDigitalMarket() {
                 <Store className="w-5 h-5 text-white" />
               )}
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="text-sm sm:text-base font-black tracking-tight text-slate-900 leading-tight">{storeData?.storeName || storeName}</span>
+            <div className="min-w-0">
+              <div className="flex flex-col items-start gap-0.5 sm:flex-row sm:items-center sm:gap-2">
+                <span className="max-w-full min-w-0 truncate text-sm sm:text-base font-black tracking-tight leading-tight" title={storeData?.storeName || storeName}>{storeData?.storeName || storeName}</span>
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300 text-[9px] font-black uppercase shrink-0">
                   <BadgeCheck className="w-2.5 h-2.5 text-emerald-600" />
                   <span>Verified</span>
@@ -1250,27 +1267,15 @@ export default function PageDigitalMarket() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2 sm:gap-3">
-            {/* Prominent Action Button in Header */}
-            {activeTab === 'services' ? (
-              <button
-                type="button"
-                onClick={handleOpenAddService}
-                className="hidden sm:flex px-4 py-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white text-xs font-black rounded-xl shadow-md hover:shadow-lg transition-all items-center gap-1.5 cursor-pointer"
-              >
-                <Plus className="w-4 h-4" />
-                <span>Add Service</span>
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setShowAddModal(true)}
-                className="hidden sm:flex px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white text-xs font-black rounded-xl shadow-md hover:shadow-lg transition-all items-center gap-1.5 cursor-pointer"
-              >
-                <Plus className="w-4 h-4" />
-                <span>Publish Item</span>
-              </button>
-            )}
+          <div className="seller-header-actions flex shrink-0 items-center gap-1.5 sm:gap-2">
+            <button
+              type="button"
+              onClick={activeTab === 'services' ? handleOpenAddService : () => setShowAddModal(true)}
+              className="pv-primary-action hidden sm:inline-flex items-center gap-1.5 rounded-xl px-4 text-xs font-black whitespace-nowrap cursor-pointer"
+            >
+              <Plus size={16} aria-hidden="true" />
+              <span>{activeTab === 'services' ? 'Add Service' : 'Publish Item'}</span>
+            </button>
 
             {/* Real-time Seller Notification Badge */}
             <div className="relative group">
@@ -1280,10 +1285,11 @@ export default function PageDigitalMarket() {
                   setActiveTab('notifications');
                   triggerToast('Opening seller notifications...');
                 }}
-                className="p-2 sm:p-2.5 rounded-xl bg-blue-100/40 hover:bg-blue-200/60 border border-blue-200/50 text-blue-700 transition-all cursor-pointer flex items-center justify-center relative shadow-xs"
+                aria-label={`Seller notifications, ${unreadNotifCount} unread`}
+                className="seller-header-icon relative cursor-pointer"
                 title={`${unreadNotifCount} unread seller notifications`}
               >
-                <Bell className="w-4 h-4 text-blue-600 group-hover:scale-110 transition-transform" />
+                <Bell size={19} aria-hidden="true" />
                 {(unreadNotifCount > 0 || pendingCount > 0) && (
                   <span className="absolute -top-1.5 -right-1.5 min-w-5 h-5 px-1.5 rounded-full bg-red-500 text-white font-extrabold text-[9px] flex items-center justify-center border-2 border-white shadow-sm animate-pulse">
                     {unreadNotifCount > 0 ? unreadNotifCount : pendingCount}
@@ -1305,103 +1311,36 @@ export default function PageDigitalMarket() {
                 </p>
               </div>
             </div>
+            <HelpLink compact className="seller-header-icon" />
 
             <button
               type="button"
               onClick={() => setShowLogoutConfirm(true)}
-              className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs font-bold transition-all cursor-pointer"
+              className="flex items-center justify-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-2 text-xs font-bold text-rose-700 hover:bg-rose-100 sm:px-3 cursor-pointer"
               title="Sign out from secure digital store workbench"
             >
-              <LogOut className="w-4 h-4 text-rose-600" />
-              <span>Sign Out</span>
+              <LogOut size={16} aria-hidden="true" className="text-rose-600" />
+              <span className="sr-only sm:not-sr-only">Sign Out</span>
             </button>
           </div>
         </div>
 
-        {/* TOPBAR NAVIGATION TABS (HIDDEN ON MOBILE, USE MOBILE BOTTOM NAV INSTEAD) */}
-        <div className="border-t border-blue-200/50 bg-sky-100/30 hidden sm:block">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <nav className="flex space-x-1 py-2">
-              <button
-                type="button"
-                data-page-tabs aria-current={activeTab === 'dashboard' ? 'page' : undefined} onClick={() => setActiveTab('dashboard')}
-                className={`px-4 py-2.5 rounded-xl text-xs font-black transition-all flex items-center gap-2 cursor-pointer ${
-                  activeTab === 'dashboard'
-                    ? 'bg-blue-600 text-white shadow-md'
-                    : 'text-slate-600 hover:bg-slate-100/80 hover:text-slate-900'
-                }`}
-              >
-                <TrendingUp className="w-4 h-4" />
-                <span>Dashboard / POS</span>
+        <div className="seller-sections-shell hidden sm:block">
+          <nav aria-label="Seller sections" className="seller-sections mx-auto flex max-w-[86rem] flex-wrap items-center gap-1 px-6 py-2 lg:px-8">
+            {sellerSections.map(({ id, label, icon: Icon, unread = 0 }) => (
+              <button key={id} type="button" data-page-tabs data-navigation-id={id}
+                aria-current={activeTab === id ? 'page' : undefined} onClick={() => setActiveTab(id)}
+                className="seller-section-button inline-flex shrink-0 items-center gap-1.5 rounded-xl px-2 text-xs font-black whitespace-nowrap cursor-pointer">
+                <Icon size={16} aria-hidden="true" />
+                <span>{label}</span>
+                {unread > 0 && <span className="seller-section-badge" aria-label={`${unread} unread`}>{unread > 99 ? '99+' : unread}</span>}
               </button>
-
-              <button
-                type="button"
-                data-page-tabs aria-current={activeTab === 'inventory' ? 'page' : undefined} onClick={() => setActiveTab('inventory')}
-                className={`px-4 py-2.5 rounded-xl text-xs font-black transition-all flex items-center gap-2 cursor-pointer ${
-                  activeTab === 'inventory'
-                    ? 'bg-blue-600 text-white shadow-md'
-                    : 'text-slate-600 hover:bg-slate-100/80 hover:text-slate-900'
-                }`}
-              >
-                <Package className="w-4 h-4" />
-                <span>Inventory ({physicalProductsList.length})</span>
-              </button>
-
-              <button
-                type="button"
-                data-page-tabs aria-current={activeTab === 'services' ? 'page' : undefined} onClick={() => setActiveTab('services')}
-                className={`px-4 py-2.5 rounded-xl text-xs font-black transition-all flex items-center gap-2 cursor-pointer ${
-                  activeTab === 'services'
-                    ? 'bg-blue-600 text-white shadow-md'
-                    : 'text-slate-600 hover:bg-slate-100/80 hover:text-slate-900'
-                }`}
-              >
-                <span>Services ({servicesList.length})</span>
-              </button>
-
-              <button
-                type="button"
-                data-page-tabs aria-current={activeTab === 'sales' ? 'page' : undefined} onClick={() => setActiveTab('sales')}
-                className={`px-4 py-2.5 rounded-xl text-xs font-black transition-all flex items-center gap-2 cursor-pointer ${
-                  activeTab === 'sales'
-                    ? 'bg-blue-600 text-white shadow-md'
-                    : 'text-slate-600 hover:bg-slate-100/80 hover:text-slate-900'
-                }`}
-              >
-                <Clock className="w-4 h-4" />
-                <span>Successful Sales ({completedCount})</span>
-              </button>
-
-              <button
-                type="button"
-                data-page-tabs aria-current={activeTab === 'notifications' ? 'page' : undefined} onClick={() => setActiveTab('notifications')}
-                className={`px-4 py-2.5 rounded-xl text-xs font-black transition-all flex items-center gap-2 cursor-pointer ${
-                  activeTab === 'notifications'
-                    ? 'bg-blue-600 text-white shadow-md'
-                    : 'text-slate-600 hover:bg-slate-100/80 hover:text-slate-900'
-                }`}
-              >
-                <Bell className="w-4 h-4" />
-                <span>Notifications</span>
-                {unreadNotifCount > 0 && (
-                  <span className="px-1.5 py-0.5 rounded-full bg-red-500 text-white font-extrabold text-[10px] flex items-center justify-center animate-pulse">
-                    {unreadNotifCount}
-                  </span>
-                )}
-              </button>
-
-              <button type="button" data-page-tabs aria-current={activeTab === 'messages' ? 'page' : undefined} onClick={() => setActiveTab('messages')} className={`px-4 py-2.5 rounded-xl text-xs font-black flex items-center gap-2 cursor-pointer ${activeTab === 'messages' ? 'bg-blue-600 text-white shadow-md' : 'text-slate-600 hover:bg-blue-50'}`}><span className="relative inline-flex"><MessageSquare className="w-4 h-4" /><TopNavBadge count={sellerMessageUnreadCount} /></span><span>Messages</span></button>
-              <button type="button" title="Upgrade your seller plan" aria-label="Upgrade your seller plan" data-page-tabs aria-current={activeTab === 'upgrade' ? 'page' : undefined} onClick={() => setActiveTab("upgrade")} className={`px-3 py-2.5 rounded-xl text-xs font-black transition-all flex items-center gap-2 cursor-pointer ${activeTab === "upgrade" ? "bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 shadow-md" : "text-amber-700 hover:bg-amber-50"}`}><CreditCard className="w-4 h-4" /><span>Subscription</span></button>
-              <HelpLink compact className="!px-2" />
-            <button type="button" data-page-tabs aria-current={activeTab === 'profile' ? 'page' : undefined} onClick={() => setActiveTab("profile")} className={`px-4 py-2.5 rounded-xl text-xs font-black transition-all flex items-center gap-2 cursor-pointer ${activeTab === "profile" ? "bg-blue-600 text-white shadow-md" : "text-slate-600 hover:bg-slate-100/80 hover:text-slate-900"}`}><ShieldCheck className="w-4 h-4" /><span>Store Profile</span></button>
-            </nav>
-          </div>
+            ))}
+          </nav>
         </div>
       </header>
 
-      {/* MAIN CONTAINER — OFFSET FOR FIXED HEADER */}
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-[96px] sm:pt-[154px] space-y-8">
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-8">
         {(loadError) && <div role="alert" className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-900 dark:border-rose-900 dark:bg-rose-950 dark:text-rose-100"><p>{loadError}</p><button type="button" disabled={refreshing} onClick={() => void loadData(false)} className="mt-2 min-h-11 font-semibold underline disabled:opacity-50">Retry seller account</button></div>}
         
         {/* TAB 1: DASHBOARD / MINI POS HOME */}
@@ -1500,7 +1439,7 @@ export default function PageDigitalMarket() {
                       {pendingOrders.map(order => {
                         const needsAgreement = order.status === 'Awaiting Seller Confirmation' || !order.sellerConfirmed;
                         return (
-                          <div key={order.id} id={`market-order-${order.id}`} className="py-4 space-y-3 scroll-mt-44">
+                          <div key={order.id} id={`market-order-${order.id}`} className="py-4 space-y-3">
                             <OrderNotifications orderId={order.id}/>
                             <details><summary className="cursor-pointer text-xs font-bold text-blue-800">View order timeline</summary><OrderTimeline order={order}/></details>
                             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
@@ -2276,8 +2215,9 @@ export default function PageDigitalMarket() {
                                   setVerifyingOrder(null);
                                   setTimeout(() => {
                                     const el = document.getElementById(targetOrder ? `market-order-${targetOrder.id}` : 'active-handover-orders');
-                                    if (el) el.scrollIntoView({ behavior: 'smooth' });
-                                    else window.scrollTo({ top: 0, behavior: 'smooth' });
+                                    const headerHeight = sellerHeader.current?.offsetHeight ?? 0;
+                                    const top = el ? window.scrollY + el.getBoundingClientRect().top - headerHeight - 16 : 0;
+                                    window.scrollTo({ top, behavior: 'smooth' });
                                   }, 100);
                                 }}
                                 className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black rounded-xl shadow-xs transition-all flex items-center gap-1 cursor-pointer"
@@ -2328,6 +2268,8 @@ export default function PageDigitalMarket() {
         )}
 
         {activeTab === 'messages' && <MarketplaceInbox />}
+        {activeTab === 'wishlist' && user?.id && <MerchantWishlist key={user.id} account={user.id} />}
+        {activeTab === 'insights' && user?.id && <MarketInsightsPanel key={user.id} account={user.id} eligible={subscriptionPlan !== 'default'} onPlans={() => setActiveTab('upgrade')} />}
 
         {activeTab === "upgrade" && (
           <section className="seller-subscriptions-section space-y-6 animate-fadeIn" aria-label="Seller subscriptions">
@@ -2350,59 +2292,9 @@ export default function PageDigitalMarket() {
         )}
 
         {/* TAB 4: STORE PROFILE EDIT */}
-        {activeTab === 'profile' && (
-          <div className="space-y-6">
-          <AppearanceSettings />
-          <PortalPinSettings />
-          {storeData && <StoreProfileSummary store={storeData} />}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-            
-            {/* ACCREDITATION DOSSIER (LEFT CARD) */}
-            <div className="lg:col-span-1 space-y-6">
-              <div className="bg-white/70 border border-blue-100/50 backdrop-blur-md rounded-3xl p-6 shadow-xs space-y-6 text-center">
-                <div className="w-16 h-16 rounded-full bg-blue-100/80 flex items-center justify-center mx-auto border border-blue-200">
-                  <ShieldCheck className="w-8 h-8 text-blue-600 animate-pulse" />
-                </div>
-                <div>
-                  <h3 className="text-sm font-black text-slate-950">Official Merchant Accreditation</h3>
-                  <p className="text-[11px] text-slate-400 mt-0.5">Peer-to-peer campus business license verified by PineVela administration.</p>
-                </div>
-
-                <div className="border-t border-slate-100 pt-4 text-left space-y-3.5 text-[11px]">
-                  <div className="flex justify-between">
-                    <span className="text-slate-400 font-bold">ACC CODE:</span>
-                    <span className="font-mono font-black text-slate-800">PINE-AC-{(storeData?.id || '00').slice(-6).toUpperCase()}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-slate-400 font-bold">FEE PAID:</span>
-                    <span className="font-black text-emerald-600">GH₵ 50.00 (MoMo)</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-slate-400 font-bold">INSTITUTION:</span>
-                    <span className="font-black text-slate-800 text-right">{storeData?.university || 'Ghanaian Accredited University'}</span>
-                  </div>
-                  <div className="flex justify-between items-center">
-                    <span className="text-slate-400 font-bold">VERIFIED EMAIL:</span>
-                    <span className="font-mono text-slate-600">{studentEmail}</span>
-                  </div>
-                  <div className="flex justify-between items-center">
-                    <span className="text-slate-400 font-bold">STORE RATING:</span>
-                    <span className="font-black text-amber-600 flex items-center gap-1">
-                      <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-500" />
-                      <span>{(storeData as any)?.ratingCount ? Number((storeData as any).storeRating).toFixed(1) : 'Unrated'}</span>
-                      <span className="text-[9px] text-slate-400 font-normal">({(storeData as any)?.ratingCount || 0} reviews)</span>
-                    </span>
-                  </div>
-                </div>
-
-                <div className="p-3 rounded-xl bg-blue-50 text-[10px] text-blue-900 leading-relaxed text-left">
-                  <strong>P2P Commerce Code:</strong> All merchants must verify transactions physically inside KNUST/Accra college enclaves. Never handover goods without customer's six-digit pickup PIN.
-                </div>
-              </div>
-            </div>
-
-            {/* EDIT FORM (RIGHT CARD) */}
-            <div className="lg:col-span-2 space-y-6">
+        {activeTab === 'profile' && <div className="space-y-6">
+          <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
+            <div className="min-w-0 lg:col-span-2">
               <div className="bg-white/70 border border-blue-100/50 backdrop-blur-md rounded-3xl p-6 shadow-xs">
                 <div className="pb-4 border-b border-slate-100 mb-6">
                   <h3 className="text-sm font-black text-slate-950 flex items-center gap-1.5">
@@ -2496,9 +2388,54 @@ export default function PageDigitalMarket() {
                 </form>
               </div>
             </div>
+            <div className="min-w-0 space-y-6">
+              {storeData && <StoreProfileSummary store={storeData} />}
+              <div className="bg-white/70 border border-blue-100/50 backdrop-blur-md rounded-3xl p-6 shadow-xs space-y-6 text-center">
+                <div className="w-16 h-16 rounded-full bg-blue-100/80 flex items-center justify-center mx-auto border border-blue-200">
+                  <ShieldCheck className="w-8 h-8 text-blue-600 animate-pulse" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-black text-slate-950">Official Merchant Accreditation</h3>
+                  <p className="text-[11px] text-slate-400 mt-0.5">Peer-to-peer campus business license verified by PineVela administration.</p>
+                </div>
+
+                <div className="border-t border-slate-100 pt-4 text-left space-y-3.5 text-[11px]">
+                  <div className="flex justify-between">
+                    <span className="text-slate-400 font-bold">ACC CODE:</span>
+                    <span className="font-mono font-black text-slate-800">PINE-AC-{(storeData?.id || '00').slice(-6).toUpperCase()}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-slate-400 font-bold">FEE PAID:</span>
+                    <span className="font-black text-emerald-600">GH₵ 50.00 (MoMo)</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-slate-400 font-bold">INSTITUTION:</span>
+                    <span className="font-black text-slate-800 text-right">{storeData?.university || 'Ghanaian Accredited University'}</span>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className="text-slate-400 font-bold">VERIFIED EMAIL:</span>
+                    <span className="font-mono text-slate-600">{studentEmail}</span>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className="text-slate-400 font-bold">STORE RATING:</span>
+                    <span className="font-black text-amber-600 flex items-center gap-1">
+                      <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-500" />
+                      <span>{(storeData as any)?.ratingCount ? Number((storeData as any).storeRating).toFixed(1) : 'Unrated'}</span>
+                      <span className="text-[9px] text-slate-400 font-normal">({(storeData as any)?.ratingCount || 0} reviews)</span>
+                    </span>
+                  </div>
+                </div>
+
+                <div className="p-3 rounded-xl bg-blue-50 text-[10px] text-blue-900 leading-relaxed text-left">
+                  <strong>P2P Commerce Code:</strong> All merchants must verify transactions physically inside KNUST/Accra college enclaves. Never handover goods without customer's six-digit pickup PIN.
+                </div>
+              </div>
+            </div>
           </div>
-          </div>
-        )}
+          <DeviceNotificationSettings />
+          <AppearanceSettings showHelp={false} showDeviceNotifications={false} />
+          <PortalPinSettings />
+        </div>}
       </main>
 
       {/* MODAL 1: PUBLISH PRODUCT (MANDATORY DESCRIPTION AND IMAGE) */}
@@ -3357,14 +3294,16 @@ export default function PageDigitalMarket() {
       </DashboardOverlay>}
 
       {/* MOBILE BOTTOM NAVIGATION */}
-      <MobileNavigation dialogTheme="market" label="Seller navigation" visibility="sm:hidden" activeTab={activeTab} onSelect={id => { setActiveTab(id as any); window.scrollTo({ top: 0, behavior: 'smooth' }); }} primaryIds={['dashboard','inventory','sales']} centralAction={{ label: 'Publish', icon: Plus, onClick: () => setShowPublishActions(true) }} items={[
+      <MobileNavigation dialogTheme="market" label="Seller navigation" visibility="sm:hidden" activeTab={activeTab} onSelect={id => { setActiveTab(id as SellerTab); window.scrollTo({ top: 0, behavior: 'smooth' }); }} primaryIds={['dashboard','inventory','sales']} centralAction={{ label: 'Publish', icon: Plus, onClick: () => setShowPublishActions(true) }} items={[
         { id: 'dashboard', label: 'Home', icon: TrendingUp },
         { id: 'inventory', label: 'Stock', icon: Package },
         { id: 'services', label: 'Services', icon: Wrench },
         { id: 'sales', label: 'Sales', icon: Clock },
         { id: 'notifications', label: 'Alerts', icon: Bell, badge: unreadNotifCount, group: 'Activity' },
         { id: 'messages', label: 'Messages', icon: MessageSquare, badge: sellerMessageUnreadCount, group: 'Activity' },
-        { id: 'upgrade', label: 'Upgrade', icon: CreditCard, group: 'Account' },
+        { id: 'wishlist', label: 'Users’ wishlist', icon: ClipboardList, group: 'Activity' },
+        { id: 'insights', label: 'Market insights', icon: TrendingUp, group: 'Activity' },
+        { id: 'upgrade', label: 'Subscription', icon: CreditCard, group: 'Account' },
         { id: 'profile', label: 'Store Profile', icon: Store, group: 'Account' }
       ]} />
 

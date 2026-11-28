@@ -32,6 +32,17 @@
     sizeHeader();
     if (typeof ResizeObserver === 'function') new ResizeObserver(sizeHeader).observe(header);
     else window.addEventListener('resize', sizeHeader);
+    let scrollFrame = 0;
+    const updateWordmark = () => {
+      scrollFrame = 0;
+      header.toggleAttribute('data-scrolled', window.scrollY > 24);
+    };
+    const scheduleWordmark = () => {
+      if (!scrollFrame) scrollFrame = window.requestAnimationFrame(updateWordmark);
+    };
+    updateWordmark();
+    window.addEventListener('scroll', scheduleWordmark, { passive: true });
+    window.addEventListener('pageshow', scheduleWordmark);
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bindHeader, { once: true });
   else bindHeader();

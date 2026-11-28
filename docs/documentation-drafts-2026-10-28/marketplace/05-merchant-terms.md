@@ -1,10 +1,10 @@
 # Merchant agreement — drafting template
 
-Status: UNPUBLISHED DRAFT. Version/effective date: `[FILL]`. Operator: PineVela Ghana, trading as PineVela. Contact: pinevela@pinevela.app. Notice address: `[FILL]`.
+Unpublished draft. Confirm the effective date and notice address before publishing. PineVela is owned and operated by Oppong Manu Andrews and PineVela Ghana Inc. Contact pinevela@pinevela.app.
 
 ## 1. Application and eligibility
 
-These merchant terms supplement the approved Platform Terms. You must complete the merchant application, verify the required student email, provide genuine school-issued identification and receive the approvals required by the app before trading. Applying does not guarantee approval, activation or sales. Do not use another student's identity or payment account.
+These merchant terms supplement the approved Platform Terms. Select **Merchant** in your main account, then choose **Register Your Digital Market**. Verify your student email and provide a valid Ghana Card or student ID number. Follow your application in Merchant. When it is approved, finish setting up your store before you start selling. Use your own identification and payment details.
 
 The platform is generally available from age 16. `[REVIEW: minimum merchant contracting age and guardian arrangements for applicants aged 16–17 before this agreement is published.]` Verification describes the checks performed; it is not insurance or a guarantee that a transaction is safe.
 
@@ -22,9 +22,9 @@ Requests currently reserve inventory for 24 hours. Cancellation, expiry and comp
 
 ## 4. Platform charges
 
-`[FILL: registration/activation fee, store-fee period, optional subscription prices, commission if any, taxes, renewal, cancellation and refund rules.]` Do not copy development settings as binding commercial prices. Disclose the full applicable amount and period before payment. The present code describes the store-fee entitlement as a two-month period despite some internal semester naming; confirm the actual offer before publication.
+The seller dashboard shows the current registration fee, any two-month store fee and the price and benefits of available monthly plans. Review the amount and coverage before paying. Renew a paid plan through checkout. `[FILL: current fees, applicable taxes, renewal, cancellation and refund terms.]`
 
-Optional subscriptions do not guarantee ranking, sales or permanent access. `[DECIDE: whether any recurring collection exists; do not imply automatic renewal unless actually implemented and separately authorized.]`
+Your active plan sets your publishing and inventory limits and which store design options you can use. When a paid plan ends, the store returns to Pine Default benefits.
 
 ## 5. Buyer information and messages
 
@@ -42,6 +42,6 @@ Listings or merchant access may be restricted for fraud, unsafe or prohibited it
 
 ## 8. Acceptance and changes
 
-Before application submission show an unchecked agreement control linking to the approved Platform Terms and this approved Merchant Agreement. Record each document version and the application/submission reference. The implementation accompanying this pack enforces the **currently published Platform Terms**, not this unpublished merchant draft. Add this agreement to the versioned registry only after approval and publication.
+Read and accept the Platform Terms when applying. If PineVela adopts separate merchant terms, the application will identify the approved agreement and give you a chance to read it before you accept.
 
 `[REVIEW: fair allocation of responsibility, liability, governing law and dispute clauses with a Ghana-qualified adviser.]`

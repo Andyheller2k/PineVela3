@@ -623,10 +623,13 @@ The server must verify the manager's hostel assignment.
 The request body must not be the authority for manager identity or hostel authorization.
 
 In the native Supabase runtime, staff enrollment starts from the assigned manager portal
-and requires the current manager operation key and approved residence setup. The manager
-receives a private invitation link; only its SHA-256 digest is stored. Links expire after
-24 hours and can be renewed or cancelled by the initiating assigned manager. Renewing
-revokes the previous link. No staff credentials or verified flags come from the manager.
+and requires the current manager operation key and approved residence setup. PineVela sends
+the private invitation link to the saved work email after the invitation commits, using
+the configured transactional email sender. The manager can copy the link from the confirmation,
+including when the email provider does not confirm acceptance. The database stores the link as
+a SHA-256 digest. Links expire after 24 hours and can be renewed or cancelled by the initiating
+assigned manager. Renewing revokes the previous link and sends the new one to the same address.
+Staff choose and verify their own credentials.
 
 Staff choose their own password through the invitation page. The Auth signup trigger
 accepts only the saved invitation nonce, mailbox and still-authorized manager relationship.

@@ -1,8 +1,9 @@
 import React from 'react';
-import { ArrowUpRight } from 'lucide-react';
+import { ArrowDown, ArrowUpRight } from 'lucide-react';
 import { companyContactChannels, companySections, CompanySection } from './companyStoryContent';
 import './CompanyStory.css';
 import { usePlatformSettings } from '../context/PlatformSettingsContext';
+import { scrollToPublicSection } from '../lib/scrollToPublicSection';
 import { EMPTY_CONTACT_DETAILS } from '../../platformSettings';
 
 function ContactDestination({ contact, className, children }: {
@@ -30,15 +31,20 @@ function StorySection({ section, index }: { section: CompanySection; index: numb
             </div>
           ) : null}
           <div className="company-copy">
-            <p className="company-eyebrow">{section.eyebrow}</p>
+            {section.id === 'contact-us' && <p className="company-eyebrow">{section.eyebrow}</p>}
             <h2 id={`title-${section.id}`} tabIndex={-1}>{section.title}</h2>
             <div className="company-paragraphs">
               {section.paragraphs.map((paragraph, paragraphIndex) => (
-                <p key={paragraphIndex} className={paragraphIndex === 0 ? 'company-lead' : paragraph === 'So, who are we really?' ? 'company-subheading' : undefined}>
+                <p key={paragraphIndex} className={paragraphIndex === 0 ? 'company-lead' : undefined}>
                   {paragraph}
                 </p>
               ))}
             </div>
+            {section.id === 'partner-with-us' && (
+              <button type="button" className="company-partnership-action" onClick={() => scrollToPublicSection('story-contact-us')}>
+                Discuss a partnership <ArrowDown size={18} aria-hidden="true" />
+              </button>
+            )}
             {section.id === 'contact-us' && <div className="company-contact-links">
               {contacts.map(contact => <ContactDestination key={contact.name} contact={contact} className="company-contact-row">
                 <span className="company-contact-icon" aria-hidden="true"><img className={`company-platform-${contact.name.toLowerCase()}`} src={`/images/company/${contact.icon}`} alt="" width="28" height="28" loading="lazy" /></span>

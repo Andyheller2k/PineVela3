@@ -18,12 +18,10 @@ the viewport or the document is hidden.
 
 ## Login delivery
 
-Run `node scripts/optimize-login-artwork.mjs` to reproduce the lossless WebP
-login assets and the logo's embedded image. The supplied login PNG stays
-unchanged. The original PNG extracted from the logo SVG is retained as
-`pinevela-logo-source.png`; its framing and SVG dimensions are unchanged.
-The generator verifies every decoded channel, including alpha, against its
-source (or the deliberately resized 768px mobile source).
+Run `node scripts/optimize-login-artwork.mjs` to reproduce the compressed WebP
+login and welcome portraits. The supplied PNGs stay unchanged. The generator
+verifies the full alpha channel against the source (or the resized 768px mobile
+source). See [the brand master](../branding/pinevela-mark.svg) for the logo.
 
 The login page uses one responsive image candidate for the ordinary image and
 its SVG animation layers. It reveals the portrait after decoding, so incomplete
