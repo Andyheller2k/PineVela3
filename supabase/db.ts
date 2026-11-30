@@ -6,8 +6,13 @@ import { Pool, escapeLiteral, type PoolClient, type PoolConfig, type QueryResult
 import { MAINTENANCE_MESSAGE } from '../platformSettings.js';
 import {takeTransactionAdmission,transactionAdmissionSql,type AdmissionOptions} from './transactionAdmission.js';
 import { EMAIL_REGISTRATION_BLOCKED, EMAIL_REGISTRATION_BLOCKED_MESSAGE } from '../accountReviewLabels.js';
+import { canAdminister, type AdministratorScope } from '../administratorWorkspace.js';
 
-export type VerifiedActor = { authUserId: string; sessionId: string; contextId: string; kind: string; termsAccepted?:boolean; managerKeyVersion?:string; requiredFeatures?:AccountFeature[] };
+export type VerifiedActor = {
+  authUserId: string; sessionId: string; contextId: string; kind: string;
+  termsAccepted?: boolean; managerKeyVersion?: string; requiredFeatures?: AccountFeature[];
+  administratorSlot?: number; administratorScope?: AdministratorScope;
+};
 export class ApiError extends Error {
   constructor(public status: number, message: string, public code?: string) { super(message); }
 }
@@ -96,20 +101,26 @@ export class SupabaseDatabase {
   private async lockActor(client: PoolClient, actor: VerifiedActor) {
       // Check and lock the binding inside the same transaction as the operation.
       // Never let request body fields populate these four parameters.
-      const binding = await client.query(`select s.session_id,
+      const binding = await client.query(`select s.session_id, m.slot as administrator_slot,
         private.account_access(c.id) as access,private.account_session_allowed(c.id,s.session_id) as allowed
         from private.account_sessions s
         join auth.sessions live on live.id = s.session_id and live.user_id = s.auth_user_id
         join public.account_contexts c on c.id = s.active_context_id
+        left join public.admin_memberships m on c.kind = 'admin' and m.context_id = c.id and m.status = 'active'
         where s.session_id = $1 and s.auth_user_id = $2 and s.active_context_id = $3
           and c.kind = $4 and c.status = 'active' and c.auth_user_id = s.auth_user_id
           and (live.not_after is null or live.not_after > now())
           and private.portal_session_allowed(c.id,s.portal_pin_version)
-          and (c.kind <> 'admin' or private.administrator_session_allowed(c.id,s.session_id) and exists (select 1 from public.admin_memberships m where m.context_id = c.id and m.status = 'active'))
+          and (c.kind <> 'admin' or private.administrator_session_allowed(c.id,s.session_id) and m.slot is not null)
           and (c.kind <> 'resident' or exists (select 1 from public.allocations a where a.resident_context_id = c.id and a.ended_at is null))
           and (c.kind <> 'staff' or exists (select 1 from public.staff_assignments a where a.staff_context_id = c.id and a.status = 'active' and a.ended_at is null))
         for share of s, c`, [actor.sessionId, actor.authUserId, actor.contextId, actor.kind]);
       if (!binding.rowCount) throw new SessionExpiredError('Your session is no longer active. Please sign in.');
+      const slot = binding.rows[0].administrator_slot;
+      if (actor.kind === 'admin' && actor.administratorSlot !== undefined && slot !== actor.administratorSlot)
+        throw new ApiError(409, 'Your administrator assignment changed. Refresh your account.');
+      if (actor.administratorScope && !canAdminister(slot, actor.administratorScope))
+        throw new ApiError(403, 'Your administrator role does not have access to this operation.', 'administrator_scope_required');
       checkAccountAccess(binding.rows[0].access,actor.requiredFeatures,binding.rows[0].allowed);
       await requireManagerKeyGrant(client,actor);
   }

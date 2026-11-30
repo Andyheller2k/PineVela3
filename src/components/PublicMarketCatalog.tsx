@@ -1,6 +1,6 @@
 import { publicLoginPath } from '../lib/publicContinuation';
 import { lazy, Suspense, useEffect, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowRight, ShoppingBag, Store, X, LockKeyhole, MapPin } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { CATALOG_PREVIEW_SIZE } from '../../catalogFilters';
@@ -12,6 +12,7 @@ import PublicCatalogRail from './PublicCatalogRail';
 import CatalogLoadMore from './CatalogLoadMore';
 import '../nearbyShortcut.css';
 import { listingPage, storePage } from '../lib/marketPages';
+import { optimizeImageDisplayUrl } from '../lib/imageOptimizer';
 
 const NearbyServicesMap = lazy(() => import('./NearbyServicesMap'));
 
@@ -54,7 +55,16 @@ export default function PublicMarketCatalog({ preview = false, searchQuery, stor
     }
     setAuthPrompt('favourite');
   };
-  const cards = shown.map(product => <MarketItemCard key={product.id} product={product} transparent={preview} isFavorite={wishlist.includes(product.id)}
+  const cards = shown.map(product => preview ? (
+    <Link key={product.id} data-listing-id={product.id} className="public-market-preview-card"
+      to={listingPage(product.id, user?.role === 'user')}>
+      <img src={optimizeImageDisplayUrl(product.imageUrl)} alt="" loading="lazy" decoding="async" fetchPriority="low" referrerPolicy="no-referrer" />
+      <div className="public-market-preview-copy">
+        <h3>{product.title}</h3>
+        <p>{product.storeName}</p>
+      </div>
+    </Link>
+  ) : <MarketItemCard key={product.id} product={product} isFavorite={wishlist.includes(product.id)}
     onToggleFavorite={requestFavourite} onInspect={inspect} />);
 
   return <div className="space-y-6" data-public-market={preview ? 'preview' : 'catalog'}>
@@ -78,7 +88,7 @@ export default function PublicMarketCatalog({ preview = false, searchQuery, stor
     {query.isPending ? <p role="status" className="p-8 text-center text-sm font-semibold text-slate-500">Loading PineMarket…</p>
       : query.isError && !query.data ? <div role="alert" className="rounded-2xl border border-rose-200 bg-rose-50 p-6 text-center text-sm text-rose-800"><p>PineMarket could not load. Please try again.</p><button type="button" onClick={() => void query.refetch()} className="mt-3 rounded-xl bg-blue-600 px-4 py-2 text-white font-bold">Try again</button></div>
       : !shown.length ? <div className={`p-8 text-center space-y-2 ${preview ? "bg-transparent" : "bg-slate-50/60 rounded-2xl border border-dashed border-slate-200"}`}><Store className="w-8 h-8 text-slate-300 mx-auto" /><p className="text-sm font-bold text-slate-700">{filtered ? 'No items match your criteria' : 'No listings available yet'}</p><p className="text-xs text-slate-500">{filtered ? 'Try another category or refine your search.' : 'Check back for items and services from campus sellers.'}</p></div>
-      : preview ? <PublicCatalogRail label="PineMarket" orbit>{cards}</PublicCatalogRail>
+      : preview ? <PublicCatalogRail label="PineMarket" orbit compact>{cards}</PublicCatalogRail>
       : <div className="market-catalog-grid pb-2">{cards}</div>}
     {!preview && <CatalogLoadMore label="Load more items" query={query} />}
     {authPrompt && <DashboardOverlay layer={200} aria-label="Sign in to PineMarket" onClose={() => setAuthPrompt(null)} className="fixed inset-0 bg-slate-950/70 backdrop-blur-xl flex items-center justify-center p-4">

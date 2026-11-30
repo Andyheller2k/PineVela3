@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '../context/AuthContext';
+import { administratorTitle } from '../lib/administratorTitles';
 import { sessionFetch } from '../lib/session';
 import { safeJson } from '../lib/api';
 import { ACCOUNT_FEATURES } from '../../accountFeatures';
@@ -79,7 +80,13 @@ export default function SupabaseAccountModerationPanel({target,onClose,onApplied
         {p.duration&&<p className="text-sm">Proposed ban: {p.duration.amount} {p.duration.unit}, starting only if applied.</p>}
         {p.features.length>0&&<p className="text-sm">Proposed restrictions: {p.features.map((f:keyof typeof ACCOUNT_FEATURES)=>ACCOUNT_FEATURES[f]).join(', ')}.</p>}
         {p.portalOnly&&<p className="text-sm">Own manager request verified. Closure retains the verified login, other portals, history and current registration restrictions.</p>}
-        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5">{p.roster.map((m:any)=><p key={m.id} className="rounded-xl bg-blue-50 p-3 text-xs">Administrator {m.slot} · {m.name}<span className="mt-1 block font-semibold capitalize">{p.votes.find((v:any)=>v.id===m.id)?.decision||'Awaiting approval'}</span></p>)}</div>
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))] gap-2">
+          {p.roster.map((m:any)=><p key={m.id} className="min-w-0 break-words rounded-xl bg-blue-50 p-3 text-xs">
+            <strong className="block">{m.name}</strong>
+            <span className="block text-slate-700">{administratorTitle(m.slot)}</span>
+            <span className="mt-1 block font-semibold capitalize">{p.votes.find((v:any)=>v.id===m.id)?.decision||'Awaiting approval'}</span>
+          </p>)}
+        </div>
         <p className="text-xs text-slate-600">Review expires {new Date(p.expiresAt).toLocaleString()}</p>
         {p.appliedAt&&<p className="text-sm">Applied {new Date(p.appliedAt).toLocaleString()}.</p>}
         {p.finalRejectionReason&&<p className="break-words text-sm text-rose-800">Final rejection by the main administrator: {p.finalRejectionReason}</p>}

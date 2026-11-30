@@ -6,7 +6,7 @@ import { checkApprovalKey, deniedApprovalKey, requireApprovalGrant } from './adm
 import { clearAuthCookies, verifiedClaims, type AuthRequest, type SupabaseAuth } from './auth.js';
 import { checkAccountReviewContext, findPendingAccountReview, requireNoPendingAccountReview } from './accountReviews.js';
 import { releaseResidentRoom } from './housing.js';
-import { notify } from './notifications.js';
+import { notify, notifyAdministrators } from './notifications.js';
 import { queueAccountActionEmail, verifiedAccountActionRecipients } from './accountActionEmail.js';
 
 const confirmation = 'ERASE APPROVED ACCOUNT';
@@ -162,6 +162,10 @@ export async function decideAccountErasure(c: PoolClient, a: VerifiedActor, id: 
       throw new ApiError(409, 'Two different administrators must approve first.');
     await c.query("select set_config('pinevela.account_erasure_confirmation',$1,true)", [confirmation]);
     const state = await eraseApprovedAccount(c,a,id);
+    if (state === 'deleted' || state === 'cleaning') await notifyAdministrators(c, {
+      category: 'admin_governance', title: 'Account deletion confirmed', sender: a.contextId, link: 'governance',
+      message: state === 'deleted' ? 'The founder confirmed permanent account deletion.' : 'The founder confirmed account deletion. Photograph cleanup is pending.',
+    });
     return { state, message: state === 'deleted' ? 'The account was deleted.' : state === 'cleaning'
       ? 'The sign-in was erased. Photograph cleanup is pending.' : 'The linked data changed. Review the issue in Account Deletion History.' };
   }
@@ -169,6 +173,11 @@ export async function decideAccountErasure(c: PoolClient, a: VerifiedActor, id: 
     values($1,$2,$3,$4) on conflict do nothing`, [id, a.contextId, admin.slot, decision]);
   if (!vote.rowCount) throw new ApiError(409, 'Each administrator can vote once.');
   if (decision === 'rejected') await c.query("update private.account_erasures set state='rejected',decided_at=clock_timestamp() where id=$1", [id]);
+  await notifyAdministrators(c, {category:'admin_governance', sender:a.contextId, link:'governance',
+    title:decision==='rejected'?'Account deletion rejected':'Account deletion approval recorded',
+    message:decision==='rejected'?'An administrator declined the deletion request. The review is closed.'
+      :'An administrator approved the deletion request. The founder must still confirm permanent deletion.',
+  });
   return { state: decision === 'rejected' ? 'rejected' : 'review', message: decision === 'rejected' ? 'Deletion declined.' : 'Approval recorded.' };
 }
 
@@ -178,7 +187,7 @@ function route(work: (req: AuthRequest, res: Response) => Promise<unknown>): Req
 
 export function installAccountErasure(app: Express, auth: SupabaseAuth) {
   const admin = '/api/admin/account-erasure';
-  app.get(admin, auth.require(['admin']), route(async (req,res) => {
+  app.get(admin, auth.require(['admin'], 'shared'), route(async (req,res) => {
     const after = req.query.after === undefined ? null : uuid(req.query.after);
     const reference = req.query.reference === undefined ? null : uuid(req.query.reference);
     if (reference && after) throw new ApiError(400, 'Search by case reference or use history pagination.');
@@ -229,7 +238,7 @@ export function installAccountErasure(app: Express, auth: SupabaseAuth) {
     const target=uuid(req.body.targetId), reason=reasonText(req.body.reason);
     res.status(201).json(await withKey(req,c=>proposeAccountErasure(c,req.actor,target,reason)));
   }));
-  app.post(admin+'/:id/decision',auth.require(['admin']),route(async(req,res)=>{
+  app.post(admin+'/:id/decision',auth.require(['admin'], 'shared'),route(async(req,res)=>{
     bodyFields(req.body,['decision','privateKey','confirmation']);
     const id=uuid(req.params.id), { decision }=req.body;
     if (decision!=='approved' && decision!=='rejected' && !(decision==='erase' && req.body.confirmation===confirmation))

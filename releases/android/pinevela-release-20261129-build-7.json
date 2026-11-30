@@ -1,0 +1,15 @@
+{
+  "applicationId": "app.pinevela.mobile",
+  "versionCode": 7,
+  "versionName": "1.0",
+  "artifact": "pinevela-1.0-build-7-20261129.apk",
+  "bytes": 10087094,
+  "sha256": "5943f8e22abfff47c0b443d2b36ea6f3002f7abe8f3884b108b39cc2b423cf29",
+  "sameReleaseCertificate": true,
+  "alignment16KiB": true,
+  "zipIntegrity": true,
+  "matchedBundledWebFiles": 198,
+  "demoDataBundled": false,
+  "storeSubmitted": false,
+  "deviceInstalled": false
+}

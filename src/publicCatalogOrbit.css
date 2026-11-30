@@ -19,7 +19,7 @@ body:has(dialog[open]) [data-catalog-orbit-card] { animation-play-state: paused 
 .public-catalog-rail[data-orbit-keyboard="true"] .public-catalog-orbit-track { display: flex; overflow-x: auto; }
 .public-catalog-rail[data-orbit-keyboard="true"] [data-catalog-orbit-card] { animation: none; transform: none; opacity: 1; flex: 0 0 var(--catalog-card-width, 208px); }
 @keyframes public-catalog-orbit {
-  0% { transform: translate3d(calc(var(--catalog-width, 100vw) + 14px), 0, 0); }
+  0% { transform: translate3d(var(--catalog-loop-start, calc(var(--catalog-width, 100vw) + 14px)), 0, 0); }
   100% { transform: translate3d(var(--catalog-loop-end, -222px), 0, 0); }
 }
 @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {

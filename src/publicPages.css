@@ -272,6 +272,46 @@ html[data-theme] .landing-peak-hero :is(button, a[href]):focus-visible { outline
   flex: 0 0 min(100%, max(208px, calc((100% - 28px) / 3)));
   min-width: 0;
 }
+[data-compact-catalog-rail] .public-catalog-track { gap: 8px; }
+[data-compact-catalog-rail] .public-catalog-track > * {
+  flex-basis: min(100%, clamp(152px, calc((100% - 16px) / 3), 236px));
+}
+.public-market-preview-card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--pv-edge);
+  border-radius: 14px;
+  background: var(--pv-panel);
+  color: var(--pv-text);
+  text-decoration: none;
+}
+.public-market-preview-card > img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: contain;
+  background: var(--pv-secondary);
+}
+.public-market-preview-copy { min-width: 0; padding: 8px 10px 10px; }
+.public-market-preview-copy h3 {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  min-block-size: 2.6em;
+  font-size: .875rem;
+  font-weight: 750;
+  line-height: 1.3;
+}
+.public-market-preview-copy p {
+  overflow: hidden;
+  color: var(--pv-muted);
+  font-size: .75rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .public-catalog-track:focus-visible { outline: 2px solid var(--pv-blue-primary); outline-offset: 4px; border-radius: 16px; }
 .public-catalog-controls { display: flex; justify-content: flex-end; gap: 8px; padding-top: 4px; }
 .public-catalog-controls button {

@@ -111,7 +111,7 @@ than a single storage switch:
 | --- | --- |
 | `/api/auth/*`, `/api/users/*` | local credential/session records, signup guard, profile and linked account arrays |
 | `/api/hostels/*`, `/api/manager*`, `/api/room-keys/*`, `/api/student/*` | residence/verification arrays, manager assignments, generated room keys and claims |
-| `/api/issue-reports/*`, `/api/staff*`, `/api/meetings/*` | issues, staff roster/reviews/bargains, meeting lifecycle |
+| `/api/issue-reports/*`, `/api/staff*`, `/api/meetings/*` | maintenance, staff roster and reviews, meeting lifecycle |
 | `/api/digital-market/*`, marketplace messaging/rating routes | seller applications, stores, listings, reservations, orders, messages, reviews |
 | payment/checkout/webhook routes | transaction references, fees, subscriptions and settlement settings |
 | `/api/notifications/*`, `/api/admin/*` | recipient/read state, governance, proposals, settings and audits |

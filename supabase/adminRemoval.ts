@@ -2,6 +2,7 @@ import type {PoolClient} from 'pg';
 import {ApiError,type VerifiedActor} from './db.js';
 import {requireAdministrator,type SettingsGrant} from './adminSettings.js';
 import {requireApprovalGrant} from './adminGovernance.js';
+import {notifyAdministrators} from './notifications.js';
 
 const open=['pending','awaiting-plea','plea-submitted','plea-rejected'];
 export async function expireAdministratorRemovals(c:PoolClient) {
@@ -49,6 +50,10 @@ export async function voteAdministratorRemoval(c:PoolClient,a:VerifiedActor,gran
     throw new ApiError(403,'Each administrator may vote only once.');
   await c.query('insert into public.admin_votes(proposal_id,administrator_context_id,decision) values($1,$2,$3)',[id,a.contextId,decision]);
   const status=(await c.query('select status from public.admin_proposals where id=$1',[id])).rows[0].status;
+  // The existing proposal trigger sends the notice when the vote changes state.
+  if (status === 'pending') await notifyAdministrators(c, {category:'admin_governance',
+    title:'Administrator removal vote recorded', message:'An administrator approved the removal proposal. Independent approvals are still pending.',
+    sender:a.contextId,link:'governance'});
   return {success:true,status,message:status==='awaiting-plea'?'Four approvals received. The target has 24 hours to submit a private appeal.':status==='rejected'?'Removal rejected. Administrator access is unchanged.':'Your independent removal vote was saved.'};
 }
 export async function submitAdministratorAppeal(c:PoolClient,a:VerifiedActor,id:string,message:string) {

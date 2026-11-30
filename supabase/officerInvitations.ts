@@ -124,11 +124,11 @@ export class SupabaseOfficerInvitations {
 }
 export function installOfficerInvitations(app:Express,auth:SupabaseAuth) {
   const service=new SupabaseOfficerInvitations(auth),budgets=new AttemptBudgets();
-  app.get('/api/verification-teams/invitations',auth.require(['admin']),route(async(req,res)=>res.json(await auth.db.authorizedSystem(req.actor,['admin'],c=>officerInvitationRows(c)))));
-  app.post('/api/verification-teams',auth.require(['admin']),route(async(req,res)=>res.status(201).json(await service.create(req.actor,req.body))));
-  app.post('/api/verification-teams/invitations/:id/cancel',auth.require(['admin']),route(async(req,res)=>res.json(await service.cancel(req.actor,req.params.id,req.body))));
+  app.get('/api/verification-teams/invitations',auth.require(['admin'], 'housing'),route(async(req,res)=>res.json(await auth.db.authorizedSystem(req.actor,['admin'],c=>officerInvitationRows(c)))));
+  app.post('/api/verification-teams',auth.require(['admin'], 'housing'),route(async(req,res)=>res.status(201).json(await service.create(req.actor,req.body))));
+  app.post('/api/verification-teams/invitations/:id/cancel',auth.require(['admin'], 'housing'),route(async(req,res)=>res.json(await service.cancel(req.actor,req.params.id,req.body))));
   // Integrator removes the older unkeyed PUT handler from inspections.ts.
-  app.put('/api/verification-teams/:id/status',auth.require(['admin']),route(async(req,res)=>res.json(await service.status(req.actor,req.params.id,req.body))));
+  app.put('/api/verification-teams/:id/status',auth.require(['admin'], 'housing'),route(async(req,res)=>res.json(await service.status(req.actor,req.params.id,req.body))));
   for(const action of ['inspect','accept'] as const)app.post(`/api/auth/officer-invitation/${action}`,auth.require(['primary']),route(async(req,res)=>{
     bodyFields(req.body,['invitationToken']);const digest=officerInvitationDigest(req.body.invitationToken);
     budgets.reserve([{scope:'officer-invitation',identity:req.actor.contextId,maximum:20,windowMs:60000}]);

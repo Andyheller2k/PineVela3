@@ -240,9 +240,9 @@ export class SupabaseResidenceReviews {
 }
 export function installResidenceReviews(app:Express,auth:SupabaseAuth) {
   const service=new SupabaseResidenceReviews(auth),checked=(req:AuthRequest)=>checkAccountReviewContext(req.actor,req.headers['x-pinevela-account-context']);
-  app.post('/api/admin/governance/residences/preview',auth.require(['admin']),route(async(req,res)=>{checked(req);res.json(await service.preview(req.actor,req.body));}));
-  app.post('/api/admin/governance/residences',auth.require(['admin']),route(async(req,res)=>{checked(req);res.json(await service.propose(req.actor,req.body));}));
-  app.post('/api/admin/governance/residences/:id/vote',auth.require(['admin']),route(async(req,res)=>{checked(req);res.json(await service.vote(req.actor,req.params.id,req.body));}));
+  app.post('/api/admin/governance/residences/preview',auth.require(['admin'], 'housing'),route(async(req,res)=>{checked(req);res.json(await service.preview(req.actor,req.body));}));
+  app.post('/api/admin/governance/residences',auth.require(['admin'], 'housing'),route(async(req,res)=>{checked(req);res.json(await service.propose(req.actor,req.body));}));
+  app.post('/api/admin/governance/residences/:id/vote',auth.require(['admin'], 'shared'),route(async(req,res)=>{checked(req);res.json(await service.vote(req.actor,req.params.id,req.body));}));
   app.post('/api/admin/governance/residences/:id/final-reject',auth.require(['admin']),route(async(req,res)=>{checked(req);res.json(await service.rejectFinal(req.actor,req.params.id,req.body));}));
   app.post('/api/admin/governance/residences/:id/execute',auth.require(['admin']),route(async(req,res)=>{checked(req);res.json(await service.execute(req.actor,req.params.id,req.body));}));
   app.post('/api/admin/governance/residences/:id/authorize-execution',auth.require(['admin']),route(async(req,res)=>{checked(req);res.json(await service.authorizeExecution(req.actor,req.params.id,req.body));}));

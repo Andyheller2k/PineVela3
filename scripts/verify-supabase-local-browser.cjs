@@ -161,8 +161,8 @@ async function main() {
       manager: '/api/admin/governance', staffA: '/api/manager/my-hostel', staffB: '/api/manager/my-hostel', administrator: '/api/auth/portal-security', officer: '/api/manager/my-hostel' };
     const requiredReads = { primary: ['/api/student/my-profile', '/api/users/my-registered-accounts', '/api/digital-market/my-orders'],
       resident: ['/api/student/my-rooms', '/api/issue-reports'], seller: ['/api/digital-market/status', '/api/digital-market/inventory', '/api/digital-market/my-orders'],
-      manager: ['/api/manager/my-hostel', '/api/staff', '/api/issue-reports'], staffA: ['/api/staff', '/api/staff-bargains', '/api/issue-reports'],
-      staffB: ['/api/staff', '/api/staff-bargains', '/api/issue-reports'], administrator: ['/api/admin/dashboard-directories'],
+      manager: ['/api/manager/my-hostel', '/api/staff', '/api/issue-reports'], staffA: ['/api/staff',  '/api/issue-reports'],
+      staffB: ['/api/staff',  '/api/issue-reports'], administrator: ['/api/admin/dashboard-directories'],
       officer: ['/api/verification-team/my-inspections'] };
     const hasText = value => `document.body.innerText.includes(${JSON.stringify(value)})`;
     const fits = 'document.documentElement.scrollWidth<=innerWidth+1';

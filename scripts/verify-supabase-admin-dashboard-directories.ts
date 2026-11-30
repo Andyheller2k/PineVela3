@@ -40,9 +40,10 @@ try {
       };
       const before=await fingerprint();
       const actors=(await db.pool.query(`select distinct on(c.id) s.auth_user_id as "authUserId",s.session_id as "sessionId",
-        s.active_context_id as "contextId",c.kind from private.account_sessions s
+        s.active_context_id as "contextId",c.kind,m.slot as "administratorSlot" from private.account_sessions s
         join auth.sessions live on live.id=s.session_id and live.user_id=s.auth_user_id
         join public.account_contexts c on c.id=s.active_context_id and c.auth_user_id=s.auth_user_id
+        left join public.admin_memberships m on m.context_id=c.id and m.status='active'
         where c.status='active' and (live.not_after is null or live.not_after>clock_timestamp())
           and private.portal_session_allowed(c.id,s.portal_pin_version)
           and private.account_session_allowed(c.id,s.session_id)
@@ -51,7 +52,9 @@ try {
         order by c.id,live.created_at desc`)).rows as VerifiedActor[];
       const administrators=actors.filter(actor=>actor.kind==='admin'),primary=actors.find(actor=>actor.kind==='primary');
       check(administrators.length>=2&&primary,'Real checkpoint has two active administrator bindings and an active primary binding');
-      const [owner,other]=administrators;
+      const owner=administrators.find(actor=>actor.administratorSlot===1)!;
+      const other=administrators.find(actor=>actor.administratorSlot!==1)!;
+      check(owner&&other,'Checkpoint has the CEO and a scoped administrator');
 
       stage='exact projection parity';
       const expected={
@@ -111,6 +114,7 @@ try {
         await denied(()=>checkAdministratorDashboardRequest(owner,{},owner.contextId,captured),409,'Stale or repeated account context is rejected');
       }
       await denied(()=>administratorDashboardDirectories(db,primary!),403,'Actual primary portal cannot read administrator directories');
+      await denied(()=>administratorDashboardDirectories(db,other),403,'A scoped administrator cannot read the CEO directory');
       for(const forged of [
         {...owner,authUserId:primary!.authUserId},
         {...owner,contextId:other.contextId},

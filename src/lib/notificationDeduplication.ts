@@ -62,8 +62,8 @@ export class NotificationDeduplicatorService {
     if (changed) this.save();
   }
 
-  shouldFireNotification(notice: NoticeIdentity, isPrimaryAccount: boolean, accountKey: string) {
-    if (!notice?.id || !isPrimaryAccount || notice.read || this.isNotificationRead(notice.id, accountKey)) return false;
+  shouldFireNotification(notice: NoticeIdentity, allowToast: boolean, accountKey: string) {
+    if (!notice?.id || !allowToast || notice.read || this.isNotificationRead(notice.id, accountKey)) return false;
     const key = JSON.stringify([accountKey, notice.id]);
     if (this.seenKeys.has(key)) return false;
     this.seenKeys.add(key);this.save();return true;

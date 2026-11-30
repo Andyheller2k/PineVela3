@@ -4,6 +4,7 @@ import { useQuery,useQueryClient } from '@tanstack/react-query';
 import { Copy,KeyRound,Users } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useActionFeedback } from '../lib/useActionFeedback';
+import { administratorTitle } from '../lib/administratorTitles';
 import AdministratorLabel from './AdministratorLabel';
 import AdminRemovalActions from './AdminRemovalActions';
 import SystemWipeReviewPanel from './SystemWipeReviewPanel';
@@ -66,7 +67,9 @@ export default function SupabaseAdminGovernancePanel() {
       <span className="mt-2 block text-xs font-normal text-slate-600">Used only by your account and cleared after a successful action.</span></label>}
     <section className="space-y-4 rounded-3xl border border-blue-200 bg-white/60 p-5"><h3 className="flex items-center gap-2 font-bold"><Users size={20}/>Administrator roster · {data.members.length}/5</h3>
       <div className="grid gap-3 sm:grid-cols-2">{data.members.map((m:any)=><article key={m.id} className="min-w-0 rounded-2xl border border-blue-100 bg-white/75 p-4 text-sm">
-        <p className="font-bold">#{m.slot} {m.name}{m.id===data.mainId?' · Main administrator':''}</p><p className="break-all text-slate-600">{m.email}</p>
+        <p className="break-words font-bold">{m.name}</p>
+        <p className="text-xs font-semibold leading-snug text-slate-700">{administratorTitle(m.slot)}</p>
+        <p className="mt-1 break-all text-slate-600">{m.email}</p>
         <p className="mt-2 text-xs">{m.active?'Active':'Suspended'} · Approval key {m.keyEnrolled?'enrolled':'pending'} · Settings key {m.settingsKeyEnrolled?'enrolled':'pending'}</p>
         {data.currentId===data.mainId&&m.id!==data.mainId&&data.capabilities?.membershipChanges&&<button type="button" className={`${button} mt-3`} disabled={busy||!key} onClick={()=>setMembershipTarget({id:m.id,name:m.name,active:m.active})}>{m.active?'Suspend access':'Restore access'}</button>}
       </article>)}</div>
@@ -78,7 +81,7 @@ export default function SupabaseAdminGovernancePanel() {
       <p role="status" className="text-sm text-slate-600">Removal requires all four other administrators, a private appeal window and founder confirmation. System wipe reviews require five own-key approvals and a separate founder decision.</p>
       {data.currentId===data.mainId&&data.capabilities?.removal&&<form className="space-y-3 rounded-2xl border border-red-200 bg-red-50/50 p-4" onSubmit={e=>{e.preventDefault();void act(`${root}/members/${target}/changes`,{action:'remove',reason,privateKey:key});}}>
         <h4 className="font-semibold">Propose permanent administrator removal</h4><p className="text-sm">This removes the administrator portal and its keys. The person's verified login, primary account and approval history are preserved. Your approval counts once; the three other eligible administrators must also approve.</p>
-        <label className="block text-sm">Administrator<select required value={target} onChange={e=>setTarget(e.target.value)} className={control}><option value="">Select administrator</option>{data.members.filter((m:any)=>m.id!==data.mainId).map((m:any)=><option key={m.id} value={m.id}>#{m.slot} {m.name}</option>)}</select></label>
+        <label className="block text-sm">Administrator<select required value={target} onChange={e=>setTarget(e.target.value)} className={control}><option value="">Select administrator</option>{data.members.filter((m:any)=>m.id!==data.mainId).map((m:any)=><option key={m.id} value={m.id}>{m.name} · {administratorTitle(m.slot)}</option>)}</select></label>
         <label className="block text-sm">Removal reason<textarea required minLength={3} maxLength={500} value={reason} onChange={e=>setReason(e.target.value)} className={control}/></label>
         <button className={`${button} bg-red-700 hover:bg-red-800`} disabled={busy||!key||!target||data.members.length!==5}>Submit removal for four approvals</button>
       </form>}
@@ -96,12 +99,15 @@ export default function SupabaseAdminGovernancePanel() {
           <textarea readOnly aria-label="Private administrator invitation link" value={invitation.link} className={control}/><div className="flex flex-wrap gap-3">
           <button type="button" className={button} onClick={async()=>{if(await clipboard.copy('admin-invitation',invitation.link))setNotice('Private invitation link copied.');else feedback.fail('Select and copy the link manually.',feedback.begin());}}>{clipboard.copiedId==='admin-invitation'?'Copied':'Copy invitation link'}</button>
           <button type="button" className={button} onClick={()=>setInviteReceipt(null)}>Done</button></div></section>}
-        {data.invitations?.map((i:any)=><article key={i.id} className="rounded-xl border border-blue-100 p-3 text-sm"><p className="font-semibold">#{i.slot} {i.name} · {i.status}</p><p className="break-all">{i.email}</p><p className="text-xs">Expires {new Date(i.expiresAt).toLocaleString()}</p>
+        {data.invitations?.map((i:any)=><article key={i.id} className="rounded-xl border border-blue-100 p-3 text-sm">
+          <p className="break-words font-semibold">{i.name} · {i.status}</p>
+          <p className="text-xs font-semibold leading-snug text-slate-700">{administratorTitle(i.slot)}</p>
+          <p className="break-all">{i.email}</p><p className="text-xs">Expires {new Date(i.expiresAt).toLocaleString()}</p>
           {i.status==='reserved'&&<button type="button" className={`${button} mt-2`} disabled={busy||!key} onClick={()=>void act(`${root}/invitations/${i.id}/cancel`,{privateKey:key})}>Cancel invitation</button>}</article>)}
       </section>}
       <form className="space-y-3 border-t border-blue-100 pt-4" onSubmit={e=>{e.preventDefault();void act(`${root}/members/${target}/changes`,{action,reason,privateKey:key});}}>
         <h4 className="font-semibold">Request recovery for another administrator</h4><p className="text-xs text-slate-600">Your approval counts once. A different administrator must approve within 24 hours. The target cannot vote and must sign in again before enrolling their replacement key.</p>
-        <label className="block text-sm">Administrator<select required value={target} onChange={e=>setTarget(e.target.value)} className={control}><option value="">Select administrator</option>{data.members.filter((m:any)=>m.active&&m.id!==data.currentId).map((m:any)=><option key={m.id} value={m.id}>#{m.slot} {m.name}</option>)}</select></label>
+        <label className="block text-sm">Administrator<select required value={target} onChange={e=>setTarget(e.target.value)} className={control}><option value="">Select administrator</option>{data.members.filter((m:any)=>m.active&&m.id!==data.currentId).map((m:any)=><option key={m.id} value={m.id}>{m.name} · {administratorTitle(m.slot)}</option>)}</select></label>
         <label className="block text-sm">Key to recover<select value={action} onChange={e=>setAction(e.target.value)} className={control}><option value="reset-key">Approval key</option><option value="reset-settings-key">Settings key</option></select></label>
         <label className="block text-sm">Reason<textarea required minLength={3} maxLength={500} value={reason} onChange={e=>setReason(e.target.value)} className={control}/></label>
         <button className={button} disabled={busy||!key||!target||!data.capabilities?.keyRecovery}>Submit for independent approval</button></form>
@@ -110,7 +116,8 @@ export default function SupabaseAdminGovernancePanel() {
     <section className="space-y-4"><h3 className="font-bold">Administrator proposals</h3>{data.changes.length===0&&<p className="text-sm text-slate-500">No administrator proposals have been submitted.</p>}
       {data.changes.map((p:any)=><article key={p.id} className="space-y-3 rounded-2xl border border-blue-200 bg-white/70 p-5 text-sm">
         <h4 className="font-semibold">{p.action==='remove'?'Administrator removal':p.action==='reset-key'?'Approval key':'Settings key'} · {p.targetName||data.members.find((m:any)=>m.id===p.targetId)?.name||p.targetId} · {p.status}</h4><p className="whitespace-pre-wrap break-words">{p.reason}</p>
-        <p className="text-xs text-slate-600">Expires {new Date(p.expiresAt).toLocaleString()}</p>{p.votes.map((v:any)=><p key={v.id} className="text-xs">#{v.slot} {v.name}: {v.decision}</p>)}
+        <p className="text-xs text-slate-600">Expires {new Date(p.expiresAt).toLocaleString()}</p>
+        {p.votes.map((v:any)=><p key={v.id} className="break-words text-xs">{v.name && <>{v.name} · </>}{administratorTitle(v.slot)} · {v.decision}</p>)}
         {p.action==='remove'&&<AdminRemovalActions change={p} data={data} privateKey={key} busy={busy} act={act}/>}
         {p.action!=='remove'&&p.status==='pending'&&p.requestedBy!==data.currentId&&p.targetId!==data.currentId&&!p.votes.some((v:any)=>v.id===data.currentId)&&<div className="flex flex-wrap gap-3">
           <button className={button} disabled={busy||!key} onClick={()=>void act(`${root}/changes/${p.id}/vote`,{privateKey:key,decision:'approved'})}>Approve recovery</button>

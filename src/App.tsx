@@ -27,6 +27,7 @@ import { installedAppRedirect,useInstalledAppMode } from './lib/appMode';
 import AppLaunchLoader, { AppLaunchReady } from './components/AppLaunchLoader';
 import RouteLoadingSpinner from './components/RouteLoadingSpinner';
 import { appLaunch } from './lib/appLaunch';
+import { canAdminister } from '../administratorWorkspace';
 
 // Component imports
 const Page1Public = lazy(() => import('./components/Page1Public'));
@@ -179,7 +180,7 @@ function AppContent() {
         <Route path="/support-invitation" element={<PageWrapper><PageSupportInvitation /></PageWrapper>} />
         <Route path="/device-notification" element={<PageWrapper><PageDeviceNotification /></PageWrapper>} />
         <Route path="/notification-settings" element={<PageWrapper><PageDeviceNotificationSettings /></PageWrapper>} />
-        <Route path="/customer-service" element={<ProtectedRoute allowedRoles={['user', 'admin']}><PageWrapper><PageCustomerService key={user?.id} /></PageWrapper></ProtectedRoute>} />
+        <Route path="/customer-service" element={<ProtectedRoute allowedRoles={canAdminister(user?.administratorSlot, 'support') ? ['user', 'admin'] : ['user']}><PageWrapper><PageCustomerService key={user?.id} /></PageWrapper></ProtectedRoute>} />
 
         <Route path="/staff-invitation" element={<PageWrapper><PageStaffInvitation /></PageWrapper>} />
         <Route path="/officer-invitation" element={<PageWrapper><PageOfficerInvitation /></PageWrapper>} />

@@ -22,6 +22,7 @@ import { currentTermsStatus, recordTermsAcceptance, termsAccessExempt, termsRequ
 import { residentContactEmail } from './residentContact.js';
 import {probeResidentPinLogin,residentPinLoginProof} from './residentPinLogin.js';
 import {checkDeletionAtSignIn} from './accountErasure.js';
+import { canAdminister, type AdministratorScope } from '../administratorWorkspace.js';
 
 type Session = GoogleSession & { user?: any };
 export type AuthRequest = Request & { actor: VerifiedActor; accessToken: string };
@@ -247,7 +248,7 @@ export class SupabaseAuth {
   async authenticate(req: Request, res: Response): Promise<{ actor: VerifiedActor; accessToken: string }> {
     try {
       const {identity,accessToken}=await this.verifySession(req,res);
-      const binding = await this.db.statement(`select s.active_context_id, c.kind,
+      const binding = await this.db.statement(`select s.active_context_id, c.kind, m.slot as administrator_slot,
         exists(select 1 from private.legal_acceptances t where t.auth_user_id=s.auth_user_id
           and t.purpose='platform_access' and t.resource_key='' and t.document_key=$3
           and t.document_version=$4 and t.document_sha256=$5) as terms_accepted,
@@ -255,15 +256,20 @@ export class SupabaseAuth {
         from private.account_sessions s
         join public.account_contexts c on c.id = s.active_context_id and c.auth_user_id = s.auth_user_id
         join auth.sessions live on live.id = s.session_id and live.user_id = s.auth_user_id
+        left join public.admin_memberships m on c.kind = 'admin' and m.context_id = c.id and m.status = 'active'
         where s.session_id = $1 and s.auth_user_id = $2 and c.status = 'active'
           and (live.not_after is null or live.not_after > now())
           and private.portal_session_allowed(c.id,s.portal_pin_version)
-          and (c.kind <> 'admin' or private.administrator_session_allowed(c.id,s.session_id) and exists (select 1 from public.admin_memberships m where m.context_id = c.id and m.status = 'active'))
+          and (c.kind <> 'admin' or private.administrator_session_allowed(c.id,s.session_id) and m.slot is not null)
           and (c.kind <> 'resident' or exists (select 1 from public.allocations a where a.resident_context_id = c.id and a.ended_at is null))
           and (c.kind <> 'staff' or exists (select 1 from public.staff_assignments a where a.staff_context_id = c.id and a.status = 'active' and a.ended_at is null))`, [identity.sessionId, identity.authUserId, PLATFORM_TERMS.key, PLATFORM_TERMS.version, PLATFORM_TERMS.sha256]);
       if (!binding.rowCount) throw new ApiError(401, 'Your session has ended. Please sign in again.');
       checkAccountAccess(binding.rows[0].access,[],binding.rows[0].allowed);
-      const actor={ ...identity, contextId: binding.rows[0].active_context_id, kind: binding.rows[0].kind, termsAccepted: binding.rows[0].terms_accepted === true };
+      const actor: VerifiedActor = {
+        ...identity, contextId: binding.rows[0].active_context_id, kind: binding.rows[0].kind,
+        termsAccepted: binding.rows[0].terms_accepted === true,
+        ...(binding.rows[0].kind === 'admin' ? { administratorSlot: binding.rows[0].administrator_slot } : {}),
+      };
       return { actor, accessToken };
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) throw new SessionExpiredError(error.message, error.code);
@@ -300,11 +306,16 @@ export class SupabaseAuth {
     // its existing bounded deadline and cannot delay the user's confirmed exit.
     void this.provider('/logout?scope=local',{},verified.accessToken).catch(()=>undefined);
   }
-  require(kinds?: string[]): RequestHandler {
+  require(kinds?: string[], administratorScope: AdministratorScope = 'founder'): RequestHandler {
     return (req, res, next) => {
       this.authenticate(req, res).then(async ({ actor, accessToken }) => {
         if (kinds && !kinds.includes(actor.kind)) throw new ApiError(403, 'This account cannot perform that action.');
         if (!actor.termsAccepted && !termsAccessExempt(req.method,req.path)) throw termsRequired();
+        if (actor.kind === 'admin' && kinds) {
+          if (!canAdminister(actor.administratorSlot, administratorScope))
+            throw new ApiError(403, 'Your administrator role does not have access to this operation.', 'administrator_scope_required');
+          actor.administratorScope = administratorScope;
+        }
         actor.requiredFeatures=accountFeaturesForRequest(req.method,req.path);
         if(actor.requiredFeatures.length)await this.db.authorizedSystem(actor,[actor.kind],async()=>undefined);
         if (actor.kind === 'manager' && managerKeyNeeded(req)) {
@@ -340,7 +351,10 @@ export class SupabaseAuth {
         and (c.kind <> 'staff' or exists (select 1 from public.staff_assignments a where a.staff_context_id = c.id and a.status = 'active' and a.ended_at is null))
         returning c.id, c.kind`, [actor.sessionId, actor.authUserId, uuid(id),pin.version]);
       if (!result.rowCount) throw new ApiError(403, 'That account is not available to this identity.');
-      return { ...actor, contextId: result.rows[0].id, kind: result.rows[0].kind };
+      return {
+        ...actor, contextId: result.rows[0].id, kind: result.rows[0].kind,
+        administratorSlot: undefined, administratorScope: undefined,
+      };
     }).catch(officerBindingError);
     if (!result) throw new ApiError(403,'A valid portal access PIN is required. After five failed attempts, wait 15 minutes.','portal_pin_required');
     return result;
@@ -355,7 +369,9 @@ export class SupabaseAuth {
         where e.kind='officer' and e.status='completed' and e.linked_context_id=$1 and e.auth_user_id=$2`,[actor.contextId,actor.authUserId])).rows[0]) : undefined;
     const residentEmail=actor.kind==='resident'?await this.db.authorizedSystem(actor,['resident'],client=>residentContactEmail(client,actor)):undefined;
     return this.db.readActor(actor, async client => {
-      const { rows: [person] } = await client.query('select display_name, email, phone, avatar_path,private.current_account_access() as account_access from public.profiles where id = $1', [actor.authUserId]);
+      const { rows: [person] } = await client.query(`select display_name, email, phone, avatar_path, private.current_account_access() as account_access,
+        (select slot from public.admin_memberships where context_id = $2 and status = 'active') as administrator_slot
+        from public.profiles where id = $1`, [actor.authUserId, actor.contextId]);
       if (!person) throw new ApiError(401, 'Your profile is no longer available.');
       let seller: { isDigitalMarketOnly?:boolean;storeId?:string | null;merchantSetupCompleted?:boolean;merchantRegistrationFeePaid?:boolean } = {};
       if (actor.kind === 'seller') {
@@ -373,6 +389,7 @@ export class SupabaseAuth {
         phone: officer?.phone ?? person.phone,accountAccess:person.account_access, photo: person.avatar_path, avatar: person.avatar_path,
         photoUrl:person.avatar_path,avatarUrl:person.avatar_path,profilePicture:person.avatar_path,
         role: roleForKind[actor.kind], token: '', isVerified: true, legal,...seller,
+        ...(actor.kind === 'admin' ? { administratorSlot: person.administrator_slot } : {}),
         customerService: actor.kind === 'primary' && Boolean((await client.query("select 1 from private.support_memberships where context_id=$1 and status='active'", [actor.contextId])).rowCount),
         ...(actor.kind === 'officer' ? {officerId:actor.contextId,assignedZone:officer?.assigned_zone ?? null} : {}),
         ...(room ? { roomId:room.room_id,roomNumber:room.room_number,blockName:room.block_name,hostelId:room.residence_id,hostelName:room.residence_name } : {}) };

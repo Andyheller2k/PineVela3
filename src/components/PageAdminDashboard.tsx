@@ -1,6 +1,8 @@
 import { anySignal, timeoutSignal } from '../lib/abortSignals';
 import AdminCustomerService from './AdminCustomerService';
 import AdminPaymentReversals from './AdminPaymentReversals';
+import AdminReportReview from './AdminReportReview';
+import { AdminFinanceTools, AdminPlatformTools } from './AdminWorkspaceTools';
 import HelpLink from './HelpLink';
 import AppearanceSettings from './AppearanceSettings';
 import { routePopupFeedback } from '../lib/feedback';
@@ -21,7 +23,9 @@ import DesktopSidebarNavigation from './DesktopSidebarNavigation';
 import ResidenceDeletionPanel from './ResidenceDeletionPanel';
 
 import { useQuery } from '@tanstack/react-query';
+import { AdminMarketOffers } from './MarketOfferManagement';
 import {
+Activity,
 AlertCircle,
 ArrowRight,
 Ban,
@@ -38,8 +42,10 @@ ExternalLink,
 Eye,
 FileCheck,
 FileText,
+Headset,
 Image as ImageIcon,
 Lock,
+Link2,
 LogOut as LogOutIcon,
 MapPin,
 MessageSquare,
@@ -60,8 +66,11 @@ import React,{ useEffect,useRef,useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useNotifications } from '../context/NotificationContext';
+import { usePlatformSettings } from '../context/PlatformSettingsContext';
 import { safeJson } from '../lib/api';
-import { readAdministratorDirectories } from '../lib/adminDirectories';
+import { readAdministratorDirectories, readAdministratorOverview, readAdministratorWorkspace } from '../lib/adminDirectories';
+import { administratorTitle } from '../lib/administratorTitles';
+import { administratorWorkspace, canAdminister, type AdministratorScope } from '../../administratorWorkspace';
 import { requestKeyedApproval } from '../lib/approvalPrompt';
 import { recordedInspectionCoordinates } from '../lib/inspectionLocation';
 import { useSidebarLayout } from '../lib/useSidebarLayout';
@@ -79,16 +88,38 @@ import SupabaseOfficerInvitationControls from './SupabaseOfficerInvitationContro
 import TopNavBadge from './TopNavBadge';
 import '../adminDashboard.css';
 
+type AdministratorTab = 'overview' | 'residences' | 'managers' | 'digital_market' | 'partners'
+  | 'platform' | 'finance' | 'notifications' | 'settings' | 'user_accounts' | 'governance' | 'messages';
+type AdministratorDestination = AdministratorTab | 'support';
+const workspaceHeadings = {
+  housing: 'Housing operations',
+  marketplace: 'Marketplace and growth',
+  platform: 'Platform operations',
+  finance: 'Finance and administration',
+};
+const tabScope: Record<AdministratorDestination, AdministratorScope> = {
+  overview: 'shared', notifications: 'shared', settings: 'shared', governance: 'shared',
+  residences: 'housing', managers: 'housing',
+  digital_market: 'marketplace', partners: 'marketplace', platform: 'platform', finance: 'finance',
+  user_accounts: 'founder', messages: 'founder', support: 'support',
+};
+
 export default function PageAdminDashboard() {
+  const { user } = useAuth();
+  return <AdministratorDashboard key={`${user?.id}:${user?.administratorSlot ?? ''}`} />;
+}
+
+function AdministratorDashboard() {
   const [moderationTargetId, setModerationTargetId] = useState<string | null>(null);
   const { user, logout, apiFetch } = useAuth();
+  const { settings } = usePlatformSettings();
   const reviewOwner=useRef(user?.id);reviewOwner.current=user?.id;
   const managerReviewPending=useRef(false),managerReviewRequest=useRef<AbortController|null>(null);
   useEffect(()=>()=>{managerReviewRequest.current?.abort();},[user?.id]);
   const { notifications, unreadCount, markAsRead, refreshNotifications } = useNotifications();
   const navigate = useNavigate();
 
-  const [activeTab, setActiveTab] = useState<'overview' | 'residences' | 'managers' | 'digital_market' | 'notifications' | 'settings' | 'user_accounts' | 'governance' | 'messages'>('overview');
+  const [selectedTab, setActiveTab] = useState<AdministratorTab>('overview');
   const [deletingResidence, setDeletingResidence] = useState<any>(null);
   
   // All Registered User Accounts State
@@ -117,7 +148,7 @@ export default function PageAdminDashboard() {
   const [rejectSellerNotes,setRejectSellerNotes] = useState('');
   const [rejectSellerBusy,setRejectSellerBusy] = useState(false);
   const [digitalMarketStores, setDigitalMarketStores] = useState<any[]>([]);
-  const [adminMarketSubTab, setAdminMarketSubTab] = useState<'applications' | 'stores'>('applications');
+  const [adminMarketSubTab, setAdminMarketSubTab] = useState<'applications' | 'stores' | 'offers'>('applications');
   const [banReasonInput, setBanReasonInput] = useState<string>('');
   const [banningStoreTarget, setBanningStoreTarget] = useState<any | null>(null);
   // Expanded sidebar and compact side rail share a device preference.
@@ -136,8 +167,16 @@ export default function PageAdminDashboard() {
 
   // Settings State
 
-  const { data: governanceData } = useAdminGovernance(true, true);
-  const adminSlot = governanceData?.members.find((m: any) => m.id === user?.id)?.slot;
+  const { data: governanceData, error: governanceError } = useAdminGovernance(true, true);
+  const adminSlot = user?.administratorSlot ?? governanceData?.members.find((m: any) => m.id === user?.id)?.slot;
+  const adminTitle = administratorTitle(adminSlot);
+  const administratorName = user?.name?.trim();
+  const workspace = administratorWorkspace(adminSlot);
+  const founder = canAdminister(adminSlot, 'founder');
+  const housing = canAdminister(adminSlot, 'housing');
+  const support = canAdminister(adminSlot, 'support');
+  const activeTab = tabScope[selectedTab] === 'shared' || canAdminister(adminSlot, tabScope[selectedTab])
+    ? selectedTab : 'overview';
   const governanceUnread = notifications.filter(n => !n.read && n.module === 'admin_governance').length;
   const settingsUnread = notifications.filter(n => !n.read && n.module === 'admin_settings').length;
   const pendingGovernance = (governanceData?.proposals.filter((p: any) => ['pending', 'approved'].includes(p.status)).length || 0) + (governanceData?.residenceProposals?.filter((p: any) => ['pending', 'approved'].includes(p.status)).length || 0) + (governanceData?.changes.filter((c: any) => c.status === 'pending').length || 0) + (governanceData?.accountProposals?.filter((p: any) => ['pending', 'approved'].includes(p.status)).length || 0);
@@ -150,9 +189,6 @@ export default function PageAdminDashboard() {
   const [marketStoreError, setMarketStoreError] = useState('');
 
   const residents = allUsersData.users.filter((account: any) => ['student', 'resident'].includes(account.role)).map((account: any) => ({ ...account, residenceName: account.hostelName || account.residenceName || '', roomNumber: account.roomNumber || '' }));
-  const [feesPaid, setFeesPaid] = useState<any[]>([]);
-  const [activities, setActivities] = useState<any[]>([]);
-
   // Verification Teams & Physical Inspection State
   const [managerSubTab, setManagerSubTab] = useState<'inspections' | 'officers' | 'cooldowns'>('inspections');
   const [verificationTeams, setVerificationTeams] = useState<any[]>([]);
@@ -263,7 +299,7 @@ export default function PageAdminDashboard() {
   const { data: managerReviewData, error: managerReviewError, isPending: managerReviewPendingRead,
     isFetching: managerReviewFetching, refetch: retryManagerReview } = useQuery({
     queryKey: ['adminData', user?.id, 'managerReview'],
-    enabled: (user?.role === 'admin'),
+    enabled: user?.role === 'admin' && housing,
     queryFn: async ({ signal }) => {
       const ownerId = user!.id;
       const requestSignal = anySignal([signal, timeoutSignal(30000)]);
@@ -287,7 +323,7 @@ export default function PageAdminDashboard() {
   const { data: officerRosterData, error: officerRosterReadError, isPending: officerRosterPendingRead,
     isFetching: officerRosterFetching, refetch: retryOfficerRoster } = useQuery({
     queryKey: ['adminData', user?.id, 'officerRoster'],
-    enabled: (user?.role === 'admin'),
+    enabled: user?.role === 'admin' && housing,
     queryFn: async ({ signal }) => {
       const ownerId = user!.id;
       const requestSignal = anySignal([signal, timeoutSignal(30000)]);
@@ -323,13 +359,17 @@ export default function PageAdminDashboard() {
   // TanStack Query for the remaining dashboard datasets.
   const { data: adminData, isPending: adminDataPending, error: adminDataError,
     isFetching: adminDataFetching, refetch: retryAdminData } = useQuery({
-    queryKey: ['adminData', user?.id],
-    enabled: user?.role === 'admin',
+    queryKey: ['adminData', user?.id, 'directories', workspace],
+    enabled: user?.role === 'admin' && workspace !== undefined && workspace !== 'platform',
     queryFn: async ({ signal }) => {
       const ownerId = user!.id;
-      const directories = await readAdministratorDirectories(signal, requestSignal => fetch('/api/admin/dashboard-directories', {
+      const read = (path: string, requestSignal: AbortSignal) => fetch(path, {
         signal: requestSignal, headers: { 'X-PineVela-Profile-Context': ownerId },
-      }));
+      });
+      if (!workspace || workspace === 'platform') throw new Error('No administrator directories for this workspace.');
+      const directories = workspace === 'founder'
+        ? await readAdministratorDirectories(signal, requestSignal => read('/api/admin/dashboard-directories', requestSignal))
+        : await readAdministratorWorkspace(workspace, signal, requestSignal => read('/api/admin/workspace', requestSignal));
       signal.throwIfAborted();
       if (reviewOwner.current !== ownerId) throw new DOMException('The administrator account changed.', 'AbortError');
       return directories;
@@ -340,17 +380,27 @@ export default function PageAdminDashboard() {
 
   const adminDirectoriesUnavailable = (!adminData);
 
+  const { data: overview, error: overviewError, isPending: overviewPending,
+    isFetching: overviewFetching, refetch: retryOverview } = useQuery({
+    queryKey: ['adminData', user?.id, 'overview', workspace],
+    enabled: user?.role === 'admin' && workspace !== undefined && activeTab === 'overview',
+    queryFn: ({ signal }) => readAdministratorOverview(signal, requestSignal => fetch('/api/admin/overview', {
+      signal: requestSignal, headers: { 'X-PineVela-Profile-Context': user!.id },
+    })),
+    retry: false,
+    refetchInterval: query => query.state.error ? false : 30000,
+  });
+
   useEffect(() => {
     if (!adminData) return;
-    setResidences(adminData.residences);
+    setResidences(adminData.residences ?? []);
 
-    setManagerRestrictions(adminData.managerRestrictions);
+    setManagerRestrictions(adminData.managerRestrictions ?? []);
     setManagerRestrictionError('');
     setMarketStoreError('');
-    setBoardRequests(adminData.boardRequests);
-    setActivities(adminData.activities);
-    setDigitalMarketApps(adminData.digitalMarketApps);
-    setDigitalMarketStores(adminData.digitalMarketStores);
+    setBoardRequests(adminData.boardRequests ?? []);
+    setDigitalMarketApps(adminData.digitalMarketApps ?? []);
+    setDigitalMarketStores(adminData.digitalMarketStores ?? []);
     if (Array.isArray(adminData.allUsersData?.users)) setAllUsersData(adminData.allUsersData);
   }, [adminData]);
 
@@ -612,22 +662,55 @@ export default function PageAdminDashboard() {
   };
 
   const pendingManagersCount = managerRequests.filter(r => (pendingManagerRegistration(r))).length;
-  const hostelCount = residences.filter(r => ((r.wing || '')).toLowerCase().includes('hostel')).length;
-  const hotelCount = residences.filter(r => ((r.wing || '')).toLowerCase().includes('hotel')).length;
-  const loungeCount = residences.filter(r => (r.hostel_type || '').toLowerCase().includes('lounge')).length;
-  const totalManagers = allUsersData.breakdown.managers;
-  const totalResidents = residents.length;
-  const totalResidences = residences.length;
-  const totalFeesCollected = feesPaid.reduce((acc, curr) => acc + (Number(curr.amount) || 0), 0);
-
-  // Revenue is counted once from server-verified live transactions. Test/free payments are excluded.
-  const totalMerchantFeesCollected = (adminData?.paymentRecords || []).filter((p: any) => p.mode === 'live' && p.purpose !== 'housing').reduce((sum: number, p: any) => sum + Number(p.netAmount ?? p.amount), 0);
-  const activeMerchantCount = digitalMarketStores.filter((s: any) => (s.isActive)).length;
+  const liveReceipts = adminData?.paymentRecords?.filter(p => p.mode === 'live' && p.paidAt) ?? [];
+  const totalMerchantFeesCollected = liveReceipts.filter(p => p.purpose !== 'housing').reduce((sum, p) => sum + Number(p.netAmount ?? p.amount), 0);
 
   const pendingHostelsCount = residences.filter(r => (pendingResidenceReview(r))).length;
 
   const pendingBoardRequestsCount = boardRequests.filter(r => r.status === 'Pending').length;
   const adminAlertCount = unreadCount;
+
+  const destinations = [
+    { id: 'overview', label: 'Overview', desktopLabel: 'Dashboard Overview', icon: ShieldCheck },
+    { id: 'user_accounts', label: 'Accounts', desktopLabel: 'All Registered Accounts', icon: Users, badge: allUsersData.totalUsers, group: 'Management' },
+    { id: 'residences', label: 'Residences', desktopLabel: 'Available Residences', icon: Building2, badge: pendingHostelsCount, group: 'Housing' },
+    { id: 'managers', label: 'Managers', desktopLabel: 'Managers & Staff', icon: Users, badge: pendingManagersCount, group: 'Housing' },
+    { id: 'digital_market', label: 'Market', desktopLabel: 'Student Digital Market', icon: ShoppingBag, badge: digitalMarketApps.filter(app => app.status === 'pending').length, group: 'Marketplace' },
+    { id: 'partners', label: 'Partners', desktopLabel: 'Landing Page Partners', icon: Link2, group: 'Marketplace' },
+    { id: 'platform', label: 'Platform', desktopLabel: 'Platform Operations', icon: Activity, group: 'Operations' },
+    { id: 'support', label: 'Support', desktopLabel: 'Support & feedback', icon: Headset, group: 'Operations' },
+    { id: 'finance', label: 'Finance', desktopLabel: 'Finance', icon: DollarSign, group: 'Operations' },
+    { id: 'notifications', label: 'Alerts', desktopLabel: 'Notifications', icon: Bell, badge: adminAlertCount, hasUpdates: adminAlertCount > 0 },
+    { id: 'messages', label: 'Message Gateway', desktopLabel: 'Message Gateway', icon: MessageSquare, group: 'Administration' },
+    { id: 'governance', label: 'Approvals', desktopLabel: 'Admin Approvals', icon: ShieldCheck, badge: governanceUnread, group: 'Administration' },
+    { id: 'settings', label: 'Settings', desktopLabel: founder ? 'Admin Settings' : 'My Settings', icon: Edit3, badge: settingsUnread, group: 'Account' },
+  ] as const;
+  const navItems = destinations.filter(item => tabScope[item.id] === 'shared' || canAdminister(adminSlot, tabScope[item.id]));
+  const workspaceTabs = navItems.filter(item => tabScope[item.id] === workspace || (workspace === 'platform' && item.id === 'support'));
+  const primaryTabs = housing
+    ? ['overview', 'residences', 'managers', 'notifications']
+    : ['overview', ...workspaceTabs.map(item => item.id), 'notifications', 'governance'];
+  const selectDestination = (id: string) => {
+    if (id === 'support') navigate('/customer-service');
+    else setActiveTab(id as AdministratorTab);
+  };
+  const workspaceMetrics = {
+    housing: [
+      { label: 'Residences in the directory', value: adminData?.residences?.length },
+      { label: 'Pending manager reviews', value: managerReviewData?.requests.filter(pendingManagerRegistration).length },
+    ],
+    marketplace: [
+      { label: 'Pending merchant applications', value: adminData?.digitalMarketApps?.filter(app => app.status === 'pending').length },
+      { label: 'Active stores', value: adminData?.digitalMarketStores?.filter(store => store.isActive).length },
+    ],
+    platform: [
+      { label: 'Platform access', value: settings ? (settings.maintenanceMode ? 'Maintenance mode' : 'Open') : undefined },
+    ],
+    finance: [
+      { label: 'Recent verified receipts', value: adminData?.paymentRecords && liveReceipts.length },
+      { label: 'Payment records requiring review', value: adminData?.paymentRecords?.filter(payment => payment.reviewRequired).length },
+    ],
+  };
 
   return (
     <div data-dashboard-shell data-navigation-layout={isSidebarCompact ? 'compact' : 'sidebar'} data-sidebar-collapsed={isSidebarCompact} onClickCapture={actionFeedback.capture} onSubmitCapture={actionFeedback.capture} className="admin-dashboard page-canvas min-h-screen h-screen flex flex-col lg:flex-row text-slate-800 overflow-hidden font-sans">
@@ -651,7 +734,8 @@ export default function PageAdminDashboard() {
         <div className="flex min-w-0 flex-1 items-center gap-2">
           <PineLogo size={28} hideText />
           <div className="min-w-0">
-            <h1 className="truncate text-sm font-black tracking-tight text-blue-950 leading-tight"><PineWordmark /></h1><p className="text-[10px] text-slate-500">Admin {adminSlot ? `#${adminSlot}` : ''}</p>
+            <h1 className="truncate text-sm font-black tracking-tight text-blue-950 leading-tight"><PineWordmark /></h1>
+            <p className="mt-0.5 break-words text-xs font-semibold leading-snug text-slate-700">{adminTitle}</p>
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-1">
@@ -664,71 +748,72 @@ export default function PageAdminDashboard() {
       </header>
 
       {/* MOBILE BOTTOM NAV (lg:hidden) */}
-      <MobileNavigation label="Administrator navigation" activeTab={activeTab} onSelect={id => setActiveTab(id as any)} primaryIds={["overview", "residences", "managers", "notifications"]} items={[
-            { id: 'overview', label: 'Overview', icon: ShieldCheck },
-            { id: 'user_accounts', label: 'Accounts', icon: Users, group: 'Management' },
-            { id: 'residences', label: 'Residences', icon: Building2, badge: pendingHostelsCount },
-            { id: 'managers', label: 'Managers', icon: Users, badge: pendingManagersCount },
-            { id: 'digital_market', label: 'Market', icon: ShoppingBag, group: 'Management', badge: digitalMarketApps.filter(a => a.status === 'pending').length || null },
-            { id: 'notifications', label: 'Alerts', icon: Bell, badge: adminAlertCount },
-            { id: 'messages', label: 'Message Gateway', icon: MessageSquare, group: 'Administration' }, { id: 'governance', label: 'Approvals', icon: ShieldCheck, group: 'Administration', badge: governanceUnread }, { id: 'settings', label: 'Settings', icon: Edit3, group: 'Account', badge: settingsUnread }
-          ]} />
+      <MobileNavigation label="Administrator navigation" activeTab={activeTab} onSelect={selectDestination} primaryIds={primaryTabs} items={navItems} />
 
       <DesktopSidebarNavigation id="admin-dashboard-sidebar" label="Administrator navigation sidebar"
-        heading={adminSlot ? `Administrator #${adminSlot}` : 'Administrator'}
+        heading={adminTitle}
         compact={isSidebarCompact} activeTab={activeTab} onLayoutChange={setIsSidebarCompact}
-        onSelect={id => setActiveTab(id as typeof activeTab)} onSignOut={handleLogout}
-        items={[
-          { id: 'overview', label: 'Dashboard Overview', icon: ShieldCheck },
-          { id: 'user_accounts', label: 'All Registered Accounts', icon: Users, badge: allUsersData.totalUsers },
-          { id: 'residences', label: 'Available Residences', icon: Building2, badge: pendingHostelsCount },
-          { id: 'managers', label: 'Managers & Staff', icon: Users, badge: pendingManagersCount },
-          { id: 'digital_market', label: 'Student Digital Market', icon: ShoppingBag, badge: digitalMarketApps.filter(app => app.status === 'pending').length },
-          { id: 'notifications', label: 'Notifications', icon: Bell, badge: adminAlertCount, hasUpdates: adminAlertCount > 0 },
-          { id: 'messages', label: 'Message Gateway', icon: MessageSquare },
-          { id: 'governance', label: 'Admin Approvals', icon: ShieldCheck, badge: governanceUnread },
-          { id: 'settings', label: 'Admin Settings', icon: Edit3, badge: settingsUnread }
-        ]}
+        onSelect={selectDestination} onSignOut={handleLogout}
+        items={navItems.map(item => ({ ...item, label: item.desktopLabel }))}
       />
 
       {/* MAIN CONTENT AREA */}
-      <main className={`admin-dashboard-content dashboard-centered-content flex-1 p-6 lg:p-10 space-y-8 overflow-y-auto relative`}>
+      <main data-mobile-product-icons className={`admin-dashboard-content dashboard-centered-content flex-1 p-6 lg:p-10 space-y-8 overflow-y-auto relative`}>
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-blue-200 bg-white/65 p-4 text-sm backdrop-blur-xl"><span className="flex min-w-0 items-center gap-3 font-semibold text-blue-950">{(user?.photo || user?.avatar) && <img src={user.photo || user.avatar} alt="Administrator profile" className="h-9 w-9 shrink-0 rounded-full object-cover" />}<AdministratorLabel slot={adminSlot} name={user?.name} /></span><button onClick={() => setActiveTab('governance')} className="rounded-xl bg-blue-600 px-4 py-2 font-semibold text-white">Shared approvals{pendingGovernance ? ` (${pendingGovernance})` : ''}</button></div>
-        {(adminDataPending) && <p role="status" className="rounded-2xl border border-blue-200 bg-white/70 p-5 text-sm text-slate-700 dark:border-cyan-900 dark:bg-slate-900 dark:text-slate-100">Loading administrator directories…</p>}
+        {activeTab === 'overview' && (
+          <div className="pv-feature-card animate-fadeIn relative overflow-hidden rounded-3xl border border-sky-200/50 bg-sky-50/20 p-8 shadow-xl backdrop-blur-2xl">
+            <div className="pointer-events-none absolute right-0 top-0 h-96 w-96 rounded-full bg-blue-400/10 blur-3xl" />
+            <h2 className="relative z-10 max-w-2xl break-words text-3xl font-semibold tracking-tight text-black lg:text-4xl" style={{ textShadow: 'none', WebkitTextStroke: '0' }}>
+              Welcome back{administratorName ? `, ${administratorName}` : ''}
+            </h2>
+          </div>
+        )}
+        {!workspace && <p role={governanceError ? 'alert' : 'status'} className="rounded-2xl border border-blue-200 bg-white/70 p-5 text-sm text-slate-700">
+          {governanceError ? 'Your administrator assignment could not be loaded. Refresh your account to try again.' : 'Loading your administrator workspace…'}
+        </p>}
+        {workspace && workspace !== 'platform' && adminDataPending && <p role="status" className="rounded-2xl border border-blue-200 bg-white/70 p-5 text-sm text-slate-700 dark:border-cyan-900 dark:bg-slate-900 dark:text-slate-100">Loading administrator directories…</p>}
         {(adminDataError) && <div role="alert" className="rounded-2xl border border-rose-200 bg-rose-50 p-5 text-sm text-rose-900 dark:border-rose-900 dark:bg-rose-950 dark:text-rose-100"><p>{adminDataError.message}</p>{adminData && <p className="mt-2">Showing the last successfully loaded directory information.</p>}<button type="button" disabled={adminDataFetching} onClick={() => void retryAdminData()} className="mt-2 min-h-11 font-semibold underline disabled:opacity-50">Retry administrator directories</button></div>}
-        {activeTab === 'governance' && <><AdminGovernancePanel />{(<AdminManagerClosureRequests />)}<ResidenceDeletionPanel onClose={() => {}} /><AccountModerationPanel target={null} onClose={() => {}} onApplied={fetchAdminData} /><AccountDeletionHistory key={user?.id} onApplied={fetchAdminData} /></>}
+        {activeTab === 'governance' && <>
+          <AdminGovernancePanel />
+          <AdminSettingsPanel section="pricing-approvals" />
+          {housing && <AdminManagerClosureRequests />}
+          <ResidenceDeletionPanel onClose={() => {}} />
+          <AccountModerationPanel target={null} onClose={() => {}} onApplied={fetchAdminData} />
+          <AccountDeletionHistory key={user?.id} onApplied={fetchAdminData} />
+        </>}
         {activeTab === 'messages' && <AdminMessageGateway />}
+        {activeTab === 'platform' && <AdminPlatformTools />}
+        {activeTab === 'finance' && <AdminFinanceTools accountId={user.id} payments={adminData?.paymentRecords} />}
+        {activeTab === 'partners' && <AdminSettingsPanel section="partners" />}
 
-        {/* TAB 1: OVERVIEW */}
-        {activeTab === 'overview' && !adminDirectoriesUnavailable && (
-          <div className="space-y-8 animate-fadeIn relative z-10">
-            {/* Welcome banner */}
-            <div className="pv-feature-card bg-sky-50/20 border border-sky-200/50 p-8 rounded-3xl backdrop-blur-2xl shadow-xl relative overflow-hidden">
-              <div className="absolute right-0 top-0 w-96 h-96 bg-blue-400/10 rounded-full blur-3xl pointer-events-none" />
-              <div className="relative z-10 max-w-2xl">
-                <h2 className="text-3xl lg:text-4xl font-semibold text-black tracking-tight" style={{ textShadow: 'none', WebkitTextStroke: '0' }}>Welcome back, {user?.name}</h2>
-              </div>
-            </div>
-
+        {activeTab === 'overview' && workspace && overviewPending && <p role="status" className="rounded-2xl border border-blue-200 bg-white/70 p-5 text-sm text-slate-700">Loading dashboard information…</p>}
+        {activeTab === 'overview' && overviewError && (
+          <div role="alert" className="rounded-2xl border border-rose-200 bg-rose-50 p-5 text-sm text-rose-900">
+            <p>{overview ? 'Dashboard information could not be refreshed. Showing the last successful update.' : 'Dashboard information could not be loaded.'}</p>
+            <button type="button" disabled={overviewFetching} onClick={() => void retryOverview()} className="mt-2 min-h-11 font-semibold underline disabled:opacity-50">Retry Overview</button>
+          </div>
+        )}
+        {activeTab === 'overview' && overview && (
+          <section aria-label="Dashboard overview" className="space-y-8 animate-fadeIn relative z-10">
             {/* Metrics Grid */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 gap-6">
               {[
                 { 
                   label: 'All Registered User Accounts', 
-                  value: allUsersData.totalUsers,
-                  sub: `${allUsersData.breakdown.residents} Residents, ${totalManagers} Managers, ${allUsersData.breakdown.staff} Staff, ${allUsersData.breakdown.officers} Officers, ${allUsersData.breakdown.merchants} Merchants`,
+                  value: overview.totalAccounts,
+                  sub: `${overview.usersAndResidents} users and residents, ${overview.managers} managers, ${overview.staff} staff, ${overview.officers} officers, ${overview.merchants} merchants`,
                   icon: Users, 
                   color: 'bg-emerald-600 text-white' 
                 },
-                { label: 'Available Residences', value: totalResidences, sub: `${hostelCount} Hostels, ${hotelCount} Hotels, ${loungeCount} Lounges`, icon: Building2, color: 'bg-blue-600 text-white' },
-                { label: 'Registered Managers', value: totalManagers, sub: `${pendingManagersCount} pending requests`, icon: Users, color: 'bg-cyan-600 text-white' },
-                { label: 'Total Residents', value: totalResidents, sub: 'Active & verified students/guests', icon: UserPlus, color: 'bg-indigo-600 text-white' },
-                { label: 'Residency Fees Paid', value: `GHS ${totalFeesCollected.toLocaleString()}`, sub: 'Verified revenue collection', icon: DollarSign, color: 'bg-emerald-600 text-white' },
-                { label: 'Platform Revenue', value: `GHS ${totalMerchantFeesCollected.toLocaleString()}`, sub: `${activeMerchantCount} active student merchant plans`, icon: ShoppingBag, color: 'bg-amber-600 text-white' }
-              ].map((stat, idx) => {
+                { label: 'Residences in the Directory', value: overview.totalResidences, sub: `${overview.hostels} hostels, ${overview.hotels} hotels, ${overview.lounges} lounges`, icon: Building2, color: 'bg-blue-600 text-white' },
+                { label: 'Registered Managers', value: overview.managers, sub: `${overview.pendingManagerRequests} pending requests`, icon: Users, color: 'bg-cyan-600 text-white' },
+                { label: 'Total Residents', value: overview.residents, sub: 'Registered resident accounts', icon: UserPlus, color: 'bg-indigo-600 text-white' },
+                { label: 'Recent residence fees', value: `GHS ${overview.residenceFees.toLocaleString(undefined, { maximumFractionDigits: 2 })}`, sub: 'Verified live receipts after refunds', icon: DollarSign, color: 'bg-emerald-600 text-white' },
+                { label: 'Recent marketplace fees', value: `GHS ${overview.marketplaceFees.toLocaleString(undefined, { maximumFractionDigits: 2 })}`, sub: `${overview.activeStores} active stores`, icon: ShoppingBag, color: 'bg-amber-600 text-white' }
+              ].map(stat => {
                 const Icon = stat.icon;
                 return (
-                  <div key={idx} className="bg-sky-50/20 border border-sky-200/50 p-6 rounded-3xl backdrop-blur-2xl shadow-xl relative overflow-hidden flex flex-col justify-between">
+                  <div key={stat.label} className="bg-sky-50/20 border border-sky-200/50 p-6 rounded-3xl backdrop-blur-2xl shadow-xl relative overflow-hidden flex flex-col justify-between">
                     <div className="flex items-center justify-between mb-4">
                       <span className="text-xs font-bold text-slate-700 tracking-wider uppercase text-outline-sm">{stat.label}</span>
                       <div className={`w-10 h-10 rounded-2xl ${stat.color} flex items-center justify-center shadow-md`}>
@@ -745,43 +830,43 @@ export default function PageAdminDashboard() {
             </div>
 
             {/* Quick Actions & Recent Activities */}
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-              <div className="lg:col-span-2 bg-sky-50/20 border border-sky-200/50 p-8 rounded-3xl backdrop-blur-2xl shadow-xl space-y-6">
+            <div className={`grid grid-cols-1 gap-8 ${founder ? 'lg:grid-cols-3' : ''}`}>
+              <div className={`${founder ? 'lg:col-span-2' : ''} bg-sky-50/20 border border-sky-200/50 p-8 rounded-3xl backdrop-blur-2xl shadow-xl space-y-6`}>
                 <div className="flex items-center justify-between">
                   <h3 className="text-base font-bold text-slate-900 flex items-center space-x-2 text-outline-sm">
                     <Clock className="w-5 h-5 text-blue-600" />
                     <span>System Activities & Audit Log</span>
                   </h3>
-                  <button 
+                  {founder && <button
                     onClick={() => setActiveTab('managers')} 
                     className="text-xs text-blue-700 hover:text-blue-800 font-semibold flex items-center space-x-1 text-outline-sm"
                   >
                     <span>View all requests</span>
                     <ArrowRight className="w-3.5 h-3.5" />
-                  </button>
+                  </button>}
                 </div>
 
                 <div className="space-y-4">
-                  {activities.length > 0 ? (
-                    activities.slice(0, 5).map((act, i) => (
+                  {overview.activities.length > 0 ? (
+                    overview.activities.map((act, i) => (
                       <div key={i} className="flex items-start space-x-4 p-4 rounded-2xl bg-sky-100/30 border border-sky-200/40 backdrop-blur-md">
                         <div className="w-2 h-2 rounded-full bg-blue-600 mt-2" />
                         <div className="flex-1">
                           <p className="text-xs lg:text-sm text-slate-800 font-medium text-outline-sm">{act.text}</p>
-                          <span className="text-[10px] text-blue-700 font-semibold">{act.time || 'Just now'}</span>
+                          <time dateTime={act.time} className="text-[10px] text-blue-700 font-semibold">{new Date(act.time).toLocaleString()}</time>
                         </div>
                       </div>
                     ))
                   ) : (
                     <div className="text-center py-8 text-slate-500 text-xs text-outline-sm">
-                      No recent activities recorded. System is fully operational.
+                      No recent activity recorded.
                     </div>
                   )}
                 </div>
               </div>
 
               {/* Quick Admin Actions */}
-              <div className="bg-sky-50/20 border border-sky-200/50 p-8 rounded-3xl backdrop-blur-2xl shadow-xl space-y-6 flex flex-col justify-between">
+              {founder && <div className="bg-sky-50/20 border border-sky-200/50 p-8 rounded-3xl backdrop-blur-2xl shadow-xl space-y-6 flex flex-col justify-between">
                 <div>
                   <h3 className="text-base font-bold text-slate-900 mb-4 text-outline-sm">Quick Admin Actions</h3>
                   <div className="space-y-3">
@@ -813,10 +898,30 @@ export default function PageAdminDashboard() {
                   <p className="font-bold mb-1 text-outline-sm">Secure Admin Credential</p>
                   <p className="text-[11px] text-slate-700 font-medium">Administrator account secured under <span className="font-mono font-semibold text-blue-600">{user?.email || 'authenticated admin'}</span>.</p>
                 </div>
-              </div>
+              </div>}
             </div>
-          </div>
+          </section>
         )}
+
+        {activeTab === 'overview' && workspace && workspace !== 'founder' && <section className="rounded-3xl border border-blue-200 bg-white/70 p-6 sm:p-8">
+          <h2 className="text-2xl font-bold text-blue-950 sm:text-3xl">{workspaceHeadings[workspace]}</h2>
+          <dl className="mt-5 flex flex-wrap gap-x-10 gap-y-4">
+            {workspaceMetrics[workspace].map(({ label, value }) => value !== undefined && <div key={label}>
+              <dt className="text-xs font-semibold text-slate-700">{label}</dt>
+              <dd className="mt-1 text-xl font-bold text-blue-950">{value}</dd>
+            </div>)}
+          </dl>
+          <div className="mt-5 grid gap-3 sm:grid-cols-2">
+            {workspaceTabs.map(item =>
+              <button key={item.id} type="button" onClick={() => selectDestination(item.id)}
+                className="flex min-h-14 min-w-0 items-center gap-3 rounded-2xl border border-blue-200 bg-white/75 p-4 text-left text-sm font-semibold text-blue-950 transition-colors hover:bg-blue-50">
+                <item.icon size={21} className="shrink-0" aria-hidden="true" />
+                <span className="min-w-0 flex-1 break-words">{item.desktopLabel}</span>
+                <ArrowRight size={17} className="shrink-0" aria-hidden="true" />
+              </button>
+            )}
+          </div>
+        </section>}
 
         {/* TAB: ALL REGISTERED ACCOUNTS */}
         {activeTab === 'user_accounts' && !adminDirectoriesUnavailable && (
@@ -1330,7 +1435,7 @@ export default function PageAdminDashboard() {
                             {/* Action Buttons */}
                             <div className="flex items-center gap-2 shrink-0 flex-wrap">
                               {/* Unblock Button for Blocked Managers */}
-                              {(req.status === 'blocked' || req.isBlocked) && (
+                              {founder && (req.status === 'blocked' || req.isBlocked) && (
                                 <button
                                   type="button"
                                   onClick={() => handleUnblockManager(req.id, req.managerEmail)}
@@ -1412,7 +1517,7 @@ export default function PageAdminDashboard() {
                               )}
 
                               {/* Block Access button for approved managers */}
-                              {req.status === 'approved' && !req.isBlocked && (
+                              {founder && req.status === 'approved' && !req.isBlocked && (
                                 <button
                                   type="button"
                                   onClick={() => handleBlockManager(req.id, req.managerEmail, req.managerName)}
@@ -1557,10 +1662,10 @@ export default function PageAdminDashboard() {
         {activeTab === 'settings' && (
           <div className="space-y-6 animate-fadeIn relative z-10 max-w-4xl">
             <AppearanceSettings />
-            <AdminSettingsPanel />
-            <AdminCustomerService key={user?.id} onOpenApprovals={() => setActiveTab('governance')} onReviewAccount={report => { const account = allUsersData.users.find(account => account.id === report.targetContextId); setActiveTab('user_accounts'); if (account) setModerationTargetId(account.id); else triggerToast('Refresh Accounts and select the reported account using its account ID to open the required review.'); }} />
+            <AdminSettingsPanel section={founder ? 'all' : 'personal'} />
+            {founder && <AdminCustomerService key={user?.id} onOpenApprovals={() => setActiveTab('governance')} onReviewAccount={report => { const account = allUsersData.users.find(account => account.id === report.targetContextId); setActiveTab('user_accounts'); if (account) setModerationTargetId(account.id); else triggerToast('Refresh Accounts and select the reported account using its account ID to open the required review.'); }} />}
 
-            <button onClick={() => setActiveTab('governance')} className="w-full rounded-2xl border border-blue-200 bg-blue-50/60 p-5 text-left text-sm font-semibold text-blue-800">Open administrator roster and five-key wipe proposals</button>
+            <button onClick={() => setActiveTab('governance')} className="w-full rounded-2xl border border-blue-200 bg-blue-50/60 p-5 text-left text-sm font-semibold text-blue-800">Open Shared Approvals</button>
           </div>
         )}
 
@@ -1574,16 +1679,15 @@ export default function PageAdminDashboard() {
                   <Bell className="w-6 h-6" />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <h3 className="text-xl font-bold text-slate-900">Notifications & Admin Board Desk</h3>
-                  <p className="text-xs text-slate-500">Review manager requests, process operational notices, and manage property verification alerts.</p>
+                  <h3 className="text-xl font-bold text-slate-900">{housing ? 'Notifications & Admin Board Desk' : 'Notifications'}</h3>
                 </div>
               </div>
 
             </div>
 
-            {notifications.length > 0 && <section className="rounded-3xl border border-blue-100 bg-white/75 p-5 shadow-sm backdrop-blur-xl"><div className="mb-3 flex flex-wrap items-center justify-between gap-3"><p className="flex min-w-0 flex-wrap items-center gap-2 text-sm font-extrabold text-slate-900"><Bell className="h-4 w-4 text-blue-600" />Live operational alerts {unreadCount > 0 && <span className="rounded-full bg-blue-600 px-2 py-0.5 text-[10px] text-white">{unreadCount} new</span>}</p><button onClick={() => refreshNotifications()} className="text-xs font-bold text-blue-700">Refresh</button></div><div className="space-y-2">{notifications.map((notification: any) => <button key={notification.id} data-notification-id={notification.id} onClick={() => { void markAsRead(notification.id); if (notification.category === 'support' && /^\/(?:help\?ticket=[a-f0-9-]{36}|customer-service(?:\?ticket=[a-f0-9-]{36})?)$/.test(notification.link || '')) { navigate(notification.link); return; } if (notification.link === 'verification-officers') { setActiveTab('managers'); setManagerSubTab('officers'); } else if (notification.link === 'residence_changes') setActiveTab('notifications'); else if (notification.module === 'admin_governance') setActiveTab('governance'); else if (notification.module === 'admin_settings') setActiveTab('settings'); }} className="block w-full rounded-2xl border border-blue-100 bg-blue-50/60 p-3 text-left"><p className="text-xs font-bold text-slate-900">{notification.title}{!notification.read && <span className="ml-2 text-blue-600">• New</span>}</p><p className="mt-1 text-xs text-slate-600">{notification.message}</p></button>)}</div></section>}
+            {notifications.length > 0 && <section className="rounded-3xl border border-blue-100 bg-white/75 p-5 shadow-sm backdrop-blur-xl"><div className="mb-3 flex flex-wrap items-center justify-between gap-3"><p className="flex min-w-0 flex-wrap items-center gap-2 text-sm font-extrabold text-slate-900"><Bell className="h-4 w-4 text-blue-600" />Live operational alerts {unreadCount > 0 && <span className="rounded-full bg-blue-600 px-2 py-0.5 text-[10px] text-white">{unreadCount} new</span>}</p><button onClick={() => refreshNotifications()} className="text-xs font-bold text-blue-700">Refresh</button></div><div className="space-y-2">{notifications.map((notification: any) => <button key={notification.id} data-notification-id={notification.id} onClick={() => { void markAsRead(notification.id); if (support && notification.category === 'support' && /^\/(?:help\?ticket=[a-f0-9-]{36}|customer-service(?:\?ticket=[a-f0-9-]{36})?)$/.test(notification.link || '')) { navigate(notification.link); return; } if (housing && notification.link === 'verification-officers') { setActiveTab('managers'); setManagerSubTab('officers'); } else if (notification.link === 'residence_changes') setActiveTab('notifications'); else if (notification.module === 'admin_governance') setActiveTab('governance'); else if (notification.module === 'admin_settings') setActiveTab(workspace === 'platform' ? 'platform' : workspace === 'finance' ? 'finance' : 'settings'); }} className="block w-full rounded-2xl border border-blue-100 bg-blue-50/60 p-3 text-left"><p className="text-xs font-bold text-slate-900">{notification.title}{!notification.read && <span className="ml-2 text-blue-600">• New</span>}</p><p className="mt-1 text-xs text-slate-600">{notification.message}</p></button>)}</div></section>}
             {/* PENDING RESIDENCE VERIFICATION ALERTS */}
-            {pendingHostelsCount > 0 && (
+            {housing && pendingHostelsCount > 0 && (
               <div className="bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200 p-6 rounded-3xl backdrop-blur-xl shadow-lg space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-amber-200/60 pb-3">
                   <div className="flex min-w-0 flex-1 items-center gap-3">
@@ -1643,6 +1747,7 @@ export default function PageAdminDashboard() {
               </div>
             )}
 
+            {housing && <>
             {/* Manager Requests */}
             <div className="flex items-center gap-2 p-1.5 bg-slate-200/70 border border-slate-300/60 rounded-2xl w-fit">
 
@@ -1666,7 +1771,9 @@ export default function PageAdminDashboard() {
             {/* VERIFIED STAFFS CREDENTIAL REVIEW SECTION */}
 
             {notifSubTab === 'manager_requests' && <AdminResidenceRequests />}
+            </>}
 
+            {founder && <>
             {/* REGISTERED RESIDENTS OVERVIEW */}
             <div className="bg-white/90 border border-blue-200/80 p-6 rounded-3xl backdrop-blur-xl shadow-xl space-y-4">
               <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between border-b border-blue-100 pb-4 gap-3">
@@ -1739,6 +1846,7 @@ export default function PageAdminDashboard() {
                 </div>
               )}
             </div>
+            </>}
           </div>
         )}
 
@@ -1768,7 +1876,7 @@ export default function PageAdminDashboard() {
                 </div>
 
                 {/* Sub-tab Toggle */}
-                <div className="flex items-center p-1 bg-slate-100 rounded-2xl border border-slate-200">
+                <div className="flex flex-wrap items-center p-1 bg-slate-100 rounded-2xl border border-slate-200">
                   <button
                     type="button"
                     onClick={() => setAdminMarketSubTab('applications')}
@@ -1797,11 +1905,13 @@ export default function PageAdminDashboard() {
                       {digitalMarketStores.length}
                     </span>
                   </button>
+                  <button type="button" className="pv-secondary-action min-h-11 rounded-xl px-3 text-xs font-bold"
+                    aria-pressed={adminMarketSubTab === 'offers'} onClick={() => setAdminMarketSubTab('offers')}>Offer reviews</button>
                 </div>
               </div>
 
               {/* Stats Summary */}
-              <div className="grid grid-cols-1 sm:grid-cols-5 gap-4 pt-2">
+              <div className={"grid grid-cols-1 gap-4 pt-2 sm:grid-cols-2 " + (founder ? "xl:grid-cols-5" : "xl:grid-cols-4")}>
                 <div className="p-4 bg-slate-50 border border-slate-200 rounded-2xl">
                   <div className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">Total Applications</div>
                   <div className="text-2xl font-black text-slate-900 mt-1">{digitalMarketApps.length}</div>
@@ -1818,15 +1928,17 @@ export default function PageAdminDashboard() {
                   <div className="text-[10px] font-extrabold text-rose-800 uppercase tracking-wider">Banned / Disabled Stores</div>
                   <div className="text-2xl font-black text-rose-900 mt-1">{digitalMarketStores.filter(s => s.isBanned).length}</div>
                 </div>
-                <div className="p-4 bg-amber-50 border border-amber-200 rounded-2xl">
-                  <div className="text-[10px] font-extrabold text-amber-900 uppercase tracking-wider">Platform Revenue</div>
+                {founder && <div className="p-4 bg-amber-50 border border-amber-200 rounded-2xl">
+                  <div className="text-[10px] font-extrabold text-amber-900 uppercase tracking-wider">Recent marketplace fees</div>
                   <div className="text-2xl font-black text-amber-950 mt-1">GHS {totalMerchantFeesCollected.toLocaleString()}</div>
-                </div>
+                </div>}
               </div>
             </div>
 
             {/* SUB TAB 1: APPLICATIONS */}
-            <AdminPaymentReversals key={user.id} />
+            {adminMarketSubTab !== 'offers' && founder && <AdminPaymentReversals key={user.id} />}
+            {adminMarketSubTab !== 'offers' && !founder && <AdminReportReview marketplaceOnly onOpenApprovals={() => setActiveTab('governance')} />}
+            {adminMarketSubTab === 'offers' && canAdminister(adminSlot, 'marketplace') && user?.id && <AdminMarketOffers key={user.id} account={user.id} />}
             {adminMarketSubTab === 'applications' && (
               <div className="bg-white/90 border border-blue-200/80 p-6 rounded-3xl backdrop-blur-xl shadow-xl space-y-4">
                 <h4 className="text-sm font-extrabold text-slate-900 uppercase tracking-wider flex items-center gap-2">
@@ -1919,7 +2031,7 @@ export default function PageAdminDashboard() {
                           <th className="p-3">University</th>
                           <th className="p-3">Category</th>
                           <th className="p-3">Status</th>
-                          <th className="p-3 text-right">Account Access</th>
+                          {founder && <th className="p-3 text-right">Account Access</th>}
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100 font-medium">
@@ -1936,7 +2048,7 @@ export default function PageAdminDashboard() {
                                 {(store.statusLabel)}
                               </span>
                             </td>
-                            <td className="p-3 text-right">
+                            {founder && <td className="p-3 text-right">
                               <button
                                 type="button"
                                 disabled={((!store.isCurrent || store.accountStatus==='closed'))}
@@ -1958,7 +2070,7 @@ export default function PageAdminDashboard() {
                               >
                                 {('Review account access')}
                               </button>
-                            </td>
+                            </td>}
                           </tr>
                         ))}
                       </tbody>
@@ -2928,7 +3040,6 @@ export default function PageAdminDashboard() {
         isOpen={showLogoutConfirm}
         onClose={() => setShowLogoutConfirm(false)}
         onConfirm={confirmLogout}
-        userRole={adminSlot ? `Administrator #${adminSlot}` : 'Administrator'}
         userName={user?.name || 'Administrator'}
       />
 

@@ -1,6 +1,7 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '../context/AuthContext';
+import { administratorTitle } from '../lib/administratorTitles';
 import { safeJson } from '../lib/api';
 import { sessionFetch } from '../lib/session';
 import DashboardOverlay from './DashboardOverlay';
@@ -114,7 +115,7 @@ export default function AccountDeletionHistory({ onApplied }: { onApplied: () =>
           <p className="text-sm">{count} of 2 required approvals · Expires {date(entry.deadline)}</p>
           <p className="text-sm capitalize">Affected portals · {entry.portals?.join(', ')}</p>
           <ul className="space-y-1 text-xs text-slate-600">
-            {entry.votes.map(vote=><li key={vote.slot}>Administrator {vote.slot} {vote.decision} on {date(vote.at)}</li>)}
+            {entry.votes.map(vote=><li key={vote.slot}>{administratorTitle(vote.slot)} · {vote.decision} on {date(vote.at)}</li>)}
           </ul>
           {history.data.ready&&<div className="flex flex-wrap gap-2">
             {!entry.votes.some(vote=>vote.own)&&<>

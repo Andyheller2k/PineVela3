@@ -24,6 +24,8 @@ export function accountFeaturesForRequest(method:string,path:string):AccountFeat
   features.push('subaccounts','rooms');
  if(method.toUpperCase()==='POST'&&p==='/api/digital-market/orders')features.push('orders');
  if(p.startsWith('/api/digital-market/products')||['/api/storage/upload-market-image','/api/storage/upload-market-images'].includes(p))features.push('publishing');
+ if(method.toUpperCase()==='POST'&&p==='/api/digital-market/my-offers')features.push('publishing');
+ if(method.toUpperCase()==='PATCH'&&p==='/api/digital-market/my-offers/price')features.push('publishing');
  if(method.toUpperCase()==='POST'&&['/api/issue-reports','/api/storage/upload-maintenance-image'].includes(p))features.push('maintenance');
  return [...new Set(features)];
 }

@@ -3,6 +3,7 @@ import type {PoolClient} from 'pg';
 import type {SupabaseDatabase} from './db.js';
 import {notify} from './notifications.js';
 import {PLATFORM_TERMS} from '../legalPolicy.js';
+import {canAdminister} from '../administratorWorkspace.js';
 import {privatePushBody,pushOpenPath,pushTitle} from '../devicePushPolicy.js';
 import {pushConfiguration,sendDevicePush,type PushMessage,type DeliveryResult} from './devicePushProvider.js';
 
@@ -61,23 +62,27 @@ export async function claimPushJobs(c:PoolClient,limit=12){
 }
 
 export async function pushJobMessage(c:PoolClient,id:string,lease:string):Promise<{platform:string;endpoint:any;endpointHash:string;message:PushMessage}|null>{
-  const row=(await c.query(`select n.id,n.title,n.category,n.link,b.context_id,c.kind,i.platform,i.endpoint,i.endpoint_sha256,
+  const row=(await c.query(`select n.id,n.title,n.category,n.link,b.context_id,c.kind,m.slot as administrator_slot,i.platform,i.endpoint,i.endpoint_sha256,
     p.kind as discovery,p.subject_id,
     exists(select 1 from private.support_memberships m where m.context_id=c.id and m.status='active') as support_operator
     from private.device_push_jobs j join private.device_push_bindings b on b.id=j.binding_id and b.installation_id=j.installation_id
     join private.device_push_installations i on i.id=b.installation_id
     join public.account_contexts c on c.id=b.context_id
+    left join public.admin_memberships m on m.context_id=c.id and m.status='active'
     join public.notifications n on n.id=j.notification_id
     join public.notification_recipients r on r.notification_id=n.id and r.context_id=b.context_id
     left join private.device_push_publications p on p.notification_id=n.id
     where j.id=$1 and j.lease_id=$2 and j.state='processing' and j.expires_at>clock_timestamp()
       and n.created_at>=b.enabled_at and ${PUSH_BINDING_ALLOWED}
+      and (c.kind <> 'admin' or n.category is distinct from 'issue_report')
       and case n.category when 'discover_market' then b.marketplace when 'discover_residence' then b.residences else b.account_alerts end`,[id,lease])).rows[0];
   if(!row)return null;
   let kind=row.kind,body=privatePushBody(kind,row.category),image:string|undefined;
   if(typeof row.link==='string'&&row.link.startsWith('/customer-service')){
     if(!row.support_operator&&kind!=='admin')return null;
-    kind='feedback';body=privatePushBody(kind,row.category);
+    if(row.support_operator||canAdminister(row.administrator_slot,'support')){
+      kind='feedback';body=privatePushBody(kind,row.category);
+    }
   }
   if(row.discovery){
     // One discovery alert per device, even when several of its account portals

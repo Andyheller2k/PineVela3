@@ -429,7 +429,7 @@ function OfficerWorkspace() {
       </header>
 
       {/* Content Container */}
-      <div className="w-full max-w-6xl z-10">
+      <div data-mobile-product-icons className="w-full max-w-6xl z-10">
           <div className="space-y-6">
             {activeTab === 'options' ? (
               /* Officer Options & Profile Picture Tab */

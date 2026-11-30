@@ -280,7 +280,7 @@ export function installAccountReviews(app:Express,auth:SupabaseAuth) {
   const service=new SupabaseAccountReviews(auth);
   const checked=(req:AuthRequest)=>checkAccountReviewContext(req.actor,req.headers['x-pinevela-account-context']);
   app.get('/api/admin/all-users',auth.require(['admin']),route(async(req,res)=>{checked(req);res.json(await auth.db.authorizedRead(req.actor,['admin'],c=>accountDirectory(c,req.actor)));}));
-  app.post('/api/admin/manager-closure-requests/:id/review',auth.require(['admin']),route(async(req,res)=>{
+  app.post('/api/admin/manager-closure-requests/:id/review',auth.require(['admin'], 'housing'),route(async(req,res)=>{
     checked(req);if(Object.keys(req.query).length)throw new ApiError(400,'Account selectors are not accepted.');
     bodyFields(req.body,['privateKey','fingerprint']);const id=uuid(req.params.id),grant=await service.grant(req.actor,req.body.privateKey);
     res.json(await auth.db.authorizedSystem(req.actor,['admin'],async c=>{
@@ -293,7 +293,7 @@ export function installAccountReviews(app:Express,auth:SupabaseAuth) {
     }));
   }));
   app.post('/api/admin/governance/accounts',auth.require(['admin']),route(async(req,res)=>{checked(req);res.json(await service.propose(req.actor,req.body));}));
-  app.post('/api/admin/governance/accounts/:id/vote',auth.require(['admin']),route(async(req,res)=>{checked(req);res.json(await service.vote(req.actor,req.params.id,req.body));}));
+  app.post('/api/admin/governance/accounts/:id/vote',auth.require(['admin'], 'shared'),route(async(req,res)=>{checked(req);res.json(await service.vote(req.actor,req.params.id,req.body));}));
   app.post('/api/admin/governance/accounts/:id/apply',auth.require(['admin']),route(async(req,res)=>{checked(req);res.json(await service.apply(req.actor,req.params.id,req.body));}));
   app.post('/api/admin/governance/accounts/:id/final-reject',auth.require(['admin']),route(async(req,res)=>{checked(req);res.json(await service.rejectFinal(req.actor,req.params.id,req.body));}));
 }

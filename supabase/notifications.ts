@@ -4,18 +4,27 @@ import { ApiError, uuid, type VerifiedActor } from './db.js';
 import { SupabaseAuth, type AuthRequest } from './auth.js';
 import { checkAccountUpdateContext, readCurrentAccountAccess } from './accountAccess.js';
 import { readRecoveryNotice } from './platformMaintenance.js';
+import { queueNotificationEmail } from './notificationEmail.js';
 const route = (work: (req: AuthRequest, res: any) => Promise<unknown>): RequestHandler => (req, res, next) => { work(req as AuthRequest, res).catch(next); };
 
 /** Call within the same authorized transaction that changes the workflow state. */
-export async function notify(client: PoolClient, recipients: string[], notice: { category: string; title: string; message: string; sender?: string; link?: string; adminMessageType?: string; orderId?:string }) {
+export async function notify(client: PoolClient, recipients: string[], notice: { category: string; title: string; message: string; sender?: string; link?: string; adminMessageType?: string; orderId?:string; maintenanceEmail?: string }) {
   const ids = [...new Set(recipients)];
   if (!ids.length) return;
   const { rows: [record] } = await client.query(`insert into public.notifications(sender_context_id,category,title,message,link,admin_message_type)
     values ($1,$2,$3,$4,$5,$6) returning id`, [notice.sender || null, notice.category, notice.title, notice.message, notice.link || null, notice.adminMessageType || null]);
   if(notice.orderId)await client.query('update public.notifications set market_order_id=$2 where id=$1',[record.id,uuid(notice.orderId)]);
   await client.query('insert into public.notification_recipients(notification_id,context_id) select $1,unnest($2::uuid[])', [record.id, ids]);
+  if (notice.category === 'admin_message' || notice.category === 'issue_report' && notice.maintenanceEmail)
+    await queueNotificationEmail(client, record.id, notice.maintenanceEmail);
   await client.query("select pg_notify('pinevela_notifications',id::text) from unnest($1::uuid[]) id", [ids]);
   return record.id;
+}
+export async function notifyAdministrators(client: PoolClient, notice: Parameters<typeof notify>[2]) {
+  const { rows } = await client.query<{ id: string }>(`select x.id from public.admin_memberships m
+    join public.account_contexts x on x.id=m.context_id
+    where m.status='active' and x.status='active' and x.kind='admin'`);
+  return notify(client, rows.map(row => row.id), notice);
 }
 export async function notifyPrimaryOwner(client: PoolClient, applicantContext: string, notice: Parameters<typeof notify>[2]) {
   const { rows } = await client.query(`select primary_context.id from public.account_contexts applicant
@@ -26,9 +35,11 @@ export async function notifyPrimaryOwner(client: PoolClient, applicantContext: s
 export async function readNotifications(client: PoolClient, actor: VerifiedActor, market = false) {
   const rows = (await client.query(`select n.*, r.read_at, r.popup_acknowledged_at from public.notifications n
     join public.notification_recipients r on r.notification_id=n.id where r.context_id=$1
-    and ($2::boolean=false or n.category like 'market%' or n.category in('admin_message','support','discover_market','discover_residence','device_test')) order by n.created_at desc,n.id limit 500`, [actor.contextId, market])).rows;
+    and ($3 <> 'admin' or n.category is distinct from 'issue_report')
+    and ($2::boolean=false or n.category like 'market%' or n.category in('admin_message','system_announcement','support','discover_market','discover_residence','device_test')) order by n.created_at desc,n.id limit 500`, [actor.contextId, market, actor.kind])).rows;
   return rows.map(n => ({ id: n.id, title: n.title, message: n.message, type: n.admin_message_type || n.category, category: n.category,
     date: n.created_at, read: n.read_at !== null, link: n.link, adminMessage: n.category === 'admin_message',
+    ...(actor.kind === 'admin' ? { ownAction: n.sender_context_id === actor.contextId } : {}),
     module: ['admin_settings','admin_governance'].includes(n.category) ? n.category : undefined,
     orderId:n.market_order_id||undefined,marketChat:n.category==='market_message',messageId:n.market_message_id || n.id,marketRatingId:n.market_review_id || undefined }));
 }

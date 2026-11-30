@@ -6,13 +6,35 @@ copying or backing up the project.
 
 ## Latest signed APK
 
+[PineVela 1.0, build 10](pinevela-1.0-build-10-20261130.apk) includes the compact
+landing catalogue, map pins for item publishing, combined offer submissions,
+and early seller plan prompts. It also includes the pinned Market and
+Residences search bars, the Nearby map help dialog, and the compact retry
+notice. The signing certificate matches build 9. APK integrity, bundled
+assets, 11 Android unit tests, and 47 mobile tests passed.
+[Verification details](pinevela-release-20261130-build-10.json)
+
+## Previous signed APKs
+
+[PineVela 1.0, build 9](pinevela-1.0-build-9-20261130.apk) includes the compact
+mobile Market toolbar, smaller colored category pills, and glass icon styling
+inside the mobile manager, resident, staff, admin, merchant, and verification
+pages. The release certificate matches build 8. Signature, 16 KiB alignment,
+bundled assets, 11 Android unit tests, and 47 mobile tests passed.
+[Verification details](pinevela-release-20261130-build-9.json)
+
+[PineVela 1.0, build 6](pinevela-1.0-build-6-20261129.apk) includes the CTO
+support and platform announcement controls and removes the Repairs tab from
+administrator workspaces. The signing certificate matches the previous release.
+The APK passed signature, 16 KiB alignment and bundled-asset checks, 11 Android
+unit tests and 47 mobile-flow tests.
+[Verification details](pinevela-release-20261129-build-6.json)
+
 [PineVela 1.0, November 27](pinevela-1.0-production-candidate-20261127.apk)
 includes the redesigned launcher icon, launch screen and in-app branding.
 The APK passed signature, 16 KiB alignment and bundled-asset checks.
 [Android bundle](pinevela-1.0-production-candidate-20261127.aab) ·
 [Artifact checksums](pinevela-release-20261127.json)
-
-## Previous signed APKs
 
 [PineVela 1.0, build 4](pinevela-1.0-build-4-20261125.apk) includes the themed
 More menu, compact admin residence cards and account deletion. It uses the same

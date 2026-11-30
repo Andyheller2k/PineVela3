@@ -13,6 +13,7 @@ import { callCompanionInference, companionProviderReady } from './companionInfer
 import { assertCompanionProviderConsent, companionProviderDisclosure } from './companionConsent.js';
 import { companionAnswer, companionScopeReply } from './companionScope.js';
 import { companionRecordedStatusAnswer, companionSubmissionResult, isCompanionSubmissionQuestion } from './companionSubmissions.js';
+import { companionNotificationResult, isCompanionNotificationQuestion } from './companionNotifications.js';
 import { reserveCompanionAllowance, settleCompanionAllowance } from './companionAllowance.js';
 
 const pool = new WorkPool(2, 2);
@@ -33,8 +34,11 @@ const profileHeaders = (req: AuthRequest) => {
   if (req.headers['x-pinevela-profile-context'] !== req.actor.contextId)
     throw new ApiError(409, 'Your active account changed. Reopen your companion.');
 };
+function hasOnlyFields(value: unknown, fields: string[]): value is Record<string, unknown> {
+  return !!value && typeof value === 'object' && !Array.isArray(value) && Object.keys(value).every(k => fields.includes(k));
+}
 function only(value: unknown, fields: string[]) {
-  if (!value || typeof value !== 'object' || Array.isArray(value) || Object.keys(value).some(k => !fields.includes(k)))
+  if (!hasOnlyFields(value, fields))
     throw new ApiError(400, 'Unsupported companion fields.');
 }
 function settings(row: any): CompanionPreferences {
@@ -90,17 +94,18 @@ export async function callCompanionModel(messages: any[], allowTools = true, sig
   return callCompanionInference(messages, tools, signal, allowTools);
 }
 
-function toolArgs(call: any) {
-  if (!call?.function || typeof call.id !== 'string' || call.id.length > 160 || typeof call.function.arguments !== 'string' || call.function.arguments.length > 1000)
-    throw new ApiError(502, 'Your companion could not complete that lookup.');
-  try { return JSON.parse(call.function.arguments); } catch { throw new ApiError(502, 'Your companion could not complete that lookup.'); }
+class InvalidCompanionLookup extends Error {}
+function toolArgs(call: any): unknown {
+  if (!call?.function || typeof call.id !== 'string' || !call.id || call.id.length > 160 || typeof call.function.arguments !== 'string' || call.function.arguments.length > 1000)
+    throw new InvalidCompanionLookup();
+  try { return JSON.parse(call.function.arguments); } catch { throw new InvalidCompanionLookup(); }
 }
-export async function companionLookup(auth: SupabaseAuth, actor: VerifiedActor, name: string, args: any): Promise<{ summary: unknown; cards: CompanionCard[]; answer?: string }> {
+export async function companionLookup(auth: SupabaseAuth, actor: VerifiedActor, name: string, args: unknown): Promise<{ summary: unknown; cards: CompanionCard[]; answer?: string }> {
   if (name === 'search_marketplace') {
-    only(args, ['query', 'maxPrice']);
-    if (typeof args.query !== 'string' || args.query.length > 100 || /[\u0000-\u001f]/.test(args.query)
+    if (!hasOnlyFields(args, ['query', 'maxPrice'])
+      || typeof args.query !== 'string' || args.query.length > 100 || /[\u0000-\u001f]/.test(args.query)
       || args.maxPrice !== undefined && (typeof args.maxPrice !== 'number' || !Number.isFinite(args.maxPrice) || args.maxPrice < 0 || args.maxPrice > 100000000))
-      throw new ApiError(502, 'Please try a shorter search and a valid budget.');
+      throw new InvalidCompanionLookup();
     await auth.db.readActor(actor, async () => undefined);
     const words = args.query.replace(/[%_\\]/g, '').trim().split(/\s+/).filter(Boolean).slice(0, 6);
     const rows = await auth.db.publicRows(`select l.id,l.title,l.category,l.price,l.currency,s.name as store_name,
@@ -115,14 +120,13 @@ export async function companionLookup(auth: SupabaseAuth, actor: VerifiedActor, 
       ...(typeof r.image === 'string' && r.image.startsWith('/api/media/') ? { image: r.image } : {}) }));
     return { summary: { matches: cards.map(c => ({ title: c.title, price: c.price, currency: c.currency })), availability: 'Live at lookup time; confirm current availability in the item page.' }, cards };
   }
-  only(args, []);
+  if (!hasOnlyFields(args, [])) throw new InvalidCompanionLookup();
   if (name === 'get_my_notifications') {
     return auth.db.readActor(actor, async c => {
-      const { rows } = await c.query(`select n.title,n.category,n.created_at,count(*) over()::int as total
+      const { rows } = await c.query(`select n.title,n.created_at,count(*) over()::int as total
         from public.notification_recipients r join public.notifications n on n.id=r.notification_id
         where r.context_id=$1 and r.read_at is null order by n.created_at desc,n.id limit 5`, [actor.contextId]);
-      return { summary: { unreadCount: rows[0]?.total || 0, shownInPrivateCards: rows.length, markedRead: false },
-        cards: rows.map(n => ({ kind: 'notification' as const, title: n.title, detail: 'Unread · ' + new Date(n.created_at).toLocaleDateString('en-GB'), href: '/user/dashboard?tab=notifications' })) };
+      return companionNotificationResult(rows);
     });
   }
   if (name === 'get_my_submission_status') {
@@ -135,7 +139,7 @@ export async function companionLookup(auth: SupabaseAuth, actor: VerifiedActor, 
       return companionSubmissionResult(registrations, seller, merchantAccount);
     });
   }
-  throw new ApiError(502, 'Your companion requested an unavailable function. Please rephrase.');
+  throw new InvalidCompanionLookup();
 }
 export async function reserveCompanionTurn(auth: SupabaseAuth, actor: VerifiedActor, requestId: string) {
   return auth.db.authorizedSystem(actor, primary, async c => {
@@ -166,7 +170,7 @@ export async function cleanupFailedCompanionTurn(auth: SupabaseAuth, actor: Veri
     return { released: !!released.rowCount, tokensReleased };
   });
 }
-export function installCompanion(app: Express, auth: SupabaseAuth) {
+export function installCompanion(app: Express, auth: SupabaseAuth, reply = callCompanionModel) {
   app.get('/api/companion', auth.require(primary), route(async (req, res) => {
     profileHeaders(req);
     res.json(await auth.db.readActor(req.actor, c => companionState(c, req.actor)));
@@ -209,35 +213,52 @@ export function installCompanion(app: Express, auth: SupabaseAuth) {
         try {
           signal.throwIfAborted();
           let content = companionScopeReply(text, state!.preferences.companion), cards: CompanionCard[] = [];
-          if (!content && isCompanionSubmissionQuestion(text)) {
-            const looked = await companionLookup(auth, req.actor, 'get_my_submission_status', {});
+          const personalLookup = !content && (isCompanionNotificationQuestion(text) ? 'get_my_notifications'
+            : isCompanionSubmissionQuestion(text) ? 'get_my_submission_status' : null);
+          if (personalLookup) {
+            const looked = await companionLookup(auth, req.actor, personalLookup, {});
             content = looked.answer;
             cards = looked.cards;
           }
           if (!content) {
-            const history = state!.turns.filter(t => t.companion === state!.preferences.companion && !t.cards.some(c => c.kind === 'status')).slice(-2)
+            const history = state!.turns.filter(t => t.companion === state!.preferences.companion
+              && !t.cards.some(c => c.kind === 'status' || c.kind === 'notification')
+              && !isCompanionNotificationQuestion(t.user)).slice(-2)
               .flatMap(t => [{ role: 'user', content: t.user.slice(0, 500) }, { role: 'assistant', content: t.answer.slice(0, 700) }]);
             const messages: any[] = [{ role: 'system', content: companionInstructions(state!.preferences, state!.firstName, text) }, ...history, { role: 'user', content: text }];
-            const first = await callCompanionModel(messages, true, signal); used += Number(first.usage?.total_tokens || 4000);
+            const first = await reply(messages, true, signal);
+            used += Number(first.usage?.total_tokens || 4000);
             let answer = first.choices[0].message;
+            let lookupFailed = false;
             if (answer.tool_calls?.length) {
-              if (answer.tool_calls.length > 2) throw new ApiError(502, 'Please ask for one lookup at a time.');
-              // Never preserve or return provider reasoning traces.
-              messages.push({ role: 'assistant', content: answer.content || null, tool_calls: answer.tool_calls });
-              let verifiedStatusAnswer: string | undefined;
-              for (const call of answer.tool_calls) {
-                signal.throwIfAborted();
-                const looked = await companionLookup(auth, req.actor, call.function?.name, toolArgs(call));
-                cards.push(...looked.cards);
-                if (looked.answer) verifiedStatusAnswer = looked.answer;
-                messages.push({ role: 'tool', tool_call_id: call.id, content: JSON.stringify(looked.summary) });
+              const continuation = [...messages, { role: 'assistant', content: answer.content || null, tool_calls: answer.tool_calls }];
+              try {
+                if (answer.tool_calls.length > 2 || new Set(answer.tool_calls.map((call: any) => call?.id)).size !== answer.tool_calls.length)
+                  throw new InvalidCompanionLookup();
+                for (const call of answer.tool_calls) {
+                  signal.throwIfAborted();
+                  const looked = await companionLookup(auth, req.actor, call?.function?.name, toolArgs(call));
+                  cards.push(...looked.cards);
+                  if (looked.answer) content = looked.answer;
+                  continuation.push({ role: 'tool', tool_call_id: call.id, content: JSON.stringify(looked.summary) });
+                }
+              } catch (error) {
+                if (!(error instanceof InvalidCompanionLookup)) throw error;
+                lookupFailed = true;
+                content = '';
+                cards = [];
               }
-              if (verifiedStatusAnswer) content = verifiedStatusAnswer;
-              else {
-                const second = await callCompanionModel(messages, false, signal); used += Number(second.usage?.total_tokens || 4000); answer = second.choices[0].message;
+              if (!content) {
+                const followUp = lookupFailed
+                  ? [{ ...messages[0], content: messages[0].content + '\nThe lookup was unavailable. Reply normally to casual chat or requests the app guide can answer. If live data is needed, explain that the lookup was unavailable and ask the user to rephrase. Do not infer live results from earlier replies.' }, ...messages.slice(1)]
+                  : continuation;
+                const second = await reply(followUp, false, signal);
+                used += Number(second.usage?.total_tokens || 4000);
+                answer = second.choices[0].message;
               }
             }
             if (!content) content = typeof answer.content === 'string' ? companionAnswer(answer.content, state!.preferences) : '';
+            if (!content && lookupFailed) content = 'I couldn’t complete that lookup. Could you ask in a different way?';
           }
           if (!content) throw new ApiError(502, 'Your companion did not finish that reply. Please try again.');
           const responseText = content;

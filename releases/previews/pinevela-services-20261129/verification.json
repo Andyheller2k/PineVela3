@@ -1,0 +1,49 @@
+{
+  "productionConnected": false,
+  "methods": [
+    {
+      "width": 393,
+      "theme": "light",
+      "columns": 2,
+      "rows": 6,
+      "cardOrder": true,
+      "serviceSearch": true,
+      "wishlist": true,
+      "pagination": true,
+      "touch": true
+    },
+    {
+      "width": 393,
+      "theme": "dark",
+      "columns": 2,
+      "rows": 6,
+      "cardOrder": true,
+      "serviceSearch": true,
+      "wishlist": true,
+      "pagination": true,
+      "touch": true
+    },
+    {
+      "width": 1366,
+      "theme": "light",
+      "columns": 5,
+      "rows": 3,
+      "cardOrder": true,
+      "serviceSearch": true,
+      "wishlist": true,
+      "pagination": true,
+      "touch": false
+    },
+    {
+      "width": 320,
+      "theme": "dark",
+      "columns": 2,
+      "rows": 6,
+      "cardOrder": true,
+      "serviceSearch": true,
+      "wishlist": true,
+      "pagination": true,
+      "touch": true
+    }
+  ]
+}

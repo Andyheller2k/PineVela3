@@ -47,7 +47,7 @@ function MessageGateway() {
   }
   return <section aria-label="Admin Message Gateway" className="space-y-5 rounded-3xl border border-blue-200 bg-white/70 p-5 text-slate-900">
     <h2 className="text-xl font-bold">Message Gateway</h2>
-    <p className="text-sm">Send an announcement to selected accounts. Each recipient receives a notification and a popup they can dismiss once. Role groups reach only that account type.</p>
+    <p className="text-sm">Send an announcement from PineVela Team. Selected accounts receive a notification and a dismissible popup. Verified email addresses are queued for email delivery.</p>
     {error && <p role="alert" className="text-red-700">{error.message}</p>}
     {isPending && <p role="status">Loading recipient accounts…</p>}
     <fieldset disabled={busy} className="space-y-5">
@@ -61,6 +61,6 @@ function MessageGateway() {
     {preview && <div className="space-y-3 rounded-xl bg-blue-50 p-4"><p className="font-semibold">Delivery preview: {preview.count} distinct accounts</p>{Object.entries(preview.counts).map(([role, count]) => <p key={role} className="text-sm">{role}: {String(count)}</p>)}<button className={button} disabled={busy || !title.trim() || !message.trim()} onClick={() => act(true)}>{busy ? 'Sending…' : 'Send announcement'}</button></div>}
     </fieldset>
     {failure && <p role="alert" className="text-red-700">{failure}</p>}
-    {receipt && <p role="status" className="rounded-xl bg-blue-50 p-4">Announcement delivered to {receipt.count} accounts.</p>}
+    {receipt && <p role="status" className="rounded-xl bg-blue-50 p-4">Announcement sent to {receipt.count} in-app inboxes. Emails are delivered separately.</p>}
   </section>;
 }

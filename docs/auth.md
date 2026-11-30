@@ -639,8 +639,8 @@ in separately. Email confirmation must remain enabled. See [Supabase signup beha
 
 Existing registered addresses cannot be adopted through email equality. Rehiring an
 existing closed staff identity and verified email changes remain explicit migration gates.
-Self-profile edits currently allow display name and phone only. Suspension, removal and
-resignation revoke staff portal bindings. Ended employment is retained with maintenance
+Self-profile edits currently allow display name and phone only. Suspension and removal
+revoke staff portal bindings. Ended employment is retained with maintenance
 history; restoration after suspension requires a fresh verified sign-in.
 
 
@@ -694,11 +694,10 @@ The authenticated dashboard reloads the actual catalog and opens the existing fo
 Selecting a residence never claims a room: room-key authorization remains server-side.
 Ordinary login keeps the existing default destination for the authenticated role.
 
-Staff retention submission/final choices use the actual active staff portal. Manager
-responses require its saved proposal recipient, current residence grant and operation
-key. A final resignation closes employment and invalidates staff portal bindings; the
-frontend signs out. Resident staff reviews require the resident portal’s current room
-allocation, regardless of shared primary email or identity in another portal.
+Staff resignation and retention proposals are retired. Managers with a live residence
+assignment can end their staff’s access. Resident staff reviews require the resident
+portal’s current room allocation, regardless of shared primary email or identity in
+another portal.
 
 Meeting appointments belong to the saved assigned manager and exact internal housing
 participant. Manager writes require a current residence grant and operation key;

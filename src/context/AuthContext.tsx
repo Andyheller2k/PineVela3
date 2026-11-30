@@ -4,7 +4,7 @@ import { apiFetch as requestApi, safeJson } from '../lib/api';
 import { requestKeyedApproval } from '../lib/approvalPrompt';
 import { queryClient } from '../lib/queryClient';
 import SignOutProgress from '../components/SignOutProgress';
-import { advanceSessionGeneration,clearLegacySessionStorage,sessionFetch as fetch } from '../lib/session';
+import { advanceSessionGeneration,clearLegacySessionStorage,currentSessionGeneration,sessionFetch as fetch } from '../lib/session';
 import { SessionCheckUnavailable,SessionRestoration } from '../lib/sessionRestoration';
 import { nativePreviewUnavailable } from '../native/environment';
 import {devicePushProofHeaders,clearLocalDevicePushOnLogout} from '../lib/devicePush';
@@ -14,6 +14,7 @@ export interface AuthenticatedUser {
   id: string;
   name: string;
   role: 'student' | 'manager' | 'admin' | 'staff' | 'user' | 'merchant' | 'verification_team' | 'officer' | 'field_officer';
+  administratorSlot?: number;
   token: string;
   username?: string;
   email?: string;
@@ -288,7 +289,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (user?.role === 'admin' && needsApprovalKey(options.method || 'GET', url, body) && !body?.privateKey) {
       return requestKeyedApproval(key => apiFetch(url, { ...options, body: JSON.stringify({ ...body, privateKey: key }) }));
     }
-    return requestApi(url, options);
+    const before = currentSessionGeneration();
+    const data = await requestApi(url, options);
+    if (user?.role === 'admin' && before === currentSessionGeneration()
+      && ['POST', 'PUT', 'PATCH', 'DELETE'].includes((options.method || 'GET').toUpperCase())) {
+      window.dispatchEvent(new Event('pinevela-notifications-change'));
+    }
+    return data;
   };
 
   return (

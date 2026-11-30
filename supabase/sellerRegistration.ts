@@ -110,12 +110,12 @@ export async function decideSellerApplication(c:PoolClient,a:VerifiedActor,body:
 export function installSellerRegistration(app:Express,auth:SupabaseAuth){
   app.get('/api/digital-market/status',auth.require(['primary','seller']),route(async(req,res)=>res.json(await auth.db.authorizedSystem(req.actor,['primary','seller'],c=>sellerStatus(c,req.actor)))));
   app.post('/api/digital-market/register',auth.require(['primary']),route(async(req,res)=>res.json(await auth.db.authorizedSystem(req.actor,['primary'],c=>submitSellerApplication(c,req.actor,req.body)))));
-  app.get('/api/admin/digital-market/applications',auth.require(['admin']),route(async(req,res)=>res.json(await auth.db.readActor(req.actor,administratorSellerApplications))));
+  app.get('/api/admin/digital-market/applications',auth.require(['admin'], 'marketplace'),route(async(req,res)=>res.json(await auth.db.readActor(req.actor,administratorSellerApplications))));
   const decide=(approved:boolean)=>route(async(req,res)=>{
     if(!approved)return res.json(await auth.db.authorizedSystem(req.actor,['admin'],c=>decideSellerApplication(c,req.actor,req.body,false)));
     const {privateKey,...body}=req.body || {};
     return res.json(await administratorApproval(auth,req.actor,privateKey,c=>decideSellerApplication(c,req.actor,body,true)));
   });
-  app.post('/api/admin/digital-market/approve-application',auth.require(['admin']),decide(true));
-  app.post('/api/admin/digital-market/reject-application',auth.require(['admin']),decide(false));
+  app.post('/api/admin/digital-market/approve-application',auth.require(['admin'], 'marketplace'),decide(true));
+  app.post('/api/admin/digital-market/reject-application',auth.require(['admin'], 'marketplace'),decide(false));
 }

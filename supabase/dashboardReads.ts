@@ -22,33 +22,36 @@ export function issueRow(r:any) {
     contactPhone:r.contact_phone,contactMethod:r.contact_method,managerCloseNotes:r.manager_close_notes,historyLogs:r.history_logs || []
   };
 }
+
+export async function accountActivityRows(client: PoolClient, limit = 100) {
+  return (await client.query<{id: string; event_type: string; resource_type: string | null; resource_id: string | null; occurred_at: Date}>(`
+    select id,event_type,resource_type,resource_id,occurred_at from private.account_activity_feed
+    where resource_type is distinct from 'staff_bargain' and event_type <> 'staff_resigned'
+    order by occurred_at desc,id desc limit $1`, [limit])).rows.map(row => ({
+    id: row.id, text: row.event_type.replace(/_/g, ' '), time: row.occurred_at,
+    createdAt: row.occurred_at, eventType: row.event_type, resourceType: row.resource_type, resourceId: row.resource_id,
+  }));
+}
+
 /** The caller runs this client under db.actor's live, non-BYPASSRLS role. All
  * views apply the same verified portal boundary to direct REST/SQL reads. */
-export async function housingDashboardRows(client:PoolClient,kind:'staff'|'issues'|'bargains'|'board'|'activities') {
+export async function housingDashboardRows(client:PoolClient,kind:'staff'|'issues'|'board'|'activities') {
   if (kind === 'staff') return (await client.query('select * from private.housing_staff_directory where ended_at is null order by created_at desc limit 1000')).rows.map(r => ({
     id:r.id,userId:r.staff_context_id,staffId:r.staff_context_id,name:r.display_name,email:r.email,phone:r.phone,
     avatar:r.avatar_path,hostelId:r.residence_id,hostelName:r.residence_name,assignedBlockId:r.assigned_block_id,
     assignedBlock:r.block_name || 'All Blocks',role:r.job_role,shift:r.shift,status:r.status === 'active' ? 'Active' : r.status === 'suspended' ? 'Suspended' : r.status,createdAt:r.created_at,endedAt:r.ended_at,endReason:r.end_reason}));
   if (kind === 'issues') return (await client.query('select * from private.housing_issue_details order by created_at desc limit 1000')).rows.map(issueRow);
-  if (kind === 'bargains') return (await client.query('select * from private.housing_bargain_details order by created_at desc limit 1000')).rows.map(r => ({
-    id:r.id,staffId:r.staff_context_id,staffAssignmentId:r.staff_assignment_id,staffName:r.staff_name,staffEmail:r.staff_email,
-    staffPhone:r.staff_phone,managerId:r.manager_context_id,hostelId:r.residence_id,hostelName:r.residence_name,
-    proposedTerms:r.proposed_terms,bargainProposal:r.proposed_terms,isBargain:true,reasonToQuit:r.reason_to_quit,role:r.original_role,
-    currentShift:r.original_shift,currentBlock:r.original_block_name || 'All Blocks',managerResponseNote:r.response_note,
-    status:r.status === 'proposed' ? 'pending' : r.status === 'declined' ? 'rejected' : r.status,
-    createdAt:r.created_at,updatedAt:r.updated_at,resolvedAt:r.decided_at,staffDecidedAt:r.staff_decided_at}));
   if (kind === 'board') return residenceChangeRows(client);
-  return (await client.query('select * from private.account_activity_feed order by occurred_at desc limit 100')).rows.map(r => ({
-    id:r.id,text:r.event_type.replace(/_/g,' '),time:r.occurred_at,createdAt:r.occurred_at,eventType:r.event_type,
-    resourceType:r.resource_type,resourceId:r.resource_id}));
+  return accountActivityRows(client);
 }
 export function installDashboardReads(app:Express,auth:SupabaseAuth) {
   const route = (kind:Parameters<typeof housingDashboardRows>[1]):RequestHandler => (req,res,next) => {
     auth.db.readActor((req as AuthRequest).actor,c => housingDashboardRows(c,kind)).then(rows => res.json(rows)).catch(next);
   };
-  app.get('/api/staff',auth.require(['admin','manager','staff','resident']),route('staff'));
-  app.get('/api/issue-reports',auth.require(['admin','manager','staff','resident']),route('issues'));
-  app.get('/api/staff-bargains',auth.require(['admin','manager','staff']),route('bargains'));
-  app.get('/api/board-requests',auth.require(['admin','manager']),route('board'));
+  app.get('/api/staff',auth.require(['admin','manager','staff','resident'], 'housing'),route('staff'));
+  app.get('/api/issue-reports',auth.require(['manager','staff','resident']),route('issues'));
+  // Older installed clients await this read before rendering the staff roster.
+  app.get('/api/staff-bargains', auth.require(['admin','manager','staff'], 'housing'), (_req, res) => res.json([]));
+  app.get('/api/board-requests',auth.require(['admin','manager'], 'housing'),route('board'));
   app.get('/api/activities',auth.require(['admin','manager','staff','resident']),route('activities'));
 }

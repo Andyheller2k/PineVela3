@@ -1,4 +1,4 @@
-/** Real PostgreSQL/RLS retention and review checks on existing verified subjects.
+/** Real PostgreSQL/RLS staff review and workflow retirement checks on existing verified subjects.
  * Application fixtures, pending DDL and session bindings roll back. No provider
  * signup, fake Auth response, email, payment, imported account or production seed. */
 import fs from 'node:fs';
@@ -7,9 +7,9 @@ import crypto from 'node:crypto';
 import assert from 'node:assert/strict';
 import dotenv from 'dotenv';
 import { ApiError,SupabaseDatabase,type VerifiedActor } from '../supabase/db.js';
-import { createStaffBargain,respondStaffBargain,decideStaffBargain,createStaffReview,staffReviews } from '../supabase/staffRetention.js';
+import { createStaffReview,staffReviews } from '../supabase/staffReviews.js';
 import { editStaff } from '../supabase/staff.js';
-import { housingDashboardRows } from '../supabase/dashboardReads.js';
+import { readNotifications, notify } from '../supabase/notifications.js';
 dotenv.config({quiet:true});
 const db=new SupabaseDatabase(),c=await db.pool.connect();let checks=0;
 const check=(v:unknown,label:string)=>{assert.ok(v,label);checks++;if(checks%20===0)console.log(JSON.stringify({phase:'staff_workflow_checks',checks}));};
@@ -50,65 +50,19 @@ try {
   async function claims(a:VerifiedActor){await c.query("select set_config('request.jwt.claims',$1,true)",[JSON.stringify({sub:a.authUserId,session_id:a.sessionId,role:'authenticated'})]);}
   async function scoped(a:VerifiedActor,work:()=>Promise<any>){await bind(a);await c.query('set local role pinevela_backend');try{return await work();}finally{await c.query('reset role');}}
   async function denied(work:()=>Promise<unknown>,status:number|string,label:string){await c.query('savepoint negative');let e:any;try{await work();}catch(err){e=err;}await c.query('rollback to savepoint negative');check(typeof status==='number'?e instanceof ApiError && e.status===status:e?.code===status,label);}
-  const input={reasonToQuit:'Employment retention workflow verification',isBargain:true,bargainProposal:{type:'custom',title:'Retention workflow verification',proposedTerms:'Review current employment terms',notes:''}};
-  await denied(()=>createStaffBargain(c,primary,input),403,'Primary portal cannot impersonate staff');
-  await denied(()=>createStaffBargain(c,manager,input),403,'Manager cannot propose for staff');
-  await denied(()=>createStaffBargain(c,staff,{...input,staffId:foreignStaff.contextId}),400,'Spoofed staff ownership rejected');
-  await denied(()=>createStaffBargain(c,staff,{...input,managerId:foreignManager.contextId}),400,'Spoofed manager recipient rejected');
-  await denied(()=>createStaffBargain(c,staff,{...input,isBargain:false}),400,'Direct resignation uses its dedicated action');
-  await denied(()=>createStaffBargain(c,staff,{...input,reasonToQuit:'No'}),400,'Actual resignation reason required');
-  await denied(()=>createStaffBargain(c,staff,{...input,bargainProposal:{...input.bargainProposal,type:'counteroffer'}}),400,'Unsupported proposal category rejected');
-  await denied(()=>createStaffBargain(c,staff,{...input,bargainProposal:{...input.bargainProposal,proposedTerms:3}}),400,'Proposal terms cannot be coerced from numbers');
-  await bind(staff);const first=await createStaffBargain(c,staff,input),id=first.bargainId;
-  check(first.success,'Active staff may submit actual proposal');
-  const saved=(await c.query('select * from public.staff_bargains where id=$1',[id])).rows[0];
-  check(saved.staff_assignment_id===own.assignment && saved.manager_context_id===manager.contextId,'Employment and recipient derive from saved relationships');
-  check(saved.reason_to_quit===input.reasonToQuit && saved.original_block_id===own.block.id && saved.original_shift==='','Actual original employment snapshot is retained');
-  await denied(()=>createStaffBargain(c,staff,input),409,'One unresolved proposal per employment');
-  await denied(()=>c.query(`insert into public.staff_bargains(staff_assignment_id,manager_context_id,proposed_terms,reason_to_quit,original_role,original_shift,original_block_id)
-    select staff_assignment_id,manager_context_id,proposed_terms,reason_to_quit,original_role,original_shift,original_block_id from public.staff_bargains where id=$1`,[id]),'23505','SQL unique index prevents a second unresolved proposal');
-  await denied(()=>c.query(`insert into public.staff_bargains(staff_assignment_id,manager_context_id,proposed_terms,reason_to_quit,original_role,original_shift,original_block_id)
-    select staff_assignment_id,manager_context_id,'{}'::jsonb,reason_to_quit,original_role,original_shift,original_block_id from public.staff_bargains where id=$1`,[id]),'23514','Database requires actual typed proposal terms');
-  await denied(()=>c.query('update public.staff_bargains set manager_context_id=$2 where id=$1',[id,foreignManager.contextId]),'23514','SQL cannot reassign proposal ownership');
-  await denied(()=>c.query('update public.staff_bargains set proposed_terms=$2 where id=$1',[id,JSON.stringify({...input.bargainProposal,notes:'Changed'})]),'23514','SQL cannot rewrite original staff proposal');
-  check((await scoped(manager,()=>housingDashboardRows(c,'bargains'))).length===1,'Assigned manager sees proposal');
-  const dto=(await scoped(staff,()=>housingDashboardRows(c,'bargains')))[0];
-  check(dto.status==='pending' && dto.reasonToQuit===input.reasonToQuit && dto.bargainProposal.type==='custom','Staff form DTO includes actual proposal and lifecycle fields');
-  check((await scoped(primary,()=>housingDashboardRows(c,'bargains'))).length===0,'Shared subject primary portal cannot see staff proposals');
-  check((await scoped(foreignManager,()=>housingDashboardRows(c,'bargains'))).length===0,'Foreign manager cannot read scoped proposal view');
-  check((await scoped(foreignStaff,()=>c.query('select id from public.staff_bargains'))).rowCount===0,'Foreign staff cannot read raw bargain table');
-  await c.query('set local role anon');await denied(()=>c.query('select * from private.housing_bargain_details'),'42501','Guest cannot read employment proposals');await c.query('reset role');
-  await c.query('set local role pinevela_backend');await denied(()=>c.query("update public.staff_bargains set status='accepted' where id=$1",[id]),'42501','Direct authenticated role cannot decide proposals');await c.query('reset role');
-  await denied(()=>respondStaffBargain(c,foreignManager,id,{action:'accept'}),404,'Foreign manager cannot decide proposal');
-  await denied(()=>respondStaffBargain(c,staff,id,{action:'accept'}),403,'Staff cannot approve their own proposal');
-  await denied(()=>respondStaffBargain(c,manager,id,{action:'reject',responseNote:''}),400,'Declining requires actual manager explanation');
-  await denied(()=>respondStaffBargain(c,manager,id,{action:'reject',responseNote:'Current terms retained',updatedShift:'Day Shift'}),400,'Declining cannot modify employment');
-  await denied(()=>respondStaffBargain(c,manager,id,{action:'accept',updatedSalary:1200}),400,'No unused payroll subsystem introduced');
-  await denied(()=>respondStaffBargain(c,manager,id,{action:'accept',updatedBlock:foreign.block.name}),400,'Accepted terms cannot assign a foreign block');
-  await denied(()=>decideStaffBargain(c,staff,id,{decision:'quit'}),409,'Staff cannot use final-choice action before a rejection');
-  await c.query('savepoint manager_ended');await c.query('update public.manager_assignments set ended_at=now() where manager_context_id=$1',[manager.contextId]);
-  check((await scoped(manager,()=>housingDashboardRows(c,'bargains'))).length===0,'Ended manager grant loses projection access');
-  check((await scoped(manager,()=>c.query('select id from public.staff_bargains'))).rowCount===0,'Ended manager grant loses raw RLS access');
-  await denied(()=>respondStaffBargain(c,manager,id,{action:'accept'}),404,'Former assigned manager cannot decide');
-  await denied(()=>createStaffBargain(c,foreignStaff,{...input,managerId:manager.contextId}),400,'Manager identity cannot be supplied by another staff');
-  await c.query('rollback to savepoint manager_ended');
-  await bind(manager);const response={action:'accept',responseNote:'Current shift adjustment accepted',updatedShift:'Day Shift (8 AM - 5 PM)',updatedBlock:'All Blocks'};
-  check((await respondStaffBargain(c,manager,id,response)).success,'Assigned manager accepts saved proposal');
-  const changed=(await c.query('select shift,assigned_block_id from public.staff_assignments where id=$1',[own.assignment])).rows[0];
-  check(changed.shift===response.updatedShift && changed.assigned_block_id===null,'Actual accepted schedule and block changes persist');
-  const afterResponse=await counts();check((await respondStaffBargain(c,manager,id,response)).idempotent,'Exact retry is idempotent regardless of JSON key order');
-  assert.deepEqual(await counts(),afterResponse);checks++;
-  await denied(()=>respondStaffBargain(c,manager,id,{action:'reject',responseNote:'Changed decision'}),409,'Accepted decision cannot be reversed');
-  await denied(()=>c.query('update public.staff_bargains set response_note=$2 where id=$1',[id,'Rewritten']),'23514','Database preserves decided response evidence');
-  await bind(staff);const rejected=await createStaffBargain(c,staff,input);
-  await bind(manager);await respondStaffBargain(c,manager,rejected.bargainId,{action:'reject',responseNote:'Current terms remain'});
-  await bind(staff);await denied(()=>createStaffBargain(c,staff,input),409,'Rejected proposal remains unresolved until staff choice');
-  await denied(()=>decideStaffBargain(c,foreignStaff,rejected.bargainId,{decision:'quit'}),403,'Other staff cannot make final choice');
-  await denied(()=>decideStaffBargain(c,staff,rejected.bargainId,{decision:'stay',managerId:manager.contextId}),400,'Final choice cannot supply ownership fields');
-  const staying=await decideStaffBargain(c,staff,rejected.bargainId,{decision:'stay'});check(staying.success && !staying.quit,'Staff can stay after rejection');
-  check((await c.query('select status from public.staff_assignments where id=$1',[own.assignment])).rows[0].status==='active','Staying preserves current active employment');
-  check((await decideStaffBargain(c,staff,rejected.bargainId,{decision:'stay'})).idempotent,'Staying retry does not duplicate notices');
-  await denied(()=>decideStaffBargain(c,staff,rejected.bargainId,{decision:'quit'}),409,'Final stay choice cannot be changed into resignation');
+  const legacy = (await c.query(`insert into public.staff_bargains
+    (staff_assignment_id,manager_context_id,proposed_terms,reason_to_quit,original_role,original_shift,original_block_id)
+    select id,$2,$3,'Archived workflow verification',job_role,shift,assigned_block_id
+      from public.staff_assignments where id=$1 returning id`,[own.assignment,manager.contextId,
+    JSON.stringify({type:'custom',title:'Archive verification',proposedTerms:'Archived terms',notes:''})])).rows[0].id;
+  const legacyNotice=await notify(c,[manager.contextId],{category:'staff_bargain',title:'Legacy proposal',message:'Archive verification'});
+  const normalNotice=await notify(c,[manager.contextId],{category:'staff',title:'Staff Assignment Updated',message:'Assignment verification'});
+  for (const a of [manager,staff,foreignManager]) {
+    await scoped(a,()=>denied(()=>c.query('select id from public.staff_bargains'),'42501','Retired proposals are inaccessible to account actors'));
+  }
+  check((await scoped(manager,()=>c.query('select id from private.housing_bargain_details'))).rowCount===0,'The old server projection returns no proposal records');
+  const inbox=await scoped(manager,()=>readNotifications(c,manager));
+  check(!inbox.some((n:any)=>n.id===legacyNotice) && inbox.some((n:any)=>n.id===normalNotice),'Inbox hides only retired notices');
 
   const reviewInput={staffId:own.assignment,rating:4,comment:'Resident staff review workflow verification'};
   await denied(()=>createStaffReview(c,primary,reviewInput),403,'Primary portal cannot review without resident allocation');
@@ -142,26 +96,15 @@ try {
   await c.query('rollback to savepoint allocation_ended');
   await c.query('savepoint staff_suspended');await editStaff(c,manager,own.assignment,{status:'Suspended'});
   await denied(()=>createStaffReview(c,resident,reviewInput),403,'Suspended staff cannot receive new resident reviews');
-  await denied(()=>createStaffBargain(c,staff,input),404,'Suspended staff cannot submit retention proposal');
   await claims(staff);await c.query('set local role pinevela_backend');check((await c.query('select id from public.staff_reviews')).rowCount===0,'Suspended staff loses raw review reads');await c.query('reset role');
   await c.query('rollback to savepoint staff_suspended');
-  await bind(staff);const quit=await createStaffBargain(c,staff,input);
-  await bind(manager);await respondStaffBargain(c,manager,quit.bargainId,{action:'reject',responseNote:'Unable to change current terms'});
-  await c.query('savepoint staff_quit');await bind(staff);const result=await decideStaffBargain(c,staff,quit.bargainId,{decision:'quit'});
-  check(result.quit,'Rejected staff proposal can end employment');
-  const ended=(await c.query('select status,end_reason,ended_at from public.staff_assignments where id=$1',[own.assignment])).rows[0];
-  check(ended.status==='resigned' && ended.ended_at && ended.end_reason===input.reasonToQuit,'Resignation saves original reason and employment history');
-  check((await c.query('select status,staff_decided_at from public.staff_bargains where id=$1',[quit.bargainId])).rows[0].status==='quit_confirmed','Final proposal decision persists before employment closes');
-  check((await c.query('select session_id from private.account_sessions where active_context_id=$1',[staff.contextId])).rowCount===0,'Final resignation revokes portal sessions');
-  await claims(staff);await c.query('set local role pinevela_backend');check((await c.query('select id from public.staff_bargains')).rowCount===0,'Departed staff loses historical proposal access');await c.query('reset role');
+  await denied(()=>editStaff(c,staff,own.assignment,{},'removed'),403,'Staff cannot end their own assignment');
+  await denied(()=>editStaff(c,foreignManager,own.assignment,{},'removed'),404,'A foreign manager cannot end employment');
+  await bind(manager);await editStaff(c,manager,own.assignment,{},'removed');
+  check((await c.query("select status from public.staff_bargains where id=$1",[legacy])).rows[0].status==='proposed','Manager removal preserves archival records');
+  check((await c.query('select id from public.staff_reviews where id=$1',[review.id])).rowCount===1,'Manager removal retains review foreign keys');
   check((await scoped(manager,()=>staffReviews(c))).length===1,'Manager retains historical staff review evidence');
   await denied(()=>createStaffReview(c,resident,reviewInput),403,'Ended staff cannot receive new reviews');
-  check((await c.query('select count(*) from auth.users')).rows[0].count===before.users,'Resignation does not delete Auth identity');
-  await c.query('rollback to savepoint staff_quit');
-  await bind(manager);await editStaff(c,manager,own.assignment,{},'removed');
-  check((await c.query('select status from public.staff_bargains where id=$1',[quit.bargainId])).rows[0].status==='cancelled','Manager removal cancels unresolved rejected proposal');
-  check((await c.query('select id from public.staff_reviews where id=$1',[review.id])).rowCount===1,'Manager removal retains review foreign keys');
-  check((await c.query('select notification_id from public.notification_recipients r join public.notifications n on n.id=r.notification_id where r.context_id=$1 and n.category=\'staff_bargain\'',[manager.contextId])).rowCount!>0,'Saved manager receives retention notices');
   check((await c.query('select notification_id from public.notification_recipients r join public.notifications n on n.id=r.notification_id where r.context_id=$1 and n.category=\'staff_review\'',[staff.contextId])).rowCount===1,'Exact staff receives review notice');
   check((await c.query('select notification_id from public.notification_recipients where context_id=$1',[primary.contextId])).rowCount===0,'Parent portal does not receive private employment notices');
   await c.query('rollback');assert.deepEqual(await counts(),before);

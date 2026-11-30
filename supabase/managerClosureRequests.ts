@@ -163,11 +163,11 @@ export function installManagerClosureRequests(app: Express, auth: SupabaseAuth) 
     checked(req); bodyFields(req.body, []);
     res.json(await auth.db.authorizedSystem(req.actor, ['manager'], c => withdrawManagerClosure(c, req.actor, uuid(req.params.id))));
   }));
-  app.get('/api/admin/manager-closure-requests', auth.require(['admin']), route(async (req, res) => {
+  app.get('/api/admin/manager-closure-requests', auth.require(['admin'], 'housing'), route(async (req, res) => {
     if (Object.keys(req.query).length) throw new ApiError(400, 'Account selectors are not accepted.');
     res.json(await auth.db.authorizedSystem(req.actor, ['admin'], c => managerClosureDirectory(c, req.actor)));
   }));
-  app.post('/api/admin/manager-closure-requests/:id/reject', auth.require(['admin']), route(async (req, res) => {
+  app.post('/api/admin/manager-closure-requests/:id/reject', auth.require(['admin'], 'housing'), route(async (req, res) => {
     bodyFields(req.body, ['privateKey', 'reason']);
     const grant = await auth.db.authorizedSystem(req.actor, ['admin'], c => checkApprovalKey(c, req.actor, req.body.privateKey)); deniedApprovalKey(grant);
     res.json(await auth.db.authorizedSystem(req.actor, ['admin'], c => rejectManagerClosure(c, req.actor, grant, uuid(req.params.id), req.body.reason)));

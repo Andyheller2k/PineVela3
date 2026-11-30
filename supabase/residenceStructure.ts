@@ -134,9 +134,9 @@ async function insertResidenceStructure(client:PoolClient,actor:VerifiedActor,re
 }
 export function installResidenceStructure(app:Express,auth:SupabaseAuth) {
   const route = (work:(req:AuthRequest,res:any)=>Promise<unknown>):RequestHandler => (req,res,next) => {work(req as AuthRequest,res).catch(next);};
-  app.get('/api/hostels/:id/structure',auth.require(['manager','admin','staff']),route(async (req,res) => res.json(await auth.db.authorizedSystem(req.actor,['manager','admin','staff'],
+  app.get('/api/hostels/:id/structure',auth.require(['manager','admin','staff'], 'housing'),route(async (req,res) => res.json(await auth.db.authorizedSystem(req.actor,['manager','admin','staff'],
     c => residenceStructure(c,req.actor,uuid(req.params.id))))));
-  app.post('/api/hostels/:id/structure',auth.require(['manager','admin']),route(async (req,res) => {
+  app.post('/api/hostels/:id/structure',auth.require(['manager','admin'], 'housing'),route(async (req,res) => {
     const blocks = parseResidenceStructure(req.body?.blocksList);
     const result = await auth.db.authorizedSystem(req.actor,['manager','admin'],c => createResidenceStructure(c,req.actor,uuid(req.params.id),blocks));
     return res.status(result.alreadyConfigured ? 200 : 201).json({success:true,...result});

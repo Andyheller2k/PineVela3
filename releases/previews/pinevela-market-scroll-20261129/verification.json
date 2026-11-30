@@ -1,0 +1,46 @@
+{
+  "passed": true,
+  "productionConnected": false,
+  "reports": [
+    {
+      "width": 393,
+      "theme": "light",
+      "stickyControls": true,
+      "glass": true,
+      "scrollDirection": true,
+      "stableHeight": true,
+      "filters": true,
+      "wishlist": true
+    },
+    {
+      "width": 393,
+      "theme": "dark",
+      "stickyControls": true,
+      "glass": true,
+      "scrollDirection": true,
+      "stableHeight": true,
+      "filters": true,
+      "wishlist": true
+    },
+    {
+      "width": 1366,
+      "theme": "light",
+      "stickyControls": true,
+      "glass": true,
+      "scrollDirection": true,
+      "stableHeight": true,
+      "filters": true,
+      "wishlist": true
+    },
+    {
+      "width": 320,
+      "theme": "dark",
+      "stickyControls": true,
+      "glass": true,
+      "scrollDirection": true,
+      "stableHeight": true,
+      "filters": true,
+      "wishlist": true
+    }
+  ]
+}

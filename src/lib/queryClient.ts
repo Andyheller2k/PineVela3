@@ -100,7 +100,7 @@ export function setupRealtimeQuerySync() {
               queryClient.invalidateQueries({ queryKey: ['managerData'] });
               queryClient.invalidateQueries({ queryKey: ['staffData'] });
               queryClient.invalidateQueries({ queryKey: ['userData'] });
-            } else if (['staff', 'staff-bargains', 'staff-reviews'].includes(entity)) {
+            } else if (['staff', 'staff-reviews'].includes(entity)) {
               queryClient.invalidateQueries({ queryKey: ['staffData'] });
               queryClient.invalidateQueries({ queryKey: ['managerData'] });
               queryClient.invalidateQueries({ queryKey: ['adminData'] });

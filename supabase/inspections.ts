@@ -171,7 +171,7 @@ export async function inspectionRows(client:PoolClient,actor:VerifiedActor) {
     where ($1::boolean or i.officer_context_id = $2) order by i.assigned_at desc limit 500`,[actor.kind === 'admin',actor.contextId])).rows;
 }
 export function installInspections(app:Express,auth:SupabaseAuth) {
-  app.get(['/api/manager-verifications','/api/manager-requests'],auth.require(['admin','manager']),route(async (req,res) => res.json(await auth.db.authorizedRead(req.actor,['admin','manager'],async c =>
+  app.get(['/api/manager-verifications','/api/manager-requests'],auth.require(['admin','manager'], 'housing'),route(async (req,res) => res.json(await auth.db.authorizedRead(req.actor,['admin','manager'],async c =>
     (await c.query(`select v.id,v.applicant_context_id as \"managerId\",p.display_name as \"managerName\",p.email as \"managerEmail\",p.phone as \"managerPhone\",
       v.residence_id as \"residenceId\",v.submitted_data->>'name' as \"hostelName\",v.submitted_data->>'location' as location,
       case when v.withdrawn_by_wipe_id is not null then 'withdrawn' else v.status end as status,v.review_notes as \"adminNotes\",v.submitted_at as \"createdAt\",v.reviewed_at as \"reviewedAt\"
@@ -179,9 +179,9 @@ export function installInspections(app:Express,auth:SupabaseAuth) {
       join public.profiles p on p.id = ac.auth_user_id where v.kind = 'manager_registration' and ($1::boolean or v.applicant_context_id = $2)
       order by v.submitted_at desc limit 500`,[req.actor.kind === 'admin',req.actor.contextId])).rows))));
   const read = route(async (req,res) => res.json(await auth.db.authorizedRead(req.actor,['admin','officer'],c => inspectionRows(c,req.actor))));
-  app.get(['/api/admin/verification-inspections','/api/verification-inspections'],auth.require(['admin']),read);
+  app.get(['/api/admin/verification-inspections','/api/verification-inspections'],auth.require(['admin'], 'housing'),read);
   app.get('/api/verification-team/my-inspections',auth.require(['officer']),read);
-  app.get('/api/verification-teams',auth.require(['admin']),route(async (req,res) => res.json(await auth.db.authorizedRead(req.actor,['admin'],async c =>
+  app.get('/api/verification-teams',auth.require(['admin'], 'housing'),route(async (req,res) => res.json(await auth.db.authorizedRead(req.actor,['admin'],async c =>
     (await c.query(`select ac.id,ac.id as "officerId",coalesce(e.enrollment_fields->>'fullName',p.display_name) as "fullName",
       p.email,coalesce(e.enrollment_fields->>'phone',p.phone) as phone,e.enrollment_fields->>'assignedZone' as "assignedZone",
       ac.status,ac.created_at as "createdAt",(select count(*)::int from public.verification_inspections i where i.officer_context_id=ac.id) as "totalDispatches"
@@ -193,16 +193,16 @@ export function installInspections(app:Express,auth:SupabaseAuth) {
       p.email,coalesce(e.enrollment_fields->>'phone',p.phone) as phone,e.enrollment_fields->>'assignedZone' as "assignedZone"
       from public.profiles p left join private.account_enrollments e on e.kind='officer' and e.status='completed' and e.linked_context_id=$2 and e.auth_user_id=p.id
       where p.id=$1`,[req.actor.authUserId,req.actor.contextId])).rows[0]))));
-  app.post('/api/admin/dispatch-verification-team',auth.require(['admin']),route(async (req,res) => {
+  app.post('/api/admin/dispatch-verification-team',auth.require(['admin'], 'housing'),route(async (req,res) => {
     const result = await auth.db.authorizedSystem(req.actor,['admin'],c => dispatchInspection(c,req.actor,uuid(req.body?.managerVerificationId),uuid(req.body?.assignedOfficerId),req.body?.priority || 'medium',req.body?.adminDispatchNotes || req.body?.dispatchNotes || ''));
     return res.status(result.alreadyDispatched ? 200 : 201).json({success:true,inspection:result});
   }));
   app.post('/api/verification-team/inspections/:id/submit-report',auth.require(['officer']),route(async (req,res) =>
     res.json({success:true,...await auth.db.authorizedSystem(req.actor,['officer'],c => submitInspection(c,req.actor,uuid(req.params.id),req.body))})));
-  app.put(['/api/manager-requests/:id/approve','/api/manager-verifications/:id/approve'],auth.require(['admin']),route(async (req,res) =>
+  app.put(['/api/manager-requests/:id/approve','/api/manager-verifications/:id/approve'],auth.require(['admin'], 'housing'),route(async (req,res) =>
     res.json({success:true,verification:await administratorApproval(auth,req.actor,req.body?.privateKey,c => decideManager(c,req.actor,uuid(req.params.id),'approved',req.body?.adminNotes || ''))})));
-  app.put(['/api/manager-requests/:id/reject','/api/manager-verifications/:id/reject'],auth.require(['admin']),route(async (req,res) =>
+  app.put(['/api/manager-requests/:id/reject','/api/manager-verifications/:id/reject'],auth.require(['admin'], 'housing'),route(async (req,res) =>
     res.json({success:true,verification:await auth.db.authorizedSystem(req.actor,['admin'],c => decideManager(c,req.actor,uuid(req.params.id),'rejected',req.body?.adminNotes || req.body?.rejectionReason || req.body?.reason || ''))})));
-  app.put('/api/manager-verifications/:id/request-info',auth.require(['admin']),route(async (req,res) =>
+  app.put('/api/manager-verifications/:id/request-info',auth.require(['admin'], 'housing'),route(async (req,res) =>
     res.json({success:true,verification:await auth.db.authorizedSystem(req.actor,['admin'],c => decideManager(c,req.actor,uuid(req.params.id),'more_info_required',req.body?.adminNotes || ''))})));
 }

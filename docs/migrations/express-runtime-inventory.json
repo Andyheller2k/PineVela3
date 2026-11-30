@@ -1,6 +1,6 @@
 {
   "reviewed_date": "2026-10-22",
-  "scope": "Current Express HTTP API source registration inventory. Static frontend paths, middleware-only registrations and /api/* unknown-operation catchall are excluded.",
+  "scope": "Historical Express route registration inventory from 22 October 2026. Later retirements, including staff resignation and retention, are recorded in the current runtime inventory.",
   "method": "TypeScript AST walk over app.get/post/put/patch/delete calls in supabase/*.ts except staticFrontend.ts, plus imported googleAuth.ts. Literal path arrays are expanded. Three inspect/accept loops are expanded from their actual constant arrays. Installer reachability was reviewed against supabase/app.ts and auth/payments nested installers.",
   "counts": {
     "source_registration_calls": 268,

@@ -3,7 +3,7 @@ import type { Express, Request, RequestHandler, Response } from 'express';
 import { ApiError, SupabaseDatabase, uuid } from './db.js';
 import { MARKET_DEFAULT_COVERS, MARKET_DEFAULT_LOGO } from '../marketBranding.js';
 import { marketPlanBenefits } from '../marketPlans.js';
-import { CATALOG_MAX_PAGE_SIZE, CATALOG_PAGE_SIZE, CATALOG_PREVIEW_SIZE, MARKET_CATEGORIES, MARKET_SORTS, marketCategoryKeywords } from '../catalogFilters.js';
+import { CATALOG_MAX_PAGE_SIZE, CATALOG_PAGE_SIZE, CATALOG_PREVIEW_SIZE, MARKET_SORTS, isMarketCategory, marketCategoryKeywords, type MarketCategory } from '../catalogFilters.js';
 import {installNearbyStores} from './nearbyStores.js';
 import { catalogCursor, catalogPage, catalogPrice, catalogTime, queryText, type CatalogPage } from './catalogPaging.js';
 
@@ -53,7 +53,7 @@ export async function publicProducts(db: SupabaseDatabase, storeId?: string) {
 }
 
 type MarketPage = CatalogPage & {
-  sort: typeof MARKET_SORTS[number]; category: typeof MARKET_CATEGORIES[number];
+  sort: typeof MARKET_SORTS[number]; category: MarketCategory;
   min: number | null; max: number | null; available: boolean; map: boolean;
   storeId?: string; related?: string; ids?: string[];
 };
@@ -62,14 +62,14 @@ function marketPage(query: Record<string, unknown>): MarketPage {
   const page = catalogPage(query);
   const category = queryText(query.category, 20) || 'All';
   const sort = queryText(query.sort, 16) || 'featured';
-  if (!MARKET_CATEGORIES.some(value => value === category) || !MARKET_SORTS.some(value => value === sort))
+  if (!isMarketCategory(category) || !MARKET_SORTS.some(value => value === sort))
     throw new ApiError(400, 'Invalid marketplace filter.');
   const min = catalogPrice(query.min), max = catalogPrice(query.max);
   if (min !== null && max !== null && min > max) throw new ApiError(400, 'Invalid marketplace price range.');
   const idsText = queryText(query.ids, CATALOG_MAX_PAGE_SIZE * 37);
   const ids = idsText ? [...new Set(idsText.split(',').map(uuid))] : undefined;
   if (ids && (ids.length > page.size || page.after)) throw new ApiError(400, 'Too many listing IDs.');
-  return { ...page, category: category as MarketPage['category'], sort: sort as MarketPage['sort'], min, max, ids,
+  return { ...page, category, sort: sort as MarketPage['sort'], min, max, ids,
     storeId: query.storeId === undefined ? undefined : uuid(query.storeId), related: query.related === undefined ? undefined : uuid(query.related),
     available: query.available === '1', map: query.map === '1' };
 }

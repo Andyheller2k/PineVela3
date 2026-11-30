@@ -343,6 +343,13 @@ internal policy lookup RPCs. Applied notices reach saved affected portals and th
 primary owner. Review/apply/status SQL checks used isolated genuine Google identities
 and unchanged actual sessions; no fresh provider session was fabricated.
 
+Seller publishing checks use the signed-in seller's current plan, store status,
+listing counts, inventory and open offers. The write transaction repeats the
+ownership and capacity checks under a store lock. Publishing a listing with an
+offer saves both in one transaction after review of the listing text, offer text
+and photos. Retrying the same submission returns its original receipt. The
+offer stays private until an authorized marketplace administrator approves it.
+
 Deletion/wipes still need reviewed dependencies and database plus Storage-byte
 backup/cleanup. Real signed-in browser acceptance, genuine post-policy provider
 sign-in and elapsed expiry journeys remain verification gates.
@@ -472,7 +479,8 @@ Positive provider-authenticated pricing HTTP/UI journeys remain an acceptance ga
 Keyed public-setting requests accept contact details, announcement text, boolean maintenance
 state and restoration message text. They reject pricing, actor/ownership assertions and unknown fields. Social links
 must use HTTPS on supported social domains without credentials or custom ports; WhatsApp
-uses normalized country-code digits. Live membership, session and key version are
+uses normalized country-code digits. Only the CEO edits contact details. The CEO and CTO
+may publish announcements and control maintenance. Live membership, session and key version are
 rechecked inside the same locked write transaction. Identical retries create no repeated
 notices; changed announcements target active non-admin portals rather than administrator
 accounts. The private configuration ACLs and notification recipient RLS remain unchanged.
@@ -971,8 +979,8 @@ ownership, active staff assignment and the exact reporting resident's active roo
 are server-side authority. Supplied staff contacts/names and shared emails cannot grant access.
 Generic detail updates cannot write workflow fields. Resident sign-off requires staff completion;
 manager closure of resident reports requires that sign-off. Concurrent confirmation must not
-create duplicate repair reviews. Administrator management access does not permit staff or
-resident impersonation.
+create duplicate repair reviews. Hostel tickets, events, repair ratings, media and alerts
+are excluded from administrator portals and protected by the housing-role checks and RLS.
 
 
 ## Meeting and notification record access
@@ -1119,14 +1127,12 @@ updates cannot change login email, ownership, role, residence or arbitrary avata
 Mailbox signup/delivery and positive authenticated provider/browser journeys still need
 end-to-end verification before cutover; transactional SQL checks do not prove them.
 
-## Staff retention and private review boundary
+## Staff employment and private review boundary
 
-Only the exact active staff employment may submit retention proposals or choose whether
-to stay/resign after rejection. The recipient is the saved creating manager with an
-active residence grant. Decisions require that manager’s verified portal and operation
-key; administrators cannot substitute for the employment manager. Original proposal
-terms, relationship IDs and completed decisions are immutable. Ending employment revokes
-portal bindings, cancels unresolved proposals and preserves review/repair evidence.
+Only the manager with an active grant for the staff assignment's residence can end
+employment through the staff management API. Ending employment revokes portal bindings
+and preserves review and repair evidence. Resignation and negotiation records are
+retained for historical recovery, with direct account-role access revoked.
 
 Resident staff review authors and allocation IDs come from their verified activated portal.
 Staff must be active in that same residence. Body ownership fields, foreign assignments
@@ -1171,6 +1177,14 @@ audit and seller-only lifecycle notifications commit together. Browser database 
 cannot directly modify store profiles or payment/subscription records.
 
 ## Inventory authorization
+
+Marketplace offer submissions derive the seller and store from the active
+session. The server verifies listing ownership, the current price option, media
+ownership and content approval. The CEO and marketplace administrator review
+offers through their marketplace scope. The public catalogue reads only approved,
+unexpired offers with current availability and matching prices. Offer photographs
+inherit the same publication checks. The submission and review records stay in a
+private table with RLS enabled.
 
 The private inventory endpoint and listing mutations require the live approved seller
 context and saved store relationship. Store/user/email/plan/rating assertions from a

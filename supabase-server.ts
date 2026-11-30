@@ -10,12 +10,13 @@ import {startPaymentReconciliation} from './supabase/paymentReversals.js';
 import {startDevicePushWorker} from './supabase/devicePushWorker.js';
 import {startAccountErasureWorker} from './supabase/accountErasureWorker.js';
 import {startAccountActionEmailWorker} from './supabase/accountActionEmail.js';
+import {startNotificationEmailWorker} from './supabase/notificationEmail.js';
 dotenv.config({ quiet: true });
 const db = new SupabaseDatabase();
 // Refuse to serve a partially applied or inaccessible schema.
-await db.pool.query("select version from private.schema_migrations where version = '20261126105214'").then(result => {
-  if (!result.rowCount) throw new Error('Apply all Supabase migrations before starting the server.');
-});
+const requiredMigrations = ['20261128114933', '20261128114934', '20261128172900', '20261128191500', '20261129002000', '20261129004700'];
+const { rowCount } = await db.pool.query('select version from private.schema_migrations where version = any($1::text[])', [requiredMigrations]);
+if (rowCount !== requiredMigrations.length) throw new Error('Apply all Supabase migrations before starting the server.');
 const pinKey=loadOrderPins();
 if((await db.pool.query('select exists(select 1 from private.market_order_pins where key_id<>$1) as mismatch',[pinKey.keyId])).rows[0].mismatch)
   throw new Error('Restore the matching private delivery PIN key before starting the replacement server.');
@@ -25,6 +26,7 @@ const closeOrderExpiry=startOrderExpiry(db);
 const closeDevicePush=startDevicePushWorker(db);
 const closeAccountErasure=startAccountErasureWorker(db);
 const closeAccountActionEmail=startAccountActionEmailWorker(db);
+const closeNotificationEmail=startNotificationEmailWorker(db);
 let vite:ViteDevServer|undefined;
 app.use((req,res,next) => {
   let pathname:string;
@@ -57,6 +59,7 @@ async function close() {
     await closeDevicePush();
     await closeAccountErasure();
     await closeAccountActionEmail();
+    await closeNotificationEmail();
     await app.locals.closeRealtime();
     await vite?.close();
     // Finish accepted HTTP work before ending its database pool. Vite's own

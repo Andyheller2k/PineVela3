@@ -32,15 +32,25 @@ export async function pendingCheckouts(c:PoolClient,a:VerifiedActor){
     q.initialization_state as "initializationState" from public.payments p join private.payment_checkouts q on q.payment_id=p.id
     where p.actor_context_id=$1 and p.status in ('initialized','pending') and q.review_required is null order by p.created_at desc limit 50`,[a.contextId])).rows.map(p=>({...p,purpose:clientPurpose(p.purpose)}));
 }
-export async function paymentLedger(c:PoolClient,a:VerifiedActor){
-  if(a.kind!=='admin')throw new ApiError(403,'Administrator account required.');
-  return (await c.query(`select p.id,p.store_id as "storeId",p.residence_id as "hostelId",
+const recentPaymentLedger = `select p.id,p.store_id as "storeId",p.residence_id as "hostelId",
     p.purpose,
     p.amount::float8 as amount,p.currency,p.mode,p.fulfilled_at as "paidAt",q.review_required as "reviewRequired",
     case when r.provider_status='reversed' and r.refunded_minor=0 then 0 else p.amount::float8-coalesce(r.refunded_minor,0)::float8/100 end as "netAmount",
     coalesce(r.refunded_minor,0)::float8/100 as "refundedAmount"
     from public.payments p join private.payment_checkouts q on q.payment_id=p.id left join private.payment_reversals r on r.payment_id=p.id
-    where p.status='fulfilled' or q.review_required is not null order by p.created_at desc limit 500`)).rows.map(p=>({...p,purpose:clientPurpose(p.purpose)}));
+    where p.status='fulfilled' or q.review_required is not null order by p.created_at desc,p.id desc limit 500`;
+
+export async function paymentLedger(c:PoolClient,a:VerifiedActor){
+  if(a.kind!=='admin')throw new ApiError(403,'Administrator account required.');
+  return (await c.query(recentPaymentLedger)).rows.map(p=>({...p,purpose:clientPurpose(p.purpose)}));
+}
+
+export async function recentAdministratorFees(c: PoolClient) {
+  return (await c.query<{ residenceFees: number; marketplaceFees: number }>(`
+    select coalesce(sum("netAmount") filter (where purpose = 'residence_onboarding'), 0) as "residenceFees",
+           coalesce(sum("netAmount") filter (where purpose <> 'residence_onboarding'), 0) as "marketplaceFees"
+    from (${recentPaymentLedger}) receipts
+    where mode = 'live' and "paidAt" is not null`)).rows[0];
 }
 async function lockPayment(c:PoolClient,p:any){
   if(p.store_id)await c.query('select id from public.stores where id=$1 for update',[p.store_id]);
@@ -220,5 +230,5 @@ export function installPayments(app:Express,auth:SupabaseAuth){const payments=ne
   app.post('/api/hostel-verifications/pay-onboarding-fee',auth.require(['manager']),route(async(req,res)=>{fields(req.body,['requestId','hostelId','mobileMoney']);res.json(await payments.initialize(req.actor,{...req.body,purpose:'housing'},req));}));
   app.post('/api/payments/paystack/verify',auth.require(['seller','manager']),route(async(req,res)=>{fields(req.body,['reference']);res.json(await payments.verify(req.actor,req.body.reference));}));
   app.get('/api/payments/paystack/callback',(req,res,next)=>{try{res.redirect(`${paymentOrigin(req)}/#/payments/return?reference=${encodeURIComponent(reference(req.query.reference))}`);}catch(e){next(e);}});
-  app.get('/api/admin/payments',auth.require(['admin']),route(async(req,res)=>res.json(await auth.db.authorizedSystem(req.actor,['admin'],c=>paymentLedger(c,req.actor)))));
+  app.get('/api/admin/payments',auth.require(['admin'], 'finance'),route(async(req,res)=>res.json(await auth.db.authorizedSystem(req.actor,['admin'],c=>paymentLedger(c,req.actor)))));
 }

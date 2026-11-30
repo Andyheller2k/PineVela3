@@ -19,8 +19,8 @@ optional for hosting the website and for packaging mobile clients.
 The source review found 268 route registration calls, expanded into 290 entries
 and 288 distinct method/path patterns across 59 files. This includes aliases,
 intentional chained handlers and three confirmed retired 410 guards. These are
-source counts, not unique workflows or successful runtime tests. See the complete
-[source inventory](migrations/express-runtime-inventory.json).
+source counts from the October review. See the
+[historical source inventory](migrations/express-runtime-inventory.json).
 
 Use [ARCHITECTURE.md](../ARCHITECTURE.md) and the current top section of
 [implementation status](migrations/supabase-implementation-status.md) for today's

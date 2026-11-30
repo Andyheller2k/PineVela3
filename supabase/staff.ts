@@ -96,18 +96,14 @@ export async function finishStaffInvitation(client:PoolClient,token:unknown,iden
   await notify(client,[person.id,e.initiator_context_id],{category:'staff',title:'Staff Account Activated',message:`${f.displayName} verified their work email and joined ${e.residence_name}. The staff portal is now available through a separate sign-in.`});
   return {success:true,verified:true,requiresSeparateLogin:true,staffId:id};
 }
-export async function editStaff(client:PoolClient,actor:VerifiedActor,id:unknown,body:any,end?:'removed'|'resigned') {
-  const staffId=uuid(id),selected=(await client.query('select residence_id,staff_context_id from public.staff_assignments where id=$1',[staffId])).rows[0];
+export async function editStaff(client:PoolClient,actor:VerifiedActor,id:unknown,body:any,end?:'removed') {
+  const staffId=uuid(id),selected=(await client.query('select residence_id from public.staff_assignments where id=$1',[staffId])).rows[0];
   if (!selected) throw new ApiError(404,'Staff assignment not found.');
-  if(end==='resigned') {
-    if(actor.kind!=='staff' || selected.staff_context_id!==actor.contextId) throw new ApiError(403,'You may resign only from your own employment.');
-    await client.query('select id from public.residences where id=$1 for update',[selected.residence_id]);
-  } else await staffManagerResidence(client,actor,selected.residence_id);
+  await staffManagerResidence(client,actor,selected.residence_id);
   const s=(await client.query('select s.*,c.auth_user_id from public.staff_assignments s join public.account_contexts c on c.id=s.staff_context_id where s.id=$1 for update of s,c',[staffId])).rows[0];
   if(s.ended_at) throw new ApiError(409,'This employment has already ended.');
-  let status=s.status,reason:null|string=null;
+  let status=s.status;
   if(end) {
-    if(end==='resigned') {if(!body || Array.isArray(body) || Object.keys(body).some(k=>k!=='reason'))throw new ApiError(400,'Only your resignation reason may be submitted.');reason=text(body?.reason,'resignation reason',2000,true);if(reason.length<5) throw new ApiError(400,'Explain your resignation in at least five characters.');}
     status=end;
   } else {
     const allowed=['name','phone','role','shift','assignedBlock','status'];
@@ -118,14 +114,13 @@ export async function editStaff(client:PoolClient,actor:VerifiedActor,id:unknown
       await client.query(`update public.profiles set ${col}=$2,updated_at=now() where id=$1`,[s.auth_user_id,text(body[key],key,key==='name'?120:40,true)]);
   }
   const role=end || body?.role===undefined?s.job_role:text(body.role,'job role'),shift=end || body?.shift===undefined?s.shift:text(body.shift,'shift'),block=end || body?.assignedBlock===undefined?s.assigned_block_id:await blockId(client,s.residence_id,body.assignedBlock);
-  await client.query(`update public.staff_assignments set status=$2,job_role=$3,shift=$4,assigned_block_id=$5,ended_at=case when $6 then now() else null end,end_reason=$7 where id=$1`,[staffId,status,role,shift,block,Boolean(end),reason]);
+  await client.query(`update public.staff_assignments set status=$2,job_role=$3,shift=$4,assigned_block_id=$5,ended_at=case when $6 then now() else null end,end_reason=null where id=$1`,[staffId,status,role,shift,block,Boolean(end)]);
   await client.query(`update public.account_contexts set status=$2,updated_at=now() where id=$1`,[s.staff_context_id,end?'closed':status==='active'?'active':'suspended']);
   if(end || status!==s.status) await client.query('delete from private.account_sessions where active_context_id=$1',[s.staff_context_id]);
-  if(end) await client.query("update public.staff_bargains set status='cancelled',updated_at=now() where staff_assignment_id=$1 and status in ('proposed','declined')",[staffId]);
   const managers=(await client.query(`select m.manager_context_id as id from public.manager_assignments m join public.account_contexts c on c.id=m.manager_context_id
     where m.residence_id=$1 and m.ended_at is null and c.status='active'`,[s.residence_id])).rows.map(r=>r.id);
   await audit(client,actor,end?`staff_${end}`:'staff_updated','staff_assignment',staffId);
-  await notify(client,[s.staff_context_id,...managers],{category:'staff',title:end==='resigned'?'Staff Resignation':end==='removed'?'Staff Access Removed':'Staff Assignment Updated',message:end==='resigned'?`The staff member resigned. Reason: ${reason}`:end==='removed'?'This staff employment has ended and staff portal sessions were revoked.':'The staff employment details were updated.'});
+  await notify(client,[s.staff_context_id,...managers],{category:'staff',title:end?'Staff Access Removed':'Staff Assignment Updated',message:end?'This staff employment has ended and staff portal sessions were revoked.':'The staff employment details were updated.'});
   return {success:true,message:end?'Staff access ended. Employment history is retained.':'Staff assignment updated.'};
 }
 
@@ -200,10 +195,6 @@ export function installStaff(app:Express,auth:SupabaseAuth) {
   }));
   app.put('/api/staff/:id',auth.require(['manager']),route(async(req,res)=>res.json(await auth.db.authorizedSystem(req.actor,['manager'],c=>editStaff(c,req.actor,req.params.id,req.body)))));
   app.delete('/api/staff/:id',auth.require(['manager']),route(async(req,res)=>res.json(await auth.db.authorizedSystem(req.actor,['manager'],c=>editStaff(c,req.actor,req.params.id,{},'removed')))));
-  app.post(['/api/staff/resign','/api/staff/quit'],auth.require(['staff']),route(async(req,res)=>{
-    const result=await auth.db.authorizedSystem(req.actor,['staff'],async c=>{const s=(await c.query("select id from public.staff_assignments where staff_context_id=$1 and status='active' and ended_at is null",[req.actor.contextId])).rows[0];
-      if(!s)throw new ApiError(403,'Active staff employment is required.');return editStaff(c,req.actor,s.id,req.body,'resigned');});return res.json(result);
-  }));
   app.post('/api/auth/staff-invitations/inspect',route(async(req,res)=>{const e=await auth.db.availableSystem(c=>staffInvitation(c,req.body?.invitationToken));
     return res.json({name:e.enrollment_fields.displayName,email:e.invited_email,residenceName:e.residence_name,verificationRequired:true,signupStarted:Boolean(e.auth_user_id)});
   }));

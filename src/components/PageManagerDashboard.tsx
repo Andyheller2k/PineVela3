@@ -41,23 +41,18 @@ CheckCircle2,
 Clock,
 Copy,
 Edit3,
-Handshake,
 Key,
 Layers,
 Lock,
 LogOut as LogOutIcon,
 Mail,
 MapPin,
-MessageSquare,
 Phone,
 Plus,
-RefreshCw,Scale,
-Send,
+RefreshCw,Send,
 Settings,
 ShieldAlert,
 ShieldCheck,
-ThumbsDown,
-ThumbsUp,
 Trash2,
 UserPlus,
 Users,
@@ -157,17 +152,6 @@ export default function PageManagerDashboard() {
   const [staffInvitation, setStaffInvitation] = useState<StaffInvitationReceipt | null>(null);
   const [invitationBusy, setInvitationBusy] = useState(false);
   const [staffList, setStaffList] = useState<StaffMember[]>([]);
-  const [staffSubTab, setStaffSubTab] = useState<'roster' | 'bargains'>('roster');
-
-  // Staff quit & bargain negotiation state
-  const [staffBargains, setStaffBargains] = useState<any[]>([]);
-  const [selectedBargainToReview, setSelectedBargainToReview] = useState<any | null>(null);
-  const [managerResponseAction, setManagerResponseAction] = useState<'accept' | 'reject'>('accept');
-  const [managerResponseNote, setManagerResponseNote] = useState('');
-  const [managerUpdatedShift, setManagerUpdatedShift] = useState('');
-  const [managerUpdatedBlock, setManagerUpdatedBlock] = useState('');
-  const [submittingManagerResponse, setSubmittingManagerResponse] = useState(false);
-
   const [showAddStaffModal, setShowAddStaffModal] = useState(false);
   const [newStaffName, setNewStaffName] = useState('');
   const [newStaffRole, setNewStaffRole] = useState('Front Desk Operations Lead');
@@ -309,7 +293,6 @@ export default function PageManagerDashboard() {
     setMaintenanceIssues(managerData?.mappedIssues || []);
     setStaffList(managerData?.staffList || []);
     setStaffInvitations(managerData?.invitations || []);
-    setStaffBargains(managerData?.staffBargains || []);
     setActivities(managerData?.activities || []);
     setBoardRequests(managerData?.boardRequests || []);
     setRoomKeysList(managerData?.roomKeys || []);
@@ -418,9 +401,6 @@ export default function PageManagerDashboard() {
   useEffect(() => {
     if (newStaffBlock !== 'All Blocks' && !staffWingNames.includes(newStaffBlock)) setNewStaffBlock('All Blocks');
   }, [staffWingNames, newStaffBlock]);
-  useEffect(() => {
-    if (managerUpdatedBlock && managerUpdatedBlock !== 'All Blocks' && !staffWingNames.includes(managerUpdatedBlock)) setManagerUpdatedBlock('');
-  }, [staffWingNames, managerUpdatedBlock]);
 
   const handleSaveProfile = async (updatedProfile: any) => {
     const profileAccount=profileAccountRef.current;
@@ -526,46 +506,6 @@ export default function PageManagerDashboard() {
       triggerToast('Staff member record removed.');
     } catch (err: any) {
       triggerToast(err.message || 'Failed to delete staff record.');
-    }
-  };
-
-  const handleManagerBargainResponse = async () => {
-    if (!selectedBargainToReview) return;
-    if (managerResponseAction === 'reject' && !managerResponseNote.trim()) {
-      triggerToast('Please provide an explanatory note to the staff member as to why the requested terms cannot be approved.');
-      return;
-    }
-
-    setSubmittingManagerResponse(true);
-    try {
-      const res = await apiFetch(`/api/staff-bargains/${selectedBargainToReview.id}/manager-response`, {
-        method: 'POST',
-        body: JSON.stringify({
-          action: managerResponseAction,
-          responseNote: managerResponseNote.trim(),
-          updatedShift: managerResponseAction === 'accept' ? managerUpdatedShift.trim() || undefined : undefined,
-          updatedBlock: managerResponseAction === 'accept' ? managerUpdatedBlock.trim() || undefined : undefined
-        })
-      });
-
-      if (res.success) {
-        if (managerResponseAction === 'accept') {
-          triggerToast('Bargain deal accepted! The staff member has been retained and their records updated.');
-        } else {
-          triggerToast('Bargain proposal declined. The staff member has been notified and can now decide whether to quit or stay.');
-        }
-        setSelectedBargainToReview(null);
-        setManagerResponseNote('');
-        setManagerUpdatedShift('');
-        setManagerUpdatedBlock('');
-        await fetchManagerData();
-      } else {
-        triggerToast(res.error || 'Failed to submit response');
-      }
-    } catch (err: any) {
-      triggerToast(err.message || 'Failed to submit response');
-    } finally {
-      setSubmittingManagerResponse(false);
     }
   };
 
@@ -906,8 +846,6 @@ export default function PageManagerDashboard() {
               id: 'staff', 
               label: 'Staff', group: 'Property operations',
               icon: Users, 
-              badge: (staffBargains.filter(b => (b.status || '').toLowerCase() === 'pending').length) || null,
-              isRed: (staffBargains.filter(b => (b.status || '').toLowerCase() === 'pending').length) > 0,
               locked: !hasApprovedProperty 
             },
             { 
@@ -947,8 +885,7 @@ export default function PageManagerDashboard() {
           { id: 'properties', label: 'My Properties', icon: Building2, locked: !hasApprovedProperty },
           { id: 'blocks', label: 'Blocks & Rooms', icon: Layers, locked: !hasApprovedProperty },
           { id: 'staff', label: 'Staff Management', icon: Users, locked: !hasApprovedProperty,
-            badge: staffBargains.filter(request => (request.status || '').toLowerCase() === 'pending').length || staffList.length,
-            hasUpdates: staffBargains.some(request => (request.status || '').toLowerCase() === 'pending') },
+            badge: staffList.length },
           { id: 'maintenance', label: 'Maintenance Hub', icon: Wrench, locked: !hasApprovedProperty,
             badge: maintenanceIssues.filter(issue => !issue.withdrawn && !issue.closedByManager && (issue.status === 'Pending' || issue.status === 'Resolved' || issue.rescheduleRequested || issue.staffRescheduleRequested || issue.staffDeclined)).length || activeIssues,
             hasUpdates: hasUnviewedMaintenanceLogs || maintenanceIssues.some(issue => !issue.withdrawn && !issue.closedByManager && (issue.status === 'Pending' || issue.status === 'Resolved' || issue.rescheduleRequested || issue.staffRescheduleRequested || issue.staffDeclined)) },
@@ -959,7 +896,7 @@ export default function PageManagerDashboard() {
       />
 
       {/* MAIN CONTENT AREA */}
-      <main className={`dashboard-centered-content flex-1 p-6 pb-28 lg:p-10 lg:pb-10 space-y-8 overflow-y-auto h-full relative`}>
+      <main data-mobile-product-icons className={`dashboard-centered-content flex-1 p-6 pb-28 lg:p-10 lg:pb-10 space-y-8 overflow-y-auto h-full relative`}>
         {managerError && <div role="alert" className="relative z-10 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800 dark:border-red-800 dark:bg-red-950 dark:text-red-100">Updates unavailable: {managerError.message} <button type="button" onClick={() => void retryManagerData()} className="font-bold underline">Retry</button></div>}
         {managerData?.failedSections.length > 0 && <div role="status" className="relative z-10 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950 dark:border-amber-500 dark:bg-amber-950 dark:text-amber-100">Some sections are temporarily unavailable: {managerData.failedSections.join(', ')}. <button type="button" onClick={() => void retryManagerData()} className="font-bold underline">Retry</button></div>}
         {welcomeError && <div role="alert" className="relative z-10 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-300 bg-rose-50 p-3 text-sm font-semibold text-rose-800">
@@ -1407,412 +1344,100 @@ export default function PageManagerDashboard() {
                       </p>
                     </div>
 
-                    {/* Sub-Navigation Buttons */}
-                    <div className="flex flex-wrap items-center gap-2 bg-slate-100/90 p-1.5 rounded-2xl border border-slate-200 self-start md:self-auto">
-                      <button
-                        type="button"
-                        onClick={() => setStaffSubTab('roster')}
-                        className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
-                          staffSubTab === 'roster'
-                            ? 'bg-white text-blue-900 shadow-sm'
-                            : 'text-slate-600 hover:text-slate-900'
-                        }`}
-                      >
-                        <Users className="w-3.5 h-3.5" />
-                        <span>Staff Roster ({staffList.length})</span>
-                      </button>
-
-
-                      <button
-                        type="button"
-                        onClick={() => setStaffSubTab('bargains')}
-                        className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 relative ${
-                          staffSubTab === 'bargains'
-                            ? 'bg-white text-blue-900 shadow-sm'
-                            : 'text-slate-600 hover:text-slate-900'
-                        }`}
-                      >
-                        <Scale className="w-3.5 h-3.5 text-purple-600" />
-                        <span>Quit & Bargains</span>
-                        {staffBargains.filter(b => b.status === 'pending').length > 0 && (
-                          <span className="w-5 h-5 bg-purple-600 text-white font-black text-[10px] rounded-full flex items-center justify-center animate-pulse">
-                            {staffBargains.filter(b => b.status === 'pending').length}
-                          </span>
-                        )}
-                      </button>
-
-
-                    </div>
                   </div>
 
-                  {/* ======================================================== */}
-                  {/* SUBTAB 1: STAFF ROSTER                                   */}
-                  {/* ======================================================== */}
-                  {staffSubTab === 'roster' && (
-                    <div className="space-y-6">
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold text-slate-500">
-                          {staffList.filter(s => s.status === 'Active').length} Active Personnel Assigned to Property
-                        </span>
-                        <button 
-                          onClick={() => setShowAddStaffModal(true)}
-                          className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs px-4 py-2.5 rounded-xl shadow-md transition-all cursor-pointer"
-                        >
-                          <Plus className="w-4 h-4" />
-                          <span>Add Staff Member</span>
-                        </button>
+                  <div className="space-y-6">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold text-slate-500">
+                        {staffList.filter(s => s.status === 'Active').length} Active Personnel Assigned to Property
+                      </span>
+                      <button
+                        onClick={() => setShowAddStaffModal(true)}
+                        className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs px-4 py-2.5 rounded-xl shadow-md transition-all cursor-pointer"
+                      >
+                        <Plus className="w-4 h-4" />
+                        <span>Add Staff Member</span>
+                      </button>
+                    </div>
+
+                    {staffList.length === 0 ? (
+                      <div className="p-12 text-center bg-slate-50 rounded-2xl border border-dashed border-slate-200">
+                        <Users className="w-10 h-10 text-slate-300 mx-auto mb-2" />
+                        <p className="text-xs font-bold text-slate-700">No staff members enrolled yet</p>
+                        <p className="text-[11px] text-slate-400 mt-1">Create the staff accounts your residence needs using the button above.</p>
                       </div>
-
-                      {staffList.length === 0 ? (
-                        <div className="p-12 text-center bg-slate-50 rounded-2xl border border-dashed border-slate-200">
-                          <Users className="w-10 h-10 text-slate-300 mx-auto mb-2" />
-                          <p className="text-xs font-bold text-slate-700">No staff members enrolled yet</p>
-                          <p className="text-[11px] text-slate-400 mt-1">Create the staff accounts your residence needs using the button above.</p>
-                        </div>
-                      ) : (
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-6">
-                          {staffList.map(staff => (
-                            <div key={staff.id} className="p-6 bg-white border border-slate-200/80 rounded-2xl shadow-sm space-y-4 hover:shadow-md transition-all">
-                              <div className="flex justify-between items-start">
-                                <div className="flex items-center gap-3">
-                                  {((staff as any).avatarUrl || (staff as any).profilePicture || (staff as any).photo || (staff as any).avatar) ? (
-                                    <img 
-                                      src={(staff as any).avatarUrl || (staff as any).profilePicture || (staff as any).photo || (staff as any).avatar}
-                                      alt={staff.name} 
-                                      className="w-12 h-12 rounded-2xl object-cover border border-slate-200 shadow-sm"
-                                    />
-                                  ) : (
-                                    <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-blue-600 to-cyan-700 text-white flex items-center justify-center font-bold text-base shadow-sm">
-                                      {staff.name.split(' ').map(n => n[0]).join('').slice(0, 2)}
-                                    </div>
-                                  )}
-                                  <div>
-                                    <h4 className="text-sm font-bold text-slate-900">{staff.name}</h4>
-                                    {(staff as any).username && (
-                                      <p className="text-[11px] text-slate-400 font-semibold">@{(staff as any).username}</p>
-                                    )}
-                                    <p className="text-xs text-blue-600 font-semibold mt-0.5">{staff.role}</p>
+                    ) : (
+                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-6">
+                        {staffList.map(staff => (
+                          <div key={staff.id} className="p-6 bg-white border border-slate-200/80 rounded-2xl shadow-sm space-y-4 hover:shadow-md transition-all">
+                            <div className="flex justify-between items-start">
+                              <div className="flex items-center gap-3">
+                                {((staff as any).avatarUrl || (staff as any).profilePicture || (staff as any).photo || (staff as any).avatar) ? (
+                                  <img
+                                    src={(staff as any).avatarUrl || (staff as any).profilePicture || (staff as any).photo || (staff as any).avatar}
+                                    alt={staff.name}
+                                    className="w-12 h-12 rounded-2xl object-cover border border-slate-200 shadow-sm"
+                                  />
+                                ) : (
+                                  <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-blue-600 to-cyan-700 text-white flex items-center justify-center font-bold text-base shadow-sm">
+                                    {staff.name.split(' ').map(n => n[0]).join('').slice(0, 2)}
                                   </div>
-                                </div>
-                                <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold uppercase ${
-                                  staff.status === 'Active' ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'
-                                }`}>
-                                  {staff.status}
-                                </span>
-                              </div>
-
-                              <div className="grid grid-cols-2 gap-2 text-xs text-slate-600 bg-slate-50 p-3 rounded-xl border border-slate-100">
-                                <div><span className="text-slate-400 font-medium">Shift:</span> <span className="font-semibold text-slate-800">{staff.shift}</span></div>
-                                <div><span className="text-slate-400 font-medium">Block:</span> <span className="font-semibold text-slate-800">{staff.assignedBlock}</span></div>
-                                <div className="col-span-2"><span className="text-slate-400 font-medium">Phone:</span> <span className="font-semibold text-slate-800">{staff.phone}</span></div>
-                                {(staff as any).nationalId && (
-                                  <div className="col-span-2"><span className="text-slate-400 font-medium">ID / Ghana Card:</span> <span className="font-semibold text-slate-800">{(staff as any).nationalId}</span></div>
                                 )}
-                              </div>
-
-                              {/* Pending Bargain Alert for this Staff */}
-                              {staffBargains.some(b => (b.staffId === staff.id || (b.staffEmail && b.staffEmail.toLowerCase() === staff.email.toLowerCase())) && b.status === 'pending') && (
-                                <button
-                                  type="button"
-                                  onClick={() => setStaffSubTab('bargains')}
-                                  className="w-full py-2 px-3 bg-purple-50 hover:bg-purple-100 text-purple-900 border border-purple-200 rounded-xl text-xs font-bold flex items-center justify-between transition-all cursor-pointer shadow-xs"
-                                >
-                                  <span className="flex items-center gap-1.5">
-                                    <Scale className="w-3.5 h-3.5 text-purple-600 animate-pulse" />
-                                    <span>Retention Deal Pending</span>
-                                  </span>
-                                  <span className="text-purple-700 font-black flex items-center gap-1">
-                                    Review Deal <ArrowRight className="w-3 h-3" />
-                                  </span>
-                                </button>
-                              )}
-
-                              {staffBargains.some(b => (b.staffId === staff.id || (b.staffEmail && b.staffEmail.toLowerCase() === staff.email.toLowerCase())) && (b.status === 'quit_confirmed' || b.status === 'resigned')) && (
-                                <div className="w-full py-1.5 px-3 bg-slate-100 text-slate-700 border border-slate-200 rounded-xl text-[11px] font-bold flex items-center gap-1.5">
-                                  <LogOutIcon className="w-3.5 h-3.5 text-slate-500" />
-                                  <span>Staff Has Resigned / Position Vacated</span>
+                                <div>
+                                  <h4 className="text-sm font-bold text-slate-900">{staff.name}</h4>
+                                  {(staff as any).username && (
+                                    <p className="text-[11px] text-slate-400 font-semibold">@{(staff as any).username}</p>
+                                  )}
+                                  <p className="text-xs text-blue-600 font-semibold mt-0.5">{staff.role}</p>
                                 </div>
-                              )}
-
-                              <div className="flex items-center justify-between pt-2 border-t border-slate-100 text-xs">
-                                <div className="flex gap-2">
-                                  <a 
-                                    href={`tel:${staff.phone}`}
-                                    className="px-3 py-1.5 bg-blue-50 text-blue-700 hover:bg-blue-100 rounded-xl font-bold flex items-center gap-1.5 transition-all"
-                                  >
-                                    <Phone className="w-3.5 h-3.5" />
-                                    <span>Call</span>
-                                  </a>
-                                  <a 
-                                    href={`mailto:${staff.email}`}
-                                    className="px-3 py-1.5 bg-slate-100 text-slate-700 hover:bg-slate-200 rounded-xl font-bold flex items-center gap-1.5 transition-all"
-                                  >
-                                    <Mail className="w-3.5 h-3.5" />
-                                    <span>Email</span>
-                                  </a>
-                                </div>
-
-                                <button 
-                                  onClick={() => handleDeleteStaff(staff.id)}
-                                  className="text-slate-400 hover:text-rose-600 p-1.5 rounded-lg transition-colors cursor-pointer"
-                                  title="Remove staff record"
-                                >
-                                  <Trash2 className="w-4 h-4" />
-                                </button>
                               </div>
+                              <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold uppercase ${
+                                staff.status === 'Active' ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'
+                              }`}>
+                                {staff.status}
+                              </span>
                             </div>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  )}
 
-                  {/* ======================================================== */}
-                  {/* SUBTAB 2: APPLICATIONS & CV REVIEWS                      */}
-                  {/* ======================================================== */}
+                            <div className="grid grid-cols-2 gap-2 text-xs text-slate-600 bg-slate-50 p-3 rounded-xl border border-slate-100">
+                              <div><span className="text-slate-400 font-medium">Shift:</span> <span className="font-semibold text-slate-800">{staff.shift}</span></div>
+                              <div><span className="text-slate-400 font-medium">Block:</span> <span className="font-semibold text-slate-800">{staff.assignedBlock}</span></div>
+                              <div className="col-span-2"><span className="text-slate-400 font-medium">Phone:</span> <span className="font-semibold text-slate-800">{staff.phone}</span></div>
+                              {(staff as any).nationalId && (
+                                <div className="col-span-2"><span className="text-slate-400 font-medium">ID / Ghana Card:</span> <span className="font-semibold text-slate-800">{(staff as any).nationalId}</span></div>
+                              )}
+                            </div>
 
-
-                  {/* ======================================================== */}
-                  {/* SUBTAB 3: QUIT REASONS & BARGAIN NEGOTIATIONS             */}
-                  {/* ======================================================== */}
-                  {staffSubTab === 'bargains' && (
-                    <div className="space-y-6">
-                      <div className="p-5 bg-gradient-to-r from-purple-900 to-indigo-950 rounded-2xl text-white space-y-2">
-                        <div className="flex flex-wrap items-center justify-between gap-3">
-                          <h4 className="text-sm font-black flex items-center gap-2">
-                            <Scale className="w-5 h-5 text-purple-300" />
-                            <span>Staff Resignations & Retention Bargain Center</span>
-                          </h4>
-                          <div className="flex items-center gap-2">
-                            <span className="px-3 py-1 rounded-full text-xs font-black bg-purple-500/30 text-purple-200 border border-purple-400/40">
-                              {staffBargains.filter(b => b.status === 'pending').length} Pending Deals
-                            </span>
-                            <span className="px-3 py-1 rounded-full text-xs font-black bg-emerald-500/30 text-emerald-200 border border-emerald-400/40">
-                              {staffBargains.filter(b => b.status === 'accepted').length} Retained
-                            </span>
-                          </div>
-                        </div>
-                        <p className="text-xs text-purple-100 max-w-3xl leading-relaxed">
-                          When verified staff members wish to quit, they must submit a mandatory reason or propose bargain terms (such as shift adjustments or wage terms). You can review and accept their deal to retain them, or decline. If declined, the staff member chooses whether to proceed to quit or remain in service.
-                        </p>
-                      </div>
-
-                      {staffBargains.length === 0 ? (
-                        <div className="text-center py-16 bg-white border border-slate-200/80 rounded-2xl p-8 space-y-3">
-                          <div className="w-14 h-14 bg-purple-50 text-purple-600 rounded-2xl flex items-center justify-center mx-auto">
-                            <Handshake className="w-7 h-7" />
-                          </div>
-                          <h4 className="text-base font-bold text-slate-900">No Resignations or Bargain Proposals</h4>
-                          <p className="text-xs text-slate-500 max-w-md mx-auto">
-                            All currently employed staff members are actively on duty in their assigned roles. Any pending quit notices or bargaining proposals will appear here immediately.
-                          </p>
-                        </div>
-                      ) : (
-                        <div className="grid grid-cols-1 gap-5">
-                          {staffBargains.map((bargain: any) => {
-                            const isPending = bargain.status === 'pending';
-                            const isAccepted = bargain.status === 'accepted';
-                            const isRejected = bargain.status === 'rejected';
-                            const isStayed = bargain.status === 'stay_confirmed';
-                            const isQuitted = bargain.status === 'quit_confirmed' || bargain.status === 'resigned';
-
-                            return (
-                              <div 
-                                key={bargain.id} 
-                                className={`p-6 bg-white border rounded-2xl shadow-sm transition-all space-y-5 ${
-                                  isPending 
-                                    ? 'border-purple-300 ring-2 ring-purple-100' 
-                                    : isAccepted 
-                                    ? 'border-emerald-200 bg-emerald-50/10' 
-                                    : isQuitted
-                                    ? 'border-slate-200 bg-slate-50/40 opacity-90'
-                                    : 'border-slate-200'
-                                }`}
-                              >
-                                {/* Header */}
-                                <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-4">
-                                  <div className="flex items-center gap-3">
-                                    <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-purple-700 to-indigo-800 text-white flex items-center justify-center font-bold text-sm shadow-xs">
-                                      {(bargain.staffName || 'Staff').split(' ').map((n: string) => n[0]).join('').slice(0, 2)}
-                                    </div>
-                                    <div>
-                                      <div className="flex items-center gap-2">
-                                        <h4 className="text-sm font-black text-slate-900">{bargain.staffName}</h4>
-                                        {bargain.isBargain ? (
-                                          <span className="px-2 py-0.5 bg-purple-100 text-purple-800 text-[10px] font-black uppercase rounded-md tracking-wider border border-purple-200">
-                                            Bargaining Deal
-                                          </span>
-                                        ) : (
-                                          <span className="px-2 py-0.5 bg-slate-100 text-slate-700 text-[10px] font-black uppercase rounded-md tracking-wider border border-slate-200">
-                                            Direct Resignation
-                                          </span>
-                                        )}
-                                      </div>
-                                      <p className="text-xs text-slate-500 font-medium mt-0.5">
-                                        Role: <span className="font-bold text-slate-700">{bargain.role || 'Staff Member'}</span> &bull; {bargain.hostelName}
-                                      </p>
-                                    </div>
-                                  </div>
-
-                                  <div className="flex flex-col sm:flex-row items-end sm:items-center gap-2">
-                                    <span className="text-[11px] font-semibold text-slate-400">
-                                      {bargain.submittedAt ? new Date(bargain.submittedAt).toLocaleDateString(undefined, { dateStyle: 'medium' }) : 'Recent'}
-                                    </span>
-                                    {isPending && (
-                                      <span className="px-3 py-1 rounded-full text-xs font-black bg-amber-100 text-amber-900 border border-amber-300 flex items-center gap-1.5 animate-pulse">
-                                        <Clock className="w-3.5 h-3.5 text-amber-700" />
-                                        <span>Pending Your Decision</span>
-                                      </span>
-                                    )}
-                                    {isAccepted && (
-                                      <span className="px-3 py-1 rounded-full text-xs font-black bg-emerald-100 text-emerald-900 border border-emerald-300 flex items-center gap-1.5">
-                                        <CheckCircle className="w-3.5 h-3.5 text-emerald-700" />
-                                        <span>Deal Accepted (Staff Retained)</span>
-                                      </span>
-                                    )}
-                                    {isRejected && (
-                                      <span className="px-3 py-1 rounded-full text-xs font-black bg-rose-100 text-rose-900 border border-rose-300 flex items-center gap-1.5">
-                                        <XCircle className="w-3.5 h-3.5 text-rose-700" />
-                                        <span>Deal Declined (Awaiting Staff Choice)</span>
-                                      </span>
-                                    )}
-                                    {isStayed && (
-                                      <span className="px-3 py-1 rounded-full text-xs font-black bg-teal-100 text-teal-900 border border-teal-300 flex items-center gap-1.5">
-                                        <Check className="w-3.5 h-3.5 text-teal-700" />
-                                        <span>Staff Chose to Stay in Job</span>
-                                      </span>
-                                    )}
-                                    {isQuitted && (
-                                      <span className="px-3 py-1 rounded-full text-xs font-black bg-slate-200 text-slate-800 border border-slate-300 flex items-center gap-1.5">
-                                        <LogOutIcon className="w-3.5 h-3.5 text-slate-600" />
-                                        <span>Resigned & Role Vacated</span>
-                                      </span>
-                                    )}
-                                  </div>
-                                </div>
-
-                                {/* Grid content */}
-                                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 text-xs">
-                                  {/* Reason to quit */}
-                                  <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-1.5">
-                                    <div className="flex items-center gap-1.5 text-slate-700 font-bold text-[11px] uppercase tracking-wider">
-                                      <AlertCircle className="w-3.5 h-3.5 text-slate-500" />
-                                      <span>Mandatory Reason Given for Wanting to Quit</span>
-                                    </div>
-                                    <p className="text-slate-800 italic bg-white p-3 rounded-lg border border-slate-100 leading-relaxed font-medium">
-                                      "{bargain.reasonToQuit}"
-                                    </p>
-                                    <div className="flex flex-wrap items-center gap-4 text-slate-500 pt-1 text-[11px]">
-                                      {bargain.staffEmail && <span>Email: <strong className="text-slate-700">{bargain.staffEmail}</strong></span>}
-                                      {bargain.staffPhone && <span>Phone: <strong className="text-slate-700">{bargain.staffPhone}</strong></span>}
-                                      {bargain.currentShift && <span>Current Shift: <strong className="text-slate-700">{bargain.currentShift}</strong></span>}
-                                    </div>
-                                  </div>
-
-                                  {/* Proposed bargain terms */}
-                                  {bargain.isBargain ? (
-                                    <div className="p-4 bg-purple-50/70 border border-purple-200 rounded-xl space-y-1.5">
-                                      <div className="flex items-center justify-between text-purple-900 font-bold text-[11px] uppercase tracking-wider">
-                                        <span className="flex items-center gap-1.5">
-                                          <Handshake className="w-3.5 h-3.5 text-purple-600" />
-                                          <span>Proposed Retention Deal to Stay</span>
-                                        </span>
-                                        {bargain.bargainProposal?.proposedCategory && (
-                                          <span className="px-2 py-0.5 bg-purple-200 text-purple-900 rounded font-black text-[10px]">
-                                            {bargain.bargainProposal.proposedCategory}
-                                          </span>
-                                        )}
-                                      </div>
-                                      <div className="bg-white p-3 rounded-lg border border-purple-100 space-y-1">
-                                        <p className="text-purple-950 font-bold">
-                                          {bargain.bargainProposal?.proposedTerms || 'No specific terms entered.'}
-                                        </p>
-                                        {bargain.bargainProposal?.notes && (
-                                          <p className="text-slate-600 italic text-[11px] pt-1 border-t border-purple-50">
-                                            Note: "{bargain.bargainProposal.notes}"
-                                          </p>
-                                        )}
-                                      </div>
-                                      <p className="text-[11px] text-purple-700 font-medium">
-                                        If you accept, this staff member is retained and their schedule/terms are officially updated.
-                                      </p>
-                                    </div>
-                                  ) : (
-                                    <div className="p-4 bg-rose-50/50 border border-rose-200 rounded-xl space-y-1.5 flex flex-col justify-center">
-                                      <div className="flex items-center gap-1.5 text-rose-900 font-bold text-[11px] uppercase tracking-wider">
-                                        <LogOutIcon className="w-3.5 h-3.5 text-rose-600" />
-                                        <span>Direct Resignation</span>
-                                      </div>
-                                      <p className="text-slate-700 font-medium text-xs">
-                                        The staff member chose not to submit any bargain deal and has officially initiated resignation.
-                                      </p>
-                                    </div>
-                                  )}
-                                </div>
-
-                                {/* Manager Response Note (if already responded) */}
-                                {bargain.managerResponseNote && (
-                                  <div className="p-3.5 bg-blue-50 border border-blue-200 rounded-xl text-xs space-y-1">
-                                    <div className="flex items-center gap-1.5 font-bold text-blue-900 text-[11px] uppercase tracking-wider">
-                                      <MessageSquare className="w-3.5 h-3.5 text-blue-600" />
-                                      <span>Manager's Recorded Response Note</span>
-                                      {bargain.resolvedAt && (
-                                        <span className="text-slate-400 font-normal ml-auto text-[10px]">
-                                          {new Date(bargain.resolvedAt).toLocaleString()}
-                                        </span>
-                                      )}
-                                    </div>
-                                    <p className="text-slate-800 font-medium italic">
-                                      "{bargain.managerResponseNote}"
-                                    </p>
-                                  </div>
-                                )}
-
-                                {/* Actions for pending bargains */}
-                                {isPending && (
-                                  <div className="flex flex-wrap items-center justify-end gap-3 pt-3 border-t border-slate-100">
-                                    <button
-                                      type="button"
-                                      onClick={() => {
-                                        setSelectedBargainToReview(bargain);
-                                        setManagerResponseAction('reject');
-                                        setManagerResponseNote('');
-                                      }}
-                                      className="px-4 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5"
-                                    >
-                                      <ThumbsDown className="w-3.5 h-3.5" />
-                                      <span>Decline Deal</span>
-                                    </button>
-
-                                    <button
-                                      type="button"
-                                      onClick={() => {
-                                        setSelectedBargainToReview(bargain);
-                                        setManagerResponseAction('accept');
-                                        setManagerResponseNote('We accept your proposed retention terms and appreciate your service to our hostel.');
-                                        setManagerUpdatedShift(bargain.currentShift || 'Day Shift (8 AM - 5 PM)');
-                                        setManagerUpdatedBlock(bargain.currentBlock || 'All Blocks');
-                                      }}
-                                      className="px-5 py-2 bg-gradient-to-r from-emerald-600 to-teal-700 hover:from-emerald-700 hover:to-teal-800 text-white rounded-xl text-xs font-black shadow-md transition-all cursor-pointer flex items-center gap-1.5"
-                                    >
-                                      <ThumbsUp className="w-3.5 h-3.5" />
-                                      <span>Accept Deal & Retain Staff</span>
-                                    </button>
-                                  </div>
-                                )}
+                            <div className="flex items-center justify-between pt-2 border-t border-slate-100 text-xs">
+                              <div className="flex gap-2">
+                                <a
+                                  href={`tel:${staff.phone}`}
+                                  className="px-3 py-1.5 bg-blue-50 text-blue-700 hover:bg-blue-100 rounded-xl font-bold flex items-center gap-1.5 transition-all"
+                                >
+                                  <Phone className="w-3.5 h-3.5" />
+                                  <span>Call</span>
+                                </a>
+                                <a
+                                  href={`mailto:${staff.email}`}
+                                  className="px-3 py-1.5 bg-slate-100 text-slate-700 hover:bg-slate-200 rounded-xl font-bold flex items-center gap-1.5 transition-all"
+                                >
+                                  <Mail className="w-3.5 h-3.5" />
+                                  <span>Email</span>
+                                </a>
                               </div>
-                            );
-                          })}
-                        </div>
-                      )}
-                    </div>
-                  )}
 
-                  {/* ======================================================== */}
-                  {/* SUBTAB 4: RECRUITMENT SETTINGS                            */}
-                  {/* ======================================================== */}
-
-
+                              <button
+                                onClick={() => handleDeleteStaff(staff.id)}
+                                className="text-slate-400 hover:text-rose-600 p-1.5 rounded-lg transition-colors cursor-pointer"
+                                title="Remove staff record"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
                 </div>
 
                 {/* UNIFIED DOCUMENT PREVIEW MODAL */}
@@ -2586,7 +2211,6 @@ export default function PageManagerDashboard() {
                                   openRegistrationTab();
                                 } else if (n.link === '/manager-dashboard?tab=staff' || (n.title || '').toLowerCase().includes('staff') || (n.title || '').toLowerCase().includes('job')) {
                                   setActiveTab('staff');
-                                  setStaffSubTab('roster');
                                 } else if (n.type === 'issue_report' || (n.title || '').toLowerCase().includes('maintenance') || (n.title || '').toLowerCase().includes('repair')) {
                                   setActiveTab('maintenance');
                                 }
@@ -2643,200 +2267,6 @@ export default function PageManagerDashboard() {
           </>
         )}
       </main>
-
-      {/* ======================================================== */}
-      {/* MODAL: MANAGER BARGAIN RESPONSE MODAL                     */}
-      {/* ======================================================== */}
-      {selectedBargainToReview && (
-        <DashboardOverlay aria-label="Staff Retention & Bargain Review" onClose={() => setSelectedBargainToReview(null)} className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fadeIn">
-          <div data-popup-card className="bg-white rounded-3xl max-w-xl w-full p-6 md:p-8 shadow-2xl border border-slate-200 space-y-6 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-4">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center font-bold">
-                  <Scale className="w-5 h-5" />
-                </div>
-                <div>
-                  <h3 className="text-base font-black text-slate-900">
-                    Staff Retention & Bargain Review
-                  </h3>
-                  <p className="text-xs text-slate-500">
-                    Responding to {selectedBargainToReview.staffName} ({selectedBargainToReview.role})
-                  </p>
-                </div>
-              </div>
-              <button aria-label="Close dialog"
-                type="button"
-                onClick={() => setSelectedBargainToReview(null)}
-                className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 cursor-pointer"
-              >
-                <XCircle className="w-5 h-5" />
-              </button>
-            </div>
-
-            {/* Overview of Staff's Request */}
-            <div className="space-y-3 bg-slate-50 p-4 rounded-2xl border border-slate-200 text-xs">
-              <div>
-                <span className="font-bold text-slate-500 uppercase text-[10px] tracking-wider">Reason For Wanting to Quit:</span>
-                <p className="text-slate-800 font-semibold italic mt-0.5">"{selectedBargainToReview.reasonToQuit}"</p>
-              </div>
-              {selectedBargainToReview.isBargain && (
-                <div className="pt-2 border-t border-slate-200">
-                  <span className="font-bold text-purple-700 uppercase text-[10px] tracking-wider">Proposed Deal Terms to Stay:</span>
-                  <p className="text-purple-950 font-bold mt-0.5 bg-purple-50 p-2.5 rounded-xl border border-purple-100">
-                    "{selectedBargainToReview.bargainProposal?.proposedTerms || 'No specific terms'}"
-                  </p>
-                  {selectedBargainToReview.bargainProposal?.notes && (
-                    <p className="text-slate-500 text-[11px] italic mt-1">
-                      Staff Note: "{selectedBargainToReview.bargainProposal.notes}"
-                    </p>
-                  )}
-                </div>
-              )}
-            </div>
-
-            {/* Decision Selector */}
-            <div className="space-y-3">
-              <label className="text-xs font-black text-slate-900 uppercase tracking-wider">
-                Choose Your Response Decision:
-              </label>
-              <div className="grid grid-cols-2 gap-3">
-                <button
-                  type="button"
-                  onClick={() => setManagerResponseAction('accept')}
-                  className={`p-3.5 rounded-2xl border text-left cursor-pointer transition-all flex items-start gap-2.5 ${
-                    managerResponseAction === 'accept'
-                      ? 'border-emerald-500 bg-emerald-50/70 text-emerald-950 ring-2 ring-emerald-200'
-                      : 'border-slate-200 hover:bg-slate-50 text-slate-700'
-                  }`}
-                >
-                  <ThumbsUp className={`w-4 h-4 mt-0.5 ${managerResponseAction === 'accept' ? 'text-emerald-600' : 'text-slate-400'}`} />
-                  <div>
-                    <div className="text-xs font-black">Accept Deal</div>
-                    <div className="text-[11px] text-slate-500 mt-0.5">Retain staff on agreed terms</div>
-                  </div>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setManagerResponseAction('reject')}
-                  className={`p-3.5 rounded-2xl border text-left cursor-pointer transition-all flex items-start gap-2.5 ${
-                    managerResponseAction === 'reject'
-                      ? 'border-rose-500 bg-rose-50/70 text-rose-950 ring-2 ring-rose-200'
-                      : 'border-slate-200 hover:bg-slate-50 text-slate-700'
-                  }`}
-                >
-                  <ThumbsDown className={`w-4 h-4 mt-0.5 ${managerResponseAction === 'reject' ? 'text-rose-600' : 'text-slate-400'}`} />
-                  <div>
-                    <div className="text-xs font-black">Decline Deal</div>
-                    <div className="text-[11px] text-slate-500 mt-0.5">Staff will then choose to quit or stay</div>
-                  </div>
-                </button>
-              </div>
-            </div>
-
-            {/* Fields based on action */}
-            {managerResponseAction === 'accept' ? (
-              <div className="space-y-4">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                      Updated Shift Schedule
-                    </label>
-                    <select aria-label="Updated Shift Schedule"
-                      value={managerUpdatedShift}
-                      onChange={e => setManagerUpdatedShift(e.target.value)}
-                      className="w-full text-xs font-medium p-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-blue-500"
-                    >
-                      <option value="">(Keep current schedule)</option>
-                      <option value="Day Shift (8 AM - 5 PM)">Day Shift (8 AM - 5 PM)</option>
-                      <option value="Night Shift (8 PM - 6 AM)">Night Shift (8 PM - 6 AM)</option>
-                      <option value="Flexible / Split Shift">Flexible / Split Shift</option>
-                      <option value="Weekend Shift Only">Weekend Shift Only</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                      Updated Assigned Block/Wing
-                    </label>
-                    <select aria-label="Updated Assigned Block/Wing"
-                      value={managerUpdatedBlock}
-                      onChange={e => setManagerUpdatedBlock(e.target.value)}
-                      className="w-full text-xs font-medium p-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-blue-500"
-                    >
-                      <option value="">(Keep current block)</option>
-                      <option value="All Blocks">All Blocks</option>
-                      {staffWingNames.map(name => <option key={name} value={name}>{name}</option>)}
-                    </select>
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                    Acceptance Response Note to Staff
-                  </label>
-                  <textarea aria-label="Acceptance Response Note to Staff"
-                    rows={2}
-                    value={managerResponseNote}
-                    onChange={e => setManagerResponseNote(e.target.value)}
-                    placeholder="e.g. We have agreed to adjust your shift hours and wage as requested. Glad to have you continue on our team!"
-                    className="w-full text-xs p-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-blue-500 font-medium"
-                  />
-                </div>
-              </div>
-            ) : (
-              <div className="space-y-4">
-                <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-900 font-medium">
-                  When you decline this deal, {selectedBargainToReview.staffName} will receive your explanation and will be prompted on their dashboard to make their final choice: <strong>either proceed to quit or decide to stay in their job</strong>.
-                </div>
-                <div>
-                  <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                    Explanatory Reason to Staff (Required) *
-                  </label>
-                  <textarea aria-label="Explanatory Reason to Staff (Required)"
-                    rows={3}
-                    value={managerResponseNote}
-                    onChange={e => setManagerResponseNote(e.target.value)}
-                    placeholder="e.g. Due to current payroll constraints we are unable to meet the requested wage increase at this time, but would value retaining you on current terms."
-                    className="w-full text-xs p-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-blue-500 font-medium"
-                  />
-                </div>
-              </div>
-            )}
-
-            {/* Modal Buttons */}
-            <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
-              <button
-                type="button"
-                onClick={() => setSelectedBargainToReview(null)}
-                className="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl cursor-pointer"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                disabled={submittingManagerResponse}
-                onClick={handleManagerBargainResponse}
-                className={`px-5 py-2.5 text-white font-black text-xs rounded-xl transition-all cursor-pointer flex items-center gap-1.5 shadow-md ${
-                  managerResponseAction === 'accept'
-                    ? 'bg-emerald-600 hover:bg-emerald-700'
-                    : 'bg-rose-600 hover:bg-rose-700'
-                }`}
-              >
-                {submittingManagerResponse ? (
-                  <RefreshCw className="w-4 h-4 animate-spin" />
-                ) : managerResponseAction === 'accept' ? (
-                  <Check className="w-4 h-4" />
-                ) : (
-                  <XCircle className="w-4 h-4" />
-                )}
-                <span>
-                  {submittingManagerResponse ? 'Submitting...' : managerResponseAction === 'accept' ? 'Confirm & Accept Deal' : 'Confirm & Decline Deal'}
-                </span>
-              </button>
-            </div>
-          </div>
-        </DashboardOverlay>
-      )}
 
       {showAccountControls && <ManagerAccountControls onClose={() => setShowAccountControls(false)} />}
 

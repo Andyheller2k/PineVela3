@@ -234,11 +234,9 @@ await runLocalSupabaseVerification(async h=>{
   expect(await call(residentB.actor,'/api/issue-reports/'+issueId+'/student-confirm',{isResolved:true,rating:5}),404,'Foreign resident cannot confirm repair');
   await write('maintenance-confirmed',residentA.actor,'/api/issue-reports/'+issueId+'/student-confirm',{isResolved:true,feedback:'Owned local repair confirmation.',rating:5});
   await write('maintenance-closed',a.actor,'/api/issue-reports/'+issueId+'/manager-close',{managerNotes:'Owned local workflow complete.'});
-  const bargain=await write('staff-a-retention',staffA.actor,'/api/staff-bargains',{reasonToQuit:'Local schedule negotiation test.',isBargain:true,
-   bargainProposal:{type:'shift',title:'Local schedule proposal',proposedTerms:'Switch to a later local shift.',notes:'Owned disposable case.'}},201);
-  expect(await call(b.actor,'/api/staff-bargains/'+bargain.bargainId+'/manager-response',{action:'reject',responseNote:'Denied local cross-hostel case.'}),404,'Foreign manager cannot decide retention');
-  await write('staff-a-retention-declined',a.actor,'/api/staff-bargains/'+bargain.bargainId+'/manager-response',{action:'reject',responseNote:'Local acceptance declined terms.'});
-  await write('staff-a-retention-stay',staffA.actor,'/api/staff-bargains/'+bargain.bargainId+'/staff-decision',{decision:'stay'});
+  expect(await call(staffA.actor,'/api/staff-bargains',{}),404,'Staff cannot start a retired proposal');
+  expect(await call(staffA.actor,'/api/staff/resign',{}),404,'Staff cannot use the retired resignation route');
+  expect(await call(a.actor,'/api/staff-bargains/'+issueId+'/manager-response',{}),404,'Managers cannot respond to retired proposals');
   stage='native pricing quorum';console.log(JSON.stringify({stage}));
   const pricingAdmins=adminActors.map((actor,i)=>({session:actor.session,contextId:actor.user.id,settingsKey:administrators[i].settingsKey,approvalKey:administrators[i].approvalKey}));
   if(!journal.values.pricing){journal.values.pricing=await verifyLocalPricing(h,pricingAdmins,ownerA.session);persist();}

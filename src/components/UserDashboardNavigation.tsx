@@ -39,7 +39,7 @@ export default function UserDashboardNavigation({
 }) {
   return <>
       {/* MOBILE HEADER (lg:hidden) */}
-      <header data-portal-navigation="header" className="user-dashboard-header lg:hidden flex items-center justify-between px-5 py-3 bg-white/90 backdrop-blur-xl border-b border-sky-200/50 sticky top-0 z-40 shadow-xs">
+      <header data-portal-navigation="header" className="user-dashboard-header lg:hidden flex items-center justify-between sticky top-0 z-40">
         <div role="button" tabIndex={0} aria-label="Go to home" onKeyDown={activateOnKeyboard} className="user-dashboard-brand flex items-center gap-2 cursor-pointer" onClick={() => handleNavClick('home')}>
           <PineLogo size={28} hideText />
           <div>
@@ -47,7 +47,7 @@ export default function UserDashboardNavigation({
             <p className="text-[10px] text-slate-500 truncate max-w-[160px]">{hostelName || 'PineVela Resident'}</p>
           </div>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="user-header-actions flex items-center">
           <button type="button" data-navigation-id="notifications" aria-label={`Notifications${unreadNotificationsCount ? ` (${unreadNotificationsCount} unread)` : ''}`}
             aria-current={activeTab === 'notifications' ? 'page' : undefined} title="Notifications"
             onClick={() => handleNavClick('notifications')} className="user-header-alerts relative flex items-center justify-center rounded-xl">

@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { isMarketCategory, MARKET_CATEGORIES, STUDENT_MARKET_CATEGORIES } from '../catalogFilters.js';
+import { matchesMarketCategory } from '../src/lib/marketCatalog.js';
 import { catalogCursor, catalogPage, catalogPrice } from '../supabase/catalogPaging.js';
 
 test('catalog cursors preserve database precision and the order tie-breaker', () => {
@@ -16,4 +18,27 @@ test('catalog paging rejects invalid limits, timestamp cursors, and price bounds
   }
   assert.equal(catalogPrice('25.70'), 25.7);
   assert.throws(() => catalogPrice('1e7'), { status: 400 });
+});
+
+test('student categories find existing merchant listings and retain the original filters', () => {
+  for (const category of [...MARKET_CATEGORIES, ...STUDENT_MARKET_CATEGORIES]) {
+    assert(category.length <= 20 && isMarketCategory(category));
+  }
+  assert.equal(isMarketCategory('Unknown category'), false);
+  const pairs = [
+    ['Laptops, Phones & Computing Gear', 'Phones & Tech'],
+    ['Textbooks, Handouts & Study Materials', 'Books & Study'],
+    ['Stationery, Printing, Binding & Graphic Design', 'Books & Study'],
+    ['Hostel Furniture & Room Appliances', 'Room & Kitchen'],
+    ['Beddings, Mattresses, Curtains & Room Decor', 'Room & Kitchen'],
+    ['Student Fashion, Footwear & Thrift Boutique', 'Fashion & Thrift'],
+    ['Beauty, Skincare, Haircare & Grooming', 'Beauty & Care'],
+    ['Groceries, Packed Foods, Snacks & Drinks', 'Food & Drink'],
+    ['Sports, Fitness, Gym Wear & Supplements', 'Sports & Fitness'],
+    ['Handmade Crafts, Art & Campus Merchandise', 'Campus Finds'],
+    ['General Campus Essentials', 'Campus Finds'],
+  ];
+  for (const [saved, filter] of pairs) assert(matchesMarketCategory(saved, filter), `${saved} matches ${filter}`);
+  assert.equal(matchesMarketCategory('Beauty, Skincare, Haircare & Grooming', 'Fashion & Thrift'), false);
+  assert(matchesMarketCategory('Beauty, Skincare, Haircare & Grooming', 'Fashion'));
 });

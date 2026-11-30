@@ -130,12 +130,12 @@ html[data-theme="dark"] .user-price-sheet .market-price-panel { background: #001
     border-color: var(--pv-field-edge);
   }
   .user-home-toolbar .user-wishlist-button:hover { background: var(--pv-secondary-hover); }
-  .user-dashboard .user-market-panel .marketplace-filter-bar[data-compact-catalog] {
+  .user-dashboard .user-market-search .marketplace-filter-bar[data-compact-catalog] {
     max-width: none;
     gap: 12px;
   }
-  .user-dashboard .user-market-panel .marketplace-filter-bar[data-compact-catalog] .marketplace-filter-controls { gap: 8px; }
-  .user-dashboard .user-market-panel .market-search-field input { font-size: .875rem; }
+  .user-dashboard .user-market-search .marketplace-filter-bar[data-compact-catalog] .marketplace-filter-controls { gap: 8px; }
+  .user-dashboard .user-market-search .market-search-field input { font-size: .875rem; }
 }
 
 html[data-theme] .user-market-filters-overlay { align-items: center; padding: 24px; }

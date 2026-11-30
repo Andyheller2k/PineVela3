@@ -4,9 +4,11 @@ import { useMotionActivity } from '../hooks/useMotionActivity';
 import { NATIVE_APP } from '../native/environment';
 import '../publicCatalogOrbit.css';
 
-export default function PublicCatalogRail({ label, children, orbit = false }: { label: string; children: ReactNode; orbit?: boolean }) {
+export default function PublicCatalogRail({ label, children, orbit = false, compact = false }: { label: string; children: ReactNode; orbit?: boolean; compact?: boolean }) {
   const root = useRef<HTMLDivElement>(null), track = useRef<HTMLDivElement>(null);
-  const items = Children.toArray(children), looping = orbit && !NATIVE_APP && items.length > 1;
+  const items = Children.toArray(children), orbitEnabled = orbit && !NATIVE_APP && items.length > 1;
+  const [canFillLoop, setCanFillLoop] = useState(false);
+  const looping = orbitEnabled && (!compact || canFillLoop);
   const [keyboard, setKeyboard] = useState(false);
   const [edges, setEdges] = useState({ previous: false, next: false });
   const canGoPrevious = looping || edges.previous, canGoNext = looping || edges.next;
@@ -24,21 +26,31 @@ export default function PublicCatalogRail({ label, children, orbit = false }: { 
     // forcing document layout when React mounts the cards mid-scroll.
     const resize = new ResizeObserver(([entry]) => {
       const width = entry.contentRect.width;
-      if (!looping) { updateEdges(width); return; }
+      if (!looping) updateEdges(width);
+      if (!orbitEnabled) return;
       if (!width || width === measuredWidth) return;
       measuredWidth = width;
-      const cardWidth = Math.min(width, Math.max(208, (width - 28) / 3));
-      const travel = Math.max(width + cardWidth + 28, items.length * (cardWidth + 14));
+      const gap = compact ? 8 : 14;
+      const suggestedWidth = (width - 2 * gap) / 3;
+      const cardWidth = compact
+        ? Math.min(width, Math.max(152, Math.min(236, suggestedWidth)))
+        : Math.min(width, Math.max(208, suggestedWidth));
+      const span = items.length * (cardWidth + gap);
+      // With too few real cards, a loop would expose a large empty gap. Keep
+      // those cards side by side, with manual scrolling if they overflow.
+      if (compact) setCanFillLoop(span >= width + cardWidth);
+      const travel = compact ? span : Math.max(width + cardWidth + 28, span);
       root.current?.style.setProperty('--catalog-width', `${width}px`);
       root.current?.style.setProperty('--catalog-card-width', `${cardWidth}px`);
-      root.current?.style.setProperty('--catalog-loop-end', `${width + 14 - travel}px`);
+      if (compact) root.current?.style.setProperty('--catalog-loop-start', `${travel - cardWidth}px`);
+      root.current?.style.setProperty('--catalog-loop-end', `${compact ? -cardWidth : width + 14 - travel}px`);
       root.current?.style.setProperty('--catalog-duration', `${Math.max(48000, Math.ceil(travel / 22 * 1000))}ms`);
     });
     resize.observe(element);
     const onScroll = () => updateEdges(element.clientWidth);
     if (!looping) element.addEventListener('scroll', onScroll, { passive: true });
     return () => { resize.disconnect(); element.removeEventListener('scroll', onScroll); };
-  }, [looping, items.length]);
+  }, [compact, looping, orbitEnabled, items.length]);
   const move = (direction: number) => {
     const element = track.current;
     if (!element) return;
@@ -61,7 +73,8 @@ export default function PublicCatalogRail({ label, children, orbit = false }: { 
     element.scrollTo({ left: next ?? (direction > 0 ? max : 0), behavior: staticMotion ? 'instant' : 'smooth' });
   };
   return <div ref={root} className="public-catalog-rail" data-public-catalog-rail data-can-previous={canGoPrevious} data-can-next={canGoNext}
-    data-catalog-orbit={looping || undefined} data-orbit-direction={label === 'PineResidence' ? 'right' : 'left'} data-orbit-keyboard={keyboard}
+    data-catalog-orbit={looping || undefined} data-compact-catalog-rail={compact || undefined}
+    data-orbit-direction={label === 'PineResidence' ? 'right' : 'left'} data-orbit-keyboard={keyboard}
     style={{ '--catalog-count': items.length } as CSSProperties}
     onFocusCapture={event => { if (looping && event.target instanceof HTMLElement && event.target.matches(':focus-visible')) setKeyboard(true); }}
     onBlurCapture={event => { if (!(event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget))) { setKeyboard(false); if (looping && track.current) track.current.scrollLeft = 0; } }}>

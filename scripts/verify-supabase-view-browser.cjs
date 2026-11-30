@@ -10,7 +10,7 @@ assert(process.argv.length<=3&&(!process.argv[2]||ui),'Optional --ui only');
     stage='verified administrator';
     const me=await evaluate("(async()=>{const r=await fetch('/api/auth/me',{credentials:'same-origin',signal:AbortSignal.timeout(45000)});const u=await r.json();return {status:r.status,role:u.role,verified:!!u.isVerified};})()");
     assert(me.status===200&&me.role==='admin'&&me.verified,'A genuine verified administrator is required');checks++;
-    for(const route of ['/api/staff','/api/issue-reports','/api/staff-bargains','/api/activities','/api/meetings','/api/admin/digital-market/applications','/api/admin/manager-closure-requests','/api/hostels','/api/digital-market/products']){
+    for(const route of ['/api/staff','/api/issue-reports','/api/activities','/api/meetings','/api/admin/digital-market/applications','/api/admin/manager-closure-requests','/api/hostels','/api/digital-market/products']){
       stage='projection '+route;
       const result=await evaluate(`(async()=>{const r=await fetch(${JSON.stringify(route)},{credentials:'same-origin',signal:AbortSignal.timeout(45000)});const d=await r.json();return {status:r.status,array:Array.isArray(d),queue:Array.isArray(d.requests)};})()`);
       assert(result.status===200&&(result.array||result.queue),'Actual signed-in administrator receives the projection');checks++;

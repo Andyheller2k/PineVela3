@@ -739,12 +739,14 @@ exclude ended assignments, while maintenance evidence keeps its original foreign
 Browser roles cannot mutate assignments, enrollment secrets or lifecycle status. Profile
 contact edits derive the subject from the active employment, never a body identifier.
 
-## Staff retention and resident reviews (native backend)
+## Archived staff negotiations and resident reviews
 
-Migration 20 extends the existing staff bargain table with original employment snapshots,
-resignation reasons, actual manager notes and decision times. One unresolved proposal
-per assignment is enforced in SQL. Original ownership/terms and final decisions cannot
-be rewritten. Employment ending cancels unresolved proposals and retains history.
+Staff resignation and retention workflows were retired by migration `20261128114933`.
+The previous proposals, original employment terms and decisions remain available for
+approved recovery. Account roles have no access to the archived table. The dashboard,
+notification feed and pending device push delivery exclude retired workflow notices.
+Older installed clients receive an empty list from the authenticated legacy read so
+they can still load the staff dashboard.
 
 Staff reviews require the reviewer’s active allocation and current same-residence staff.
 Their author, allocation and rating remain immutable. The unused maintenance issue link

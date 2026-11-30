@@ -7,7 +7,7 @@ import type { SupabaseAuth,AuthRequest } from './auth.js';
 import { administratorSettingsStatus,bodyFields,requireAdministrator,type SettingsGrant } from './adminSettings.js';
 import { hashCredentialAsync,verifyCredentialAsync } from '../accountSecurity.js';
 import { AttemptBudgets } from '../resourceSecurity.js';
-import { notify } from './notifications.js';
+import { notify, notifyAdministrators } from './notifications.js';
 import { accountReviewStatus } from './accountReviews.js';
 import { residenceReviewStatus } from './residenceReviews.js';
 import {residenceExecutionRequestsEnabled} from './residenceExecutionRequests.js';
@@ -98,6 +98,8 @@ export async function setAdministratorActive(c:PoolClient,a:VerifiedActor,grant:
   const status=active?'active':'suspended';
   if(member.status===status)throw new ApiError(409,active?'This administrator is already active.':'This administrator is already suspended.');
   await c.query('update public.admin_memberships set status=$2 where context_id=$1',[target,status]);
+  await notifyAdministrators(c,{category:'admin_governance',title:active?'Administrator access restored':'Administrator access suspended',
+    message:`Administrator #${member.slot} is now ${status}.`,sender:a.contextId,link:'governance'});
   return {success:true,status,message:active?'Administrator access restored. They must sign out and sign in again.':'Administrator access suspended and existing portal sessions revoked.'};
 }
 export async function proposeKeyRecovery(c:PoolClient,a:VerifiedActor,grant:SettingsGrant,target:string,body:any) {
@@ -185,16 +187,16 @@ export class SupabaseAdminGovernance {
 }
 export function installAdminGovernance(app:Express,auth:SupabaseAuth) {
   const service=new SupabaseAdminGovernance(auth),budgets=new AttemptBudgets();
-  app.get('/api/admin/governance',auth.require(['admin']),route(async(req,res)=>res.json(await auth.db.authorizedSystem(req.actor,['admin'],c=>governanceStatus(c,req.actor)))));
-  app.post('/api/admin/governance/keys/enroll',auth.require(['admin']),route(async(req,res)=>{
+  app.get('/api/admin/governance',auth.require(['admin'], 'shared'),route(async(req,res)=>res.json(await auth.db.authorizedSystem(req.actor,['admin'],c=>governanceStatus(c,req.actor)))));
+  app.post('/api/admin/governance/keys/enroll',auth.require(['admin'], 'shared'),route(async(req,res)=>{
     budgets.reserve([{scope:'administrator-approval-enrollment',identity:req.actor.contextId,maximum:5,windowMs:60000}]);
     return res.json(await auth.db.authorizedSystem(req.actor,['admin'],c=>enrollApprovalKey(c,req.actor,req.body)));
   }));
-  app.post('/api/admin/governance/members/:id/changes',auth.require(['admin']),route(async(req,res)=>res.json(await service.propose(req.actor,req.params.id,req.body))));
+  app.post('/api/admin/governance/members/:id/changes',auth.require(['admin'], 'shared'),route(async(req,res)=>res.json(await service.propose(req.actor,req.params.id,req.body))));
   app.post('/api/admin/governance/members/:id/active',auth.require(['admin']),route(async(req,res)=>res.json(await service.setActive(req.actor,req.params.id,req.body))));
-  app.post('/api/admin/governance/changes/:id/vote',auth.require(['admin']),route(async(req,res)=>res.json(await service.vote(req.actor,req.params.id,req.body))));
-  app.post('/api/admin/governance/changes/:id/plea',auth.require(['admin']),route(async(req,res)=>res.json(await service.plea(req.actor,req.params.id,req.body))));
+  app.post('/api/admin/governance/changes/:id/vote',auth.require(['admin'], 'shared'),route(async(req,res)=>res.json(await service.vote(req.actor,req.params.id,req.body))));
+  app.post('/api/admin/governance/changes/:id/plea',auth.require(['admin'], 'shared'),route(async(req,res)=>res.json(await service.plea(req.actor,req.params.id,req.body))));
   app.post('/api/admin/governance/changes/:id/plea/decision',auth.require(['admin']),route(async(req,res)=>res.json(await service.decidePlea(req.actor,req.params.id,req.body))));
-  app.post('/api/admin/governance/changes/:id/plea/acknowledge',auth.require(['admin']),route(async(req,res)=>res.json(await service.acknowledgePlea(req.actor,req.params.id,req.body))));
+  app.post('/api/admin/governance/changes/:id/plea/acknowledge',auth.require(['admin'], 'shared'),route(async(req,res)=>res.json(await service.acknowledgePlea(req.actor,req.params.id,req.body))));
   app.post('/api/admin/governance/changes/:id/confirm-removal',auth.require(['admin']),route(async(req,res)=>res.json(await service.confirmRemoval(req.actor,req.params.id,req.body))));
 }

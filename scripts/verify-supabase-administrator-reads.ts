@@ -135,7 +135,7 @@ try{await withIsolatedBackup(checkpoint,async config=>{
   stage='actual projections';
   const person=await auth.projection(owner);check(person.id===owner.contextId&&person.role==='admin'&&person.isVerified,'Own Auth projection remains correct');
   check(Array.isArray(await db.readActor(owner,c=>readNotifications(c,owner))),'Actual own notifications read');
-  for(const kind of ['staff','issues','bargains','board','activities']as const)
+  for(const kind of ['staff','issues','board','activities']as const)
    check(Array.isArray(await db.readActor(owner,c=>housingDashboardRows(c,kind))),'Actual RLS dashboard projection '+kind);
   check(Array.isArray(await db.authorizedRead(owner,['admin'],c=>administratorStores(c,owner))),'Actual administrator store read');
   check(Array.isArray(await db.authorizedRead(owner,['admin'],c=>administratorManagerRestrictions(c,owner))),'Actual administrator restrictions read');

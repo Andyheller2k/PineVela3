@@ -1,0 +1,28 @@
+{
+  "passed": true,
+  "productionConnected": false,
+  "scenes": [
+    "desktop light Home",
+    "desktop light Merchant",
+    "desktop dark Home",
+    "desktop dark Merchant",
+    "mobile light Home",
+    "mobile light Merchant",
+    "mobile light digital-market",
+    "mobile light login-room",
+    "mobile light options",
+    "mobile light notifications",
+    "mobile dark Home",
+    "mobile dark Merchant",
+    "mobile dark digital-market",
+    "mobile dark login-room",
+    "mobile dark options",
+    "mobile dark notifications",
+    "small-mobile light Home",
+    "small-mobile light Merchant",
+    "small-mobile dark Home",
+    "small-mobile dark Merchant",
+    "Separate seller dashboard"
+  ],
+  "runtimeExceptions": 0
+}

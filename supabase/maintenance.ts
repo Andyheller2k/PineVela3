@@ -8,11 +8,30 @@ import { issueRow } from './dashboardReads.js';
 const route = (work:(req:AuthRequest,res:any)=>Promise<unknown>):RequestHandler => (req,res,next) => {work(req as AuthRequest,res).catch(next);};
 const hours:Record<string,number> = {'12h':12,'24h':24,'48h':48,'3d':72,'5d':120,'7d':168};
 type Action = 'assign'|'accept-assignment'|'staff-decline'|'staff-reschedule'|'approve-reschedule'|'decline-reschedule'|'staff-complete'|'student-confirm'|'manager-close';
+const reporters = ['resident', 'manager'];
+const actionRoles: Record<Action, string> = {
+  assign: 'manager', 'accept-assignment': 'staff', 'staff-decline': 'staff', 'staff-reschedule': 'staff',
+  'approve-reschedule': 'manager', 'decline-reschedule': 'manager', 'staff-complete': 'staff',
+  'student-confirm': 'resident', 'manager-close': 'manager',
+};
 const fields:Record<Action,string[]> = {
   assign:['staffId','timeframe','customDeadline'], 'accept-assignment':[], 'staff-decline':['reason'],
   'staff-reschedule':['reason','requestedTimeframe','requestedDate'], 'approve-reschedule':['approvedTimeframe','managerNotes'],
   'decline-reschedule':['reason'],'staff-complete':['completionNotes','completionPhoto','completionPhotos'],
   'student-confirm':['isResolved','feedback','reviewText','rating'],'manager-close':['managerNotes']
+};
+const maintenanceEmails: Record<Action | 'reported' | 'details-updated', string> = {
+  reported: 'A new maintenance report was submitted.',
+  assign: 'A staff member was assigned to a maintenance report.',
+  'accept-assignment': 'The assigned staff member accepted the work order.',
+  'staff-decline': 'The assigned staff member declined the work order.',
+  'staff-reschedule': 'A staff member requested a new repair time.',
+  'approve-reschedule': 'The new repair time was approved.',
+  'decline-reschedule': 'The request for a new repair time was declined.',
+  'staff-complete': 'A staff member marked the repair complete.',
+  'student-confirm': 'The resident submitted feedback on the repair.',
+  'manager-close': 'A maintenance report was closed.',
+  'details-updated': 'The details of a maintenance report were updated.',
 };
 function inputObject(input:any,allowed:string[]) {
   if (!input || typeof input !== 'object' || Array.isArray(input) || Object.keys(input).some(k=>!allowed.includes(k))) throw new ApiError(400,'Unsupported maintenance fields.');
@@ -38,9 +57,9 @@ export async function residentRoom(client:PoolClient,actor:VerifiedActor,lock=fa
   if (!r) throw new ApiError(403,'Activate a room before reporting or confirming maintenance.'); return r;
 }
 export async function maintenanceResidence(client:PoolClient,actor:VerifiedActor,id:string) {
-  if (!['resident','manager','admin','staff'].includes(actor.kind)) throw new ApiError(403,'Housing account required.');
+  if (!['resident','manager','staff'].includes(actor.kind)) throw new ApiError(403,'Housing account required.');
   const row = (await client.query(`select h.id,h.name,h.status from public.residences h where h.id = $1 and (
-    $2 = 'admin' or ($2 = 'manager' and exists(select 1 from public.manager_assignments a where a.residence_id = h.id and a.manager_context_id = $3 and a.ended_at is null))
+    ($2 = 'manager' and exists(select 1 from public.manager_assignments a where a.residence_id = h.id and a.manager_context_id = $3 and a.ended_at is null))
     or ($2 = 'resident' and exists(select 1 from public.allocations a join public.rooms r on r.id = a.room_id join public.floors f on f.id = r.floor_id
       join public.blocks b on b.id = f.block_id where a.resident_context_id = $3 and a.ended_at is null and b.residence_id = h.id))
     or ($2 = 'staff' and exists(select 1 from public.staff_assignments s where s.residence_id = h.id and s.staff_context_id = $3 and s.status = 'active' and s.ended_at is null)))
@@ -55,18 +74,24 @@ async function ticket(client:PoolClient,id:string) {
   const row = (await client.query('select * from private.housing_issue_details where id = $1',[id])).rows[0];
   if (!row) throw new ApiError(404,'Maintenance ticket not found.'); return issueRow(row);
 }
-async function record(client:PoolClient,actor:VerifiedActor,issue:any,event:string,notes:string,photos:string[]=[]) {
+async function record(client:PoolClient,actor:VerifiedActor,issue:any,action:keyof typeof maintenanceEmails,notes:string,photos:string[]=[]) {
+  const event = `maintenance_${action.replace(/-/g, '_')}`;
   await client.query('insert into public.maintenance_events(issue_id,actor_context_id,event_type,notes,photo_paths) values ($1,$2,$3,$4,$5)',[issue.id,actor.contextId,event,notes,photos]);
   await client.query("insert into private.audit_events(actor_context_id,event_type,resource_type,resource_id) values ($1,$2,'maintenance_issue',$3)",[actor.contextId,event,issue.id]);
   const managers = (await client.query(`select m.manager_context_id as id from public.manager_assignments m join public.account_contexts c on c.id = m.manager_context_id
     where m.residence_id = $1 and m.ended_at is null and c.status = 'active'`,[issue.residence_id])).rows.map(r=>r.id);
   const staff = issue.assigned_staff_id && (await client.query("select staff_context_id from public.staff_assignments where id = $1 and status = 'active' and ended_at is null",[issue.assigned_staff_id])).rows[0]?.staff_context_id;
-  for (const [recipients,link] of [[managers,'/manager/dashboard'],[[issue.reporter_context_id],issue.allocation_id ? '/resident/dashboard' : '/manager/dashboard'],[staff ? [staff] : [],'/staff/dashboard']] as [string[],string][]) {
-    await notify(client,recipients.filter(id=>id!==actor.contextId),{category:'issue_report',title:event.replace(/_/g,' '),message:`${issue.title}: ${notes || event.replace(/_/g,' ')}`,sender:actor.contextId,link});
+  const notified = new Set([actor.contextId]);
+  const resident = issue.allocation_id ? [issue.reporter_context_id] : [];
+  for (const [recipients,link] of [[managers,'/manager/dashboard'],[resident,'/resident/dashboard'],[staff ? [staff] : [],'/staff/dashboard']] as [string[],string][]) {
+    const targets = recipients.filter(id => !notified.has(id));
+    for (const id of targets) notified.add(id);
+    await notify(client,targets,{category:'issue_report',title:event.replace(/_/g,' '),message:`${issue.title}: ${notes || event.replace(/_/g,' ')}`,
+      sender:actor.contextId,link,maintenanceEmail:maintenanceEmails[action]});
   }
 }
 export async function createIssue(client:PoolClient,actor:VerifiedActor,input:any) {
-  if (!['resident','manager','admin'].includes(actor.kind)) throw new ApiError(403,'Reporting housing account required.');
+  if (!reporters.includes(actor.kind)) throw new ApiError(403,'Reporting housing account required.');
   inputObject(input,['title','description','category','urgency','subArea','locationTag','photos','visitWindow','contactPhone','contactMethod','hostelId','roomId']);
   const title = textField(input.title,200,true),details = textField(input.description,10000);
   const room = actor.kind === 'resident' ? await residentRoom(client,actor) : null;
@@ -99,25 +124,25 @@ export async function createIssue(client:PoolClient,actor:VerifiedActor,input:an
   const issue = (await client.query(`insert into public.maintenance_issues(residence_id,room_id,reporter_context_id,allocation_id,title,details,category,urgency,photo_paths,location_tag,visit_window,contact_phone,contact_method)
     values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) returning *`,[residenceId,roomId,actor.contextId,room?.allocation_id || null,title,details,
       textField(input.category,100),textField(input.urgency,50),photos,textField(input.locationTag ?? input.subArea,300),textField(input.visitWindow,300),textField(input.contactPhone,50),textField(input.contactMethod,100)])).rows[0];
-  await record(client,actor,issue,'maintenance_reported','Maintenance complaint received.',photos);
+  await record(client,actor,issue,'reported','Maintenance complaint received.',photos);
   // Submission receipt is useful to the reporter too; state transitions notify saved related accounts.
-  await notify(client,[actor.contextId],{category:'issue_report',title:'Maintenance Complaint Received',message:`Your complaint "${title}" has been sent to the residence manager.`,link:room ? '/resident/dashboard' : '/manager/dashboard'});
+  await notify(client,[actor.contextId],{category:'issue_report',title:'Maintenance Complaint Received',message:`Your complaint "${title}" has been sent to the residence manager.`,
+    link:room ? '/resident/dashboard' : '/manager/dashboard',maintenanceEmail:'Your maintenance report was received.'});
   return ticket(client,issue.id);
 }
 export async function actOnIssue(client:PoolClient,actor:VerifiedActor,id:string,action:Action,input:any) {
+  if (actor.kind !== actionRoles[action]) throw new ApiError(403,'This housing account cannot perform that action.');
   inputObject(input,fields[action]);
   const initial = (await client.query('select id,residence_id from public.maintenance_issues where id = $1',[id])).rows[0];
   if (!initial) throw new ApiError(404,'Maintenance ticket not found.');
   await maintenanceResidence(client,actor,initial.residence_id);
   const issue = (await client.query('select * from public.maintenance_issues where id = $1 for update',[id])).rows[0];
   if (issue.withdrawn_by_wipe_id) throw new ApiError(409,'This maintenance report was withdrawn after a reviewed closure. Its evidence is retained.');
-  const managerAction = ['assign','approve-reschedule','decline-reschedule','manager-close'].includes(action);
-  if (managerAction) {if (!['manager','admin'].includes(actor.kind)) throw new ApiError(403,'Manager action required.');}
-  else if (action === 'student-confirm') {
+  if (actor.kind === 'resident') {
     const room = await residentRoom(client,actor,true);
     if (issue.reporter_context_id !== actor.contextId || room.allocation_id !== issue.allocation_id || room.room_id !== issue.room_id) throw new ApiError(403,'Only the reporting resident in the original active room may confirm repairs.');
-  } else {
-    if (actor.kind !== 'staff' || !(await client.query(`select s.id from public.staff_assignments s where s.id = $1 and s.staff_context_id = $2
+  } else if (actor.kind === 'staff') {
+    if (!(await client.query(`select s.id from public.staff_assignments s where s.id = $1 and s.staff_context_id = $2
       and s.residence_id = $3 and s.status = 'active' and s.ended_at is null for share`,[issue.assigned_staff_id,actor.contextId,issue.residence_id])).rowCount)
       throw new ApiError(403,'Only the active assigned staff member can perform this action.');
   }
@@ -171,10 +196,11 @@ export async function actOnIssue(client:PoolClient,actor:VerifiedActor,id:string
   }
   const columns=Object.keys(changes),values=Object.values(changes);
   const updated=(await client.query(`update public.maintenance_issues set ${columns.map((k,i)=>`${k} = $${i+2}`).join(',')},updated_at = now() where id = $1 returning *`,[id,...values])).rows[0];
-  await record(client,actor,updated,`maintenance_${action.replace(/-/g,'_')}`,notes,photos);
+  await record(client,actor,updated,action,notes,photos);
   return ticket(client,id);
 }
 export async function editIssue(client:PoolClient,actor:VerifiedActor,id:string,input:any) {
+  if (!reporters.includes(actor.kind)) throw new ApiError(403,'Report editing is restricted to its resident or authorized management.');
   inputObject(input,['title','description','category','urgency','subArea','locationTag','photos','visitWindow','contactPhone','contactMethod']);
   if (!Object.keys(input).length) throw new ApiError(400,'Provide report details to update.');
   const initial=(await client.query('select residence_id from public.maintenance_issues where id=$1',[id])).rows[0];
@@ -185,7 +211,7 @@ export async function editIssue(client:PoolClient,actor:VerifiedActor,id:string,
   if (actor.kind === 'resident') {
     const room=await residentRoom(client,actor,true);
     if (issue.reporter_context_id!==actor.contextId || room.allocation_id!==issue.allocation_id) throw new ApiError(403,'Edit only reports from your current activated room.');
-  } else if (!['manager','admin'].includes(actor.kind)) throw new ApiError(403,'Report editing is restricted to its resident or authorized management.');
+  }
   if (issue.status === 'closed') throw new ApiError(409,'Closed maintenance reports cannot be edited.');
   const changes:Record<string,unknown>={};
   for (const [field,column,max] of [['title','title',200],['description','details',10000],['category','category',100],['urgency','urgency',50],
@@ -201,18 +227,15 @@ export async function editIssue(client:PoolClient,actor:VerifiedActor,id:string,
   }
   const columns=Object.keys(changes);
   const updated=(await client.query(`update public.maintenance_issues set ${columns.map((k,i)=>`${k}=$${i+2}`).join(',')},updated_at=now() where id=$1 returning *`,[id,...Object.values(changes)])).rows[0];
-  await record(client,actor,updated,'maintenance_details_updated',`Updated: ${Object.keys(input).join(', ')}.`,input.photos || []);
+  await record(client,actor,updated,'details-updated',`Updated: ${Object.keys(input).join(', ')}.`,input.photos || []);
   return ticket(client,id);
 }
 export function installMaintenance(app:Express,auth:SupabaseAuth) {
-  app.post('/api/issue-reports',auth.require(['resident','manager','admin']),route(async (req,res)=>res.status(201).json(await auth.db.authorizedSystem(req.actor,['resident','manager','admin'],c=>createIssue(c,req.actor,req.body)))));
-  app.put('/api/issue-reports/:id',auth.require(['resident','manager','admin']),route(async(req,res)=>res.json(await auth.db.authorizedSystem(req.actor,['resident','manager','admin'],c=>editIssue(c,req.actor,uuid(req.params.id),req.body)))));
-  app.post(['/api/issue-reports/:id/assign','/api/issue-reports/:id/accept-assignment','/api/issue-reports/:id/staff-decline',
-    '/api/issue-reports/:id/staff-reschedule','/api/issue-reports/:id/approve-reschedule','/api/issue-reports/:id/decline-reschedule',
-    '/api/issue-reports/:id/staff-complete','/api/issue-reports/:id/student-confirm','/api/issue-reports/:id/manager-close'],
-    auth.require(['resident','manager','admin','staff']),route(async(req,res)=> {
+  app.post('/api/issue-reports',auth.require(reporters),route(async (req,res)=>res.status(201).json(await auth.db.authorizedSystem(req.actor,reporters,c=>createIssue(c,req.actor,req.body)))));
+  app.put('/api/issue-reports/:id',auth.require(reporters),route(async(req,res)=>res.json(await auth.db.authorizedSystem(req.actor,reporters,c=>editIssue(c,req.actor,uuid(req.params.id),req.body)))));
+  app.post(Object.keys(actionRoles).map(action => `/api/issue-reports/:id/${action}`),
+    auth.require(['resident','manager','staff']),route(async(req,res)=> {
       const action=req.path.split('/').at(-1) as Action;
-      const kinds=action==='student-confirm' ? ['resident'] : ['assign','approve-reschedule','decline-reschedule','manager-close'].includes(action) ? ['manager','admin'] : ['staff'];
-      return res.json(await auth.db.authorizedSystem(req.actor,kinds,c=>actOnIssue(c,req.actor,uuid(req.params.id),action,req.body ?? {})));
+      return res.json(await auth.db.authorizedSystem(req.actor,[actionRoles[action]],c=>actOnIssue(c,req.actor,uuid(req.params.id),action,req.body ?? {})));
     }));
 }

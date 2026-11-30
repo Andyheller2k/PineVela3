@@ -1,0 +1,133 @@
+{
+  "passed": true,
+  "productionConnected": false,
+  "realIPhoneTested": false,
+  "reports": [
+    {
+      "width": 393,
+      "theme": "dark",
+      "installed": true,
+      "marketPinned": true,
+      "residencesPinned": true,
+      "servicesShortcut": true,
+      "servicesDirectory": true,
+      "glass": true
+    },
+    {
+      "width": 393,
+      "theme": "light",
+      "installed": true,
+      "marketPinned": true,
+      "residencesPinned": true,
+      "servicesShortcut": true,
+      "servicesDirectory": true,
+      "glass": true
+    },
+    {
+      "width": 320,
+      "theme": "dark",
+      "installed": true,
+      "marketPinned": true,
+      "residencesPinned": true,
+      "servicesShortcut": true,
+      "servicesDirectory": true,
+      "glass": true
+    },
+    {
+      "width": 1366,
+      "theme": "light",
+      "installed": false,
+      "marketPinned": true,
+      "residencesPinned": true,
+      "servicesShortcut": true,
+      "servicesDirectory": true,
+      "glass": true
+    }
+  ],
+  "portals": [
+    {
+      "role": "user",
+      "theme": "light",
+      "rounded": 16,
+      "glass": 1
+    },
+    {
+      "role": "user",
+      "theme": "dark",
+      "rounded": 16,
+      "glass": 1
+    },
+    {
+      "role": "manager",
+      "theme": "light",
+      "rounded": 2,
+      "glass": 0
+    },
+    {
+      "role": "manager",
+      "theme": "dark",
+      "rounded": 2,
+      "glass": 0
+    },
+    {
+      "role": "staff",
+      "theme": "light",
+      "rounded": 1,
+      "glass": 1
+    },
+    {
+      "role": "staff",
+      "theme": "dark",
+      "rounded": 1,
+      "glass": 1
+    },
+    {
+      "role": "student",
+      "theme": "light",
+      "rounded": 2,
+      "glass": 0
+    },
+    {
+      "role": "student",
+      "theme": "dark",
+      "rounded": 2,
+      "glass": 0
+    },
+    {
+      "role": "admin",
+      "theme": "light",
+      "rounded": 1,
+      "glass": 0
+    },
+    {
+      "role": "admin",
+      "theme": "dark",
+      "rounded": 1,
+      "glass": 0
+    },
+    {
+      "role": "merchant",
+      "theme": "light",
+      "rounded": 1,
+      "glass": 0
+    },
+    {
+      "role": "merchant",
+      "theme": "dark",
+      "rounded": 1,
+      "glass": 0
+    },
+    {
+      "role": "field_officer",
+      "theme": "light",
+      "rounded": 7,
+      "glass": 3
+    },
+    {
+      "role": "field_officer",
+      "theme": "dark",
+      "rounded": 7,
+      "glass": 3
+    }
+  ]
+}

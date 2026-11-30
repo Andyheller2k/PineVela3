@@ -11,6 +11,7 @@ import {isWishlistLink,WISHLIST_NOTICE} from '../marketWishlist.js';
 import {SupabaseStorage} from './storage.js';
 import {AttemptBudgets,WorkPool} from '../resourceSecurity.js';
 import {notify} from './notifications.js';
+import {canAdminister} from '../administratorWorkspace.js';
 
 const route=(work:(req:AuthRequest,res:any)=>Promise<unknown>):RequestHandler=>(req,res,next)=>{work(req as AuthRequest,res).catch(next);};
 const digest=(value:string)=>crypto.createHash('sha256').update(value).digest('hex');
@@ -130,19 +131,21 @@ export function installDevicePush(app:Express,auth:SupabaseAuth){
       const n=(await c.query(`select n.id,n.title,n.message,n.category,n.link,p.kind as discovery,p.subject_id
         from public.notifications n join public.notification_recipients r on r.notification_id=n.id
         left join private.device_push_publications p on p.notification_id=n.id
-        where n.id=$1 and r.context_id=$2`,[notice,req.actor.contextId])).rows[0];
+        where n.id=$1 and r.context_id=$2 and ($3 <> 'admin' or n.category is distinct from 'issue_report')`,[notice,req.actor.contextId,req.actor.kind])).rows[0];
       if(!n)throw new ApiError(404,'This alert is unavailable in the account you are using.');
       let destination=PUSH_DASHBOARDS[req.actor.kind]||'/user/dashboard';
       if(n.discovery==='listing')destination='/pinemarket?listing='+n.subject_id;
       if(n.discovery==='residence')destination='/pineresidence?property='+n.subject_id;
       if(req.actor.kind==='primary'&&n.category===WISHLIST_NOTICE&&isWishlistLink(n.link))destination=n.link;
       let kind=req.actor.kind;
-      if(typeof n.link==='string'&&n.link.startsWith('/customer-service')){
+      const supportLink=typeof n.link==='string'&&n.link.startsWith('/customer-service');
+      const supportAllowed=req.actor.kind!=='admin'||canAdminister(req.actor.administratorSlot,'support');
+      if(supportLink&&supportAllowed){
         if(req.actor.kind!=='admin'&&!(await c.query("select 1 from private.support_memberships where context_id=$1 and status='active'",[req.actor.contextId])).rowCount)
           throw new ApiError(404,'This support alert is no longer available to this account.');
         kind='feedback';destination='/customer-service';
       }
-      if(typeof n.link==='string'&&/^\/(?:customer-service|help)\?ticket=[a-f0-9-]{36}$/.test(n.link))destination=n.link;
+      if((!supportLink||supportAllowed)&&typeof n.link==='string'&&/^\/(?:customer-service|help)\?ticket=[a-f0-9-]{36}$/.test(n.link))destination=n.link;
       return {...n,accountKind:kind,accountLabel:PUSH_ACCOUNT_LABELS[kind],destination,
         image:n.discovery?'https://pinevela.app/api/device-push/images/'+n.discovery+'/'+n.subject_id+'.jpg':null};
     });res.json(record);

@@ -27,14 +27,16 @@ export function PlatformSettingsProvider({ children }: { children: React.ReactNo
 }
 export function PlatformAccessBoundary({ children }: { children: React.ReactNode }) {
   const { user } = useAuth(), { settings } = usePlatformSettings(), location = useLocation();
-  const adminEntry = location.pathname === '/login' || location.pathname === '/admin-invitation';
+  const signIn = location.pathname === '/login';
+  const adminEntry = signIn || location.pathname === '/admin-invitation';
+  const maintenanceMessage = settings?.announcement?.trim() || MAINTENANCE_MESSAGE;
   if (settings?.maintenanceMode && user?.role !== 'admin' && !adminEntry && location.pathname !== '/') return <main className="page-canvas flex min-h-screen flex-col items-center justify-center gap-5 p-6 text-center text-blue-950">
     <h1 className="text-2xl font-bold">PineVela is undergoing maintenance</h1>
-    <p>{MAINTENANCE_MESSAGE}</p>
+    <p className="w-full max-w-2xl whitespace-pre-wrap [overflow-wrap:anywhere]">{maintenanceMessage}</p>
     <Link to="/login" className="rounded-xl bg-blue-600 px-5 py-3 font-semibold text-white">Sign in</Link>
   </main>;
   return <>
-    {settings?.maintenanceMode && location.pathname === '/' && <aside role="status" className="fixed bottom-5 left-1/2 z-[60] w-[min(42rem,calc(100%_-_2rem))] -translate-x-1/2 rounded-2xl bg-blue-950 px-5 py-3 text-sm text-white">{MAINTENANCE_MESSAGE}</aside>}
+    {settings?.maintenanceMode && (location.pathname === '/' || signIn) && <aside role="status" className={`max-h-[35vh] w-[min(42rem,calc(100%_-_2rem))] overflow-y-auto whitespace-pre-wrap rounded-2xl bg-blue-950 px-5 py-3 text-sm text-white [overflow-wrap:anywhere] ${signIn ? 'mx-auto mt-3' : 'fixed bottom-5 left-1/2 z-[60] -translate-x-1/2'}`}>{maintenanceMessage}</aside>}
     {children}
   </>;
 }

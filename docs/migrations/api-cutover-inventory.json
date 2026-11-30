@@ -2,8 +2,23 @@
   "note": "Native source inventory after JSON retirement. Source references are not proof of runtime reachability; dynamic requests and complete workflows require separate HTTP/browser evidence. Historical contracts do not reactivate obsolete routes.",
   "persistence": "supabase",
   "jsonPersistenceReachable": false,
-  "runtimeModules": 101,
+  "runtimeModules": 170,
   "endpoints": [
+    {
+      "endpoint": "DELETE /api/admin/settings/partners/:parameter",
+      "status": "active_supabase_route",
+      "replacementSources": [
+        {
+          "method": "DELETE",
+          "path": "/api/admin/settings/partners/:id",
+          "source": "supabase/landingPartners.ts",
+          "line": 110,
+          "retired": false
+        }
+      ],
+      "frontendReferences": [],
+      "historicalContract": false
+    },
     {
       "endpoint": "DELETE /api/auth/enrollments/:parameter",
       "status": "active_supabase_route",
@@ -12,7 +27,7 @@
           "method": "DELETE",
           "path": "/api/auth/enrollments/:id",
           "source": "supabase/enrollment.ts",
-          "line": 296,
+          "line": 312,
           "retired": false
         }
       ],
@@ -20,18 +35,33 @@
         {
           "path": "/api/auth/enrollments/:parameter",
           "source": "src/components/GoogleManagerEnrollment.tsx",
-          "line": 66,
+          "line": 67,
           "method": null,
           "dynamic": true
         },
         {
           "path": "/api/auth/enrollments/:parameter",
           "source": "src/components/VerifiedAccountEnrollment.tsx",
-          "line": 132,
+          "line": 147,
           "method": null,
           "dynamic": true
         }
       ],
+      "historicalContract": false
+    },
+    {
+      "endpoint": "DELETE /api/companion/history",
+      "status": "active_supabase_route",
+      "replacementSources": [
+        {
+          "method": "DELETE",
+          "path": "/api/companion/history",
+          "source": "supabase/companion.ts",
+          "line": 185,
+          "retired": false
+        }
+      ],
+      "frontendReferences": [],
       "historicalContract": false
     },
     {
@@ -42,7 +72,7 @@
           "method": "DELETE",
           "path": "/api/digital-market/products/:id",
           "source": "supabase/inventory.ts",
-          "line": 96,
+          "line": 115,
           "retired": false
         }
       ],
@@ -50,14 +80,14 @@
         {
           "path": "/api/digital-market/products/:parameter",
           "source": "src/components/PageDigitalMarket.tsx",
-          "line": 726,
+          "line": 789,
           "method": "DELETE",
           "dynamic": true
         },
         {
           "path": "/api/digital-market/products/:parameter",
           "source": "src/components/PageDigitalMarket.tsx",
-          "line": 1088,
+          "line": 1154,
           "method": "DELETE",
           "dynamic": true
         }
@@ -95,7 +125,7 @@
           "method": "DELETE",
           "path": "/api/staff/:id",
           "source": "supabase/staff.ts",
-          "line": 182,
+          "line": 197,
           "retired": false
         }
       ],
@@ -103,7 +133,7 @@
         {
           "path": "/api/staff/:parameter",
           "source": "src/components/PageManagerDashboard.tsx",
-          "line": 543,
+          "line": 501,
           "method": "DELETE",
           "dynamic": true
         }
@@ -118,7 +148,7 @@
           "method": "DELETE",
           "path": "/api/staff/invitations/:id",
           "source": "supabase/staff.ts",
-          "line": 173,
+          "line": 188,
           "retired": false
         }
       ],
@@ -126,7 +156,7 @@
         {
           "path": "/api/staff/invitations/:parameter",
           "source": "src/components/PageManagerDashboard.tsx",
-          "line": 1503,
+          "line": 1330,
           "method": "DELETE",
           "dynamic": true
         }
@@ -141,15 +171,15 @@
           "method": "GET",
           "path": "/api/activities",
           "source": "supabase/dashboardReads.ts",
-          "line": 53,
+          "line": 56,
           "retired": false
         }
       ],
       "frontendReferences": [
         {
           "path": "/api/activities",
-          "source": "src/components/PageManagerDashboard.tsx",
-          "line": 296,
+          "source": "src/lib/managerDashboardData.ts",
+          "line": 8,
           "method": null,
           "dynamic": false
         }
@@ -164,20 +194,65 @@
           "method": "GET",
           "path": "/api/admin-messages/pending",
           "source": "supabase/notifications.ts",
-          "line": 57,
+          "line": 83,
           "retired": false
         }
       ],
       "frontendReferences": [
         {
           "path": "/api/admin-messages/pending",
-          "source": "src/components/AdminMessageNotice.tsx",
-          "line": 24,
-          "method": "GET",
+          "source": "src/lib/accountUpdates.ts",
+          "line": 72,
+          "method": null,
           "dynamic": false
         }
       ],
       "historicalContract": true
+    },
+    {
+      "endpoint": "GET /api/admin/account-erasure",
+      "status": "active_supabase_route",
+      "replacementSources": [
+        {
+          "method": "GET",
+          "path": "/api/admin/account-erasure",
+          "source": "supabase/accountErasure.ts",
+          "line": 190,
+          "retired": false
+        }
+      ],
+      "frontendReferences": [
+        {
+          "path": "/api/admin/account-erasure",
+          "source": "src/components/AccountDeletionHistory.tsx",
+          "line": 33,
+          "method": null,
+          "dynamic": false
+        },
+        {
+          "path": "/api/admin/account-erasure",
+          "source": "src/components/SupabaseAccountModerationPanel.tsx",
+          "line": 43,
+          "method": null,
+          "dynamic": false
+        }
+      ],
+      "historicalContract": false
+    },
+    {
+      "endpoint": "GET /api/admin/account-erasure/preview/:parameter",
+      "status": "active_supabase_route",
+      "replacementSources": [
+        {
+          "method": "GET",
+          "path": "/api/admin/account-erasure/preview/:id",
+          "source": "supabase/accountErasure.ts",
+          "line": 218,
+          "retired": false
+        }
+      ],
+      "frontendReferences": [],
+      "historicalContract": false
     },
     {
       "endpoint": "GET /api/admin/all-users",
@@ -187,12 +262,35 @@
           "method": "GET",
           "path": "/api/admin/all-users",
           "source": "supabase/accountReviews.ts",
-          "line": 214,
+          "line": 282,
           "retired": false
         }
       ],
       "frontendReferences": [],
       "historicalContract": true
+    },
+    {
+      "endpoint": "GET /api/admin/customer-service",
+      "status": "active_supabase_route",
+      "replacementSources": [
+        {
+          "method": "GET",
+          "path": "/api/admin/customer-service",
+          "source": "supabase/support.ts",
+          "line": 222,
+          "retired": false
+        }
+      ],
+      "frontendReferences": [
+        {
+          "path": "/api/admin/customer-service",
+          "source": "src/components/AdminCustomerService.tsx",
+          "line": 18,
+          "method": null,
+          "dynamic": false
+        }
+      ],
+      "historicalContract": false
     },
     {
       "endpoint": "GET /api/admin/dashboard-directories",
@@ -202,7 +300,7 @@
           "method": "GET",
           "path": "/api/admin/dashboard-directories",
           "source": "supabase/adminDashboardDirectories.ts",
-          "line": 53,
+          "line": 115,
           "retired": false
         }
       ],
@@ -210,8 +308,8 @@
         {
           "path": "/api/admin/dashboard-directories",
           "source": "src/components/PageAdminDashboard.tsx",
-          "line": 328,
-          "method": "GET",
+          "line": 368,
+          "method": null,
           "dynamic": false
         }
       ],
@@ -225,7 +323,7 @@
           "method": "GET",
           "path": "/api/admin/digital-market/applications",
           "source": "supabase/sellerRegistration.ts",
-          "line": 109,
+          "line": 113,
           "retired": false
         }
       ],
@@ -255,7 +353,7 @@
           "method": "GET",
           "path": "/api/admin/governance",
           "source": "supabase/adminGovernance.ts",
-          "line": 188,
+          "line": 190,
           "retired": false
         }
       ],
@@ -277,14 +375,14 @@
         {
           "path": "/api/admin/governance",
           "source": "src/components/SupabaseAdminGovernancePanel.tsx",
-          "line": 17,
+          "line": 23,
           "method": "GET",
           "dynamic": false
         },
         {
           "path": "/api/admin/governance",
           "source": "src/components/SupabaseAdminGovernancePanel.tsx",
-          "line": 39,
+          "line": 51,
           "method": null,
           "dynamic": false
         }
@@ -299,7 +397,7 @@
           "method": "GET",
           "path": "/api/admin/hostels",
           "source": "supabase/residenceRegistration.ts",
-          "line": 258,
+          "line": 260,
           "retired": false
         }
       ],
@@ -307,7 +405,7 @@
         {
           "path": "/api/admin/hostels",
           "source": "src/components/AdminResidenceRegistrationReview.tsx",
-          "line": 24,
+          "line": 25,
           "method": "GET",
           "dynamic": false
         }
@@ -345,7 +443,7 @@
           "method": "GET",
           "path": "/api/admin/manager-key-petitions",
           "source": "supabase/managerKeys.ts",
-          "line": 107,
+          "line": 145,
           "retired": false
         }
       ],
@@ -353,7 +451,7 @@
         {
           "path": "/api/admin/manager-key-petitions",
           "source": "src/components/ResidenceChangeRequests.tsx",
-          "line": 75,
+          "line": 76,
           "method": null,
           "dynamic": false
         }
@@ -368,7 +466,7 @@
           "method": "GET",
           "path": "/api/admin/manager-request-keys",
           "source": "supabase/managerKeys.ts",
-          "line": 111,
+          "line": 149,
           "retired": false
         }
       ],
@@ -376,7 +474,7 @@
         {
           "path": "/api/admin/manager-request-keys",
           "source": "src/components/ResidenceChangeRequests.tsx",
-          "line": 76,
+          "line": 77,
           "method": null,
           "dynamic": false
         }
@@ -422,6 +520,29 @@
       "historicalContract": true
     },
     {
+      "endpoint": "GET /api/admin/overview",
+      "status": "active_supabase_route",
+      "replacementSources": [
+        {
+          "method": "GET",
+          "path": "/api/admin/overview",
+          "source": "supabase/adminDashboardDirectories.ts",
+          "line": 116,
+          "retired": false
+        }
+      ],
+      "frontendReferences": [
+        {
+          "path": "/api/admin/overview",
+          "source": "src/components/PageAdminDashboard.tsx",
+          "line": 384,
+          "method": "GET",
+          "dynamic": false
+        }
+      ],
+      "historicalContract": false
+    },
+    {
       "endpoint": "GET /api/admin/payments",
       "status": "active_supabase_route",
       "replacementSources": [
@@ -429,7 +550,7 @@
           "method": "GET",
           "path": "/api/admin/payments",
           "source": "supabase/payments.ts",
-          "line": 206,
+          "line": 233,
           "retired": false
         }
       ],
@@ -444,7 +565,7 @@
           "method": "GET",
           "path": "/api/admin/payments/receiving-account",
           "source": "supabase/adminSettings.ts",
-          "line": 158,
+          "line": 167,
           "retired": false
         }
       ],
@@ -452,19 +573,65 @@
         {
           "path": "/api/admin/payments/receiving-account",
           "source": "src/components/AdminSettingsPanel.tsx",
-          "line": 166,
+          "line": 199,
           "method": "GET",
           "dynamic": false
         },
         {
           "path": "/api/admin/payments/receiving-account",
           "source": "src/components/AdminSettingsPanel.tsx",
-          "line": 167,
+          "line": 200,
           "method": null,
           "dynamic": false
         }
       ],
       "historicalContract": true
+    },
+    {
+      "endpoint": "GET /api/admin/payments/reversals",
+      "status": "active_supabase_route",
+      "replacementSources": [
+        {
+          "method": "GET",
+          "path": "/api/admin/payments/reversals",
+          "source": "supabase/paymentReversals.ts",
+          "line": 173,
+          "retired": false
+        }
+      ],
+      "frontendReferences": [
+        {
+          "path": "/api/admin/payments/reversals",
+          "source": "src/components/AdminPaymentReversals.tsx",
+          "line": 20,
+          "method": "GET",
+          "dynamic": false
+        }
+      ],
+      "historicalContract": false
+    },
+    {
+      "endpoint": "GET /api/admin/reports",
+      "status": "active_supabase_route",
+      "replacementSources": [
+        {
+          "method": "GET",
+          "path": "/api/admin/reports",
+          "source": "supabase/moderation.ts",
+          "line": 203,
+          "retired": false
+        }
+      ],
+      "frontendReferences": [
+        {
+          "path": "/api/admin/reports",
+          "source": "src/components/AdminReportReview.tsx",
+          "line": 25,
+          "method": null,
+          "dynamic": true
+        }
+      ],
+      "historicalContract": false
     },
     {
       "endpoint": "GET /api/admin/settings/pricing",
@@ -482,7 +649,7 @@
         {
           "path": "/api/admin/settings/pricing",
           "source": "src/components/AdminSettingsPanel.tsx",
-          "line": 39,
+          "line": 55,
           "method": null,
           "dynamic": false
         }
@@ -497,11 +664,19 @@
           "method": "GET",
           "path": "/api/admin/settings/status",
           "source": "supabase/adminSettings.ts",
-          "line": 152,
+          "line": 161,
           "retired": false
         }
       ],
-      "frontendReferences": [],
+      "frontendReferences": [
+        {
+          "path": "/api/admin/settings/status",
+          "source": "src/components/AdminSettingsPanel.tsx",
+          "line": 55,
+          "method": null,
+          "dynamic": false
+        }
+      ],
       "historicalContract": false
     },
     {
@@ -512,7 +687,7 @@
           "method": "GET",
           "path": "/api/admin/verification-inspections",
           "source": "supabase/inspections.ts",
-          "line": 179,
+          "line": 182,
           "retired": false
         }
       ],
@@ -520,12 +695,35 @@
         {
           "path": "/api/admin/verification-inspections",
           "source": "src/components/PageAdminDashboard.tsx",
-          "line": 275,
+          "line": 310,
           "method": null,
           "dynamic": false
         }
       ],
       "historicalContract": true
+    },
+    {
+      "endpoint": "GET /api/admin/workspace",
+      "status": "active_supabase_route",
+      "replacementSources": [
+        {
+          "method": "GET",
+          "path": "/api/admin/workspace",
+          "source": "supabase/adminDashboardDirectories.ts",
+          "line": 117,
+          "retired": false
+        }
+      ],
+      "frontendReferences": [
+        {
+          "path": "/api/admin/workspace",
+          "source": "src/components/PageAdminDashboard.tsx",
+          "line": 369,
+          "method": null,
+          "dynamic": false
+        }
+      ],
+      "historicalContract": false
     },
     {
       "endpoint": "GET /api/auth/account-access",
@@ -535,20 +733,43 @@
           "method": "GET",
           "path": "/api/auth/account-access",
           "source": "supabase/auth.ts",
-          "line": 267,
+          "line": 402,
           "retired": false
         }
       ],
       "frontendReferences": [
         {
           "path": "/api/auth/account-access",
-          "source": "src/components/AccountAccessNotice.tsx",
-          "line": 25,
-          "method": "GET",
+          "source": "src/lib/accountUpdates.ts",
+          "line": 73,
+          "method": null,
           "dynamic": false
         }
       ],
       "historicalContract": true
+    },
+    {
+      "endpoint": "GET /api/auth/account-erasure",
+      "status": "active_supabase_route",
+      "replacementSources": [
+        {
+          "method": "GET",
+          "path": "/api/auth/account-erasure",
+          "source": "supabase/accountErasure.ts",
+          "line": 249,
+          "retired": false
+        }
+      ],
+      "frontendReferences": [
+        {
+          "path": "/api/auth/account-erasure",
+          "source": "src/components/AccountErasureSettings.tsx",
+          "line": 26,
+          "method": null,
+          "dynamic": false
+        }
+      ],
+      "historicalContract": false
     },
     {
       "endpoint": "GET /api/auth/appearance",
@@ -558,7 +779,7 @@
           "method": "GET",
           "path": "/api/auth/appearance",
           "source": "supabase/appearance.ts",
-          "line": 26,
+          "line": 30,
           "retired": false
         }
       ],
@@ -566,12 +787,35 @@
         {
           "path": "/api/auth/appearance",
           "source": "src/context/ThemeContext.tsx",
-          "line": 84,
+          "line": 141,
           "method": "GET",
           "dynamic": false
         }
       ],
       "historicalContract": true
+    },
+    {
+      "endpoint": "GET /api/auth/captcha",
+      "status": "active_supabase_route",
+      "replacementSources": [
+        {
+          "method": "GET",
+          "path": "/api/auth/captcha",
+          "source": "supabase/app.ts",
+          "line": 118,
+          "retired": false
+        }
+      ],
+      "frontendReferences": [
+        {
+          "path": "/api/auth/captcha",
+          "source": "src/components/AuthCaptcha.tsx",
+          "line": 120,
+          "method": "GET",
+          "dynamic": false
+        }
+      ],
+      "historicalContract": false
     },
     {
       "endpoint": "GET /api/auth/contexts",
@@ -581,7 +825,7 @@
           "method": "GET",
           "path": "/api/auth/contexts",
           "source": "supabase/auth.ts",
-          "line": 329,
+          "line": 497,
           "retired": false
         }
       ],
@@ -596,7 +840,7 @@
           "method": "GET",
           "path": "/api/auth/enrollments",
           "source": "supabase/enrollment.ts",
-          "line": 239,
+          "line": 255,
           "retired": false
         }
       ],
@@ -604,21 +848,21 @@
         {
           "path": "/api/auth/enrollments",
           "source": "src/components/GoogleManagerEnrollment.tsx",
-          "line": 23,
+          "line": 24,
           "method": null,
           "dynamic": false
         },
         {
           "path": "/api/auth/enrollments",
           "source": "src/components/VerifiedAccountEnrollment.tsx",
-          "line": 38,
+          "line": 52,
           "method": null,
           "dynamic": false
         },
         {
           "path": "/api/auth/enrollments",
           "source": "src/components/VerifiedAccountEnrollment.tsx",
-          "line": 63,
+          "line": 77,
           "method": null,
           "dynamic": false
         }
@@ -648,7 +892,7 @@
           "method": "GET",
           "path": "/api/auth/google/callback",
           "source": "googleAuth.ts",
-          "line": 88,
+          "line": 92,
           "retired": false
         },
         {
@@ -670,16 +914,16 @@
           "method": "GET",
           "path": "/api/auth/maintenance-notice",
           "source": "supabase/platformMaintenance.ts",
-          "line": 56,
+          "line": 60,
           "retired": false
         }
       ],
       "frontendReferences": [
         {
           "path": "/api/auth/maintenance-notice",
-          "source": "src/components/MaintenanceReturnNotice.tsx",
-          "line": 25,
-          "method": "GET",
+          "source": "src/lib/accountUpdates.ts",
+          "line": 48,
+          "method": null,
           "dynamic": false
         }
       ],
@@ -693,20 +937,116 @@
           "method": "GET",
           "path": "/api/auth/me",
           "source": "supabase/auth.ts",
-          "line": 328,
+          "line": 496,
           "retired": false
         }
       ],
       "frontendReferences": [
         {
           "path": "/api/auth/me",
-          "source": "src/context/AuthContext.tsx",
-          "line": 289,
+          "source": "src/components/LegalTermsBoundary.tsx",
+          "line": 28,
+          "method": null,
+          "dynamic": false
+        },
+        {
+          "path": "/api/auth/me",
+          "source": "src/components/PageSupportInvitation.tsx",
+          "line": 31,
           "method": "GET",
+          "dynamic": false
+        },
+        {
+          "path": "/api/auth/me",
+          "source": "src/context/AuthContext.tsx",
+          "line": 320,
+          "method": "GET",
+          "dynamic": false
+        },
+        {
+          "path": "/api/auth/me",
+          "source": "src/lib/legalRequest.ts",
+          "line": 4,
+          "method": null,
           "dynamic": false
         }
       ],
       "historicalContract": true
+    },
+    {
+      "endpoint": "GET /api/auth/mobile/browser",
+      "status": "active_supabase_route",
+      "replacementSources": [
+        {
+          "method": "GET",
+          "path": "/api/auth/mobile/browser",
+          "source": "supabase/mobileAuth.ts",
+          "line": 120,
+          "retired": false
+        }
+      ],
+      "frontendReferences": [],
+      "historicalContract": false
+    },
+    {
+      "endpoint": "GET /api/auth/mobile/captcha",
+      "status": "active_supabase_route",
+      "replacementSources": [
+        {
+          "method": "GET",
+          "path": "/api/auth/mobile/captcha",
+          "source": "supabase/nativeCaptcha.ts",
+          "line": 12,
+          "retired": false
+        }
+      ],
+      "frontendReferences": [],
+      "historicalContract": false
+    },
+    {
+      "endpoint": "GET /api/auth/mobile/google",
+      "status": "active_supabase_route",
+      "replacementSources": [
+        {
+          "method": "GET",
+          "path": "/api/auth/mobile/google",
+          "source": "supabase/mobileAuth.ts",
+          "line": 134,
+          "retired": false
+        }
+      ],
+      "frontendReferences": [],
+      "historicalContract": false
+    },
+    {
+      "endpoint": "GET /api/auth/mobile/status",
+      "status": "active_supabase_route",
+      "replacementSources": [
+        {
+          "method": "GET",
+          "path": "/api/auth/mobile/status",
+          "source": "supabase/mobileAuth.ts",
+          "line": 144,
+          "retired": false
+        }
+      ],
+      "frontendReferences": [
+        {
+          "path": "/api/auth/mobile/status",
+          "source": "src/components/GoogleAuthButton.tsx",
+          "line": 79,
+          "method": "GET",
+          "dynamic": false
+        },
+        {
+          "path": "/api/auth/mobile/status",
+          "source": "src/components/MobileBrowserReturn.tsx",
+          "line": 38,
+          "method": "GET",
+          "dynamic": false
+        }
+      ],
+      "historicalContract": false
     },
     {
       "endpoint": "GET /api/auth/portal-security",
@@ -716,7 +1056,7 @@
           "method": "GET",
           "path": "/api/auth/portal-security",
           "source": "supabase/portalSecurity.ts",
-          "line": 60,
+          "line": 71,
           "retired": false
         }
       ],
@@ -739,29 +1079,29 @@
           "method": "GET",
           "path": "/api/board-requests",
           "source": "supabase/dashboardReads.ts",
-          "line": 52,
+          "line": 55,
           "retired": false
         }
       ],
       "frontendReferences": [
         {
           "path": "/api/board-requests",
-          "source": "src/components/PageManagerDashboard.tsx",
-          "line": 295,
+          "source": "src/components/ResidenceChangeRequests.tsx",
+          "line": 35,
           "method": null,
           "dynamic": false
         },
         {
           "path": "/api/board-requests",
           "source": "src/components/ResidenceChangeRequests.tsx",
-          "line": 34,
+          "line": 76,
           "method": null,
           "dynamic": false
         },
         {
           "path": "/api/board-requests",
-          "source": "src/components/ResidenceChangeRequests.tsx",
-          "line": 75,
+          "source": "src/lib/managerDashboardData.ts",
+          "line": 7,
           "method": null,
           "dynamic": false
         }
@@ -784,12 +1124,173 @@
         {
           "path": "/api/board-requests/:parameter/review",
           "source": "src/components/ResidenceChangeRequests.tsx",
-          "line": 84,
+          "line": 85,
           "method": "GET",
           "dynamic": true
         }
       ],
       "historicalContract": true
+    },
+    {
+      "endpoint": "GET /api/companion",
+      "status": "active_supabase_route",
+      "replacementSources": [
+        {
+          "method": "GET",
+          "path": "/api/companion",
+          "source": "supabase/companion.ts",
+          "line": 174,
+          "retired": false
+        }
+      ],
+      "frontendReferences": [
+        {
+          "path": "/api/companion",
+          "source": "src/components/PineVelaCompanion.tsx",
+          "line": 59,
+          "method": "GET",
+          "dynamic": true
+        }
+      ],
+      "historicalContract": false
+    },
+    {
+      "endpoint": "GET /api/customer-service/content-checks",
+      "status": "active_supabase_route",
+      "replacementSources": [
+        {
+          "method": "GET",
+          "path": "/api/customer-service/content-checks",
+          "source": "supabase/contentSafety.ts",
+          "line": 123,
+          "retired": false
+        }
+      ],
+      "frontendReferences": [
+        {
+          "path": "/api/customer-service/content-checks",
+          "source": "src/components/AutomaticContentChecks.tsx",
+          "line": 37,
+          "method": null,
+          "dynamic": true
+        }
+      ],
+      "historicalContract": false
+    },
+    {
+      "endpoint": "GET /api/customer-service/content-checks/:parameter/image",
+      "status": "active_supabase_route",
+      "replacementSources": [
+        {
+          "method": "GET",
+          "path": "/api/customer-service/content-checks/:id/image",
+          "source": "supabase/contentSafety.ts",
+          "line": 135,
+          "retired": false
+        }
+      ],
+      "frontendReferences": [
+        {
+          "path": "/api/customer-service/content-checks/:parameter/image",
+          "source": "src/components/AutomaticContentChecks.tsx",
+          "line": 19,
+          "method": "GET",
+          "dynamic": true
+        }
+      ],
+      "historicalContract": false
+    },
+    {
+      "endpoint": "GET /api/customer-service/reports",
+      "status": "active_supabase_route",
+      "replacementSources": [
+        {
+          "method": "GET",
+          "path": "/api/customer-service/reports",
+          "source": "supabase/moderation.ts",
+          "line": 201,
+          "retired": false
+        }
+      ],
+      "frontendReferences": [
+        {
+          "path": "/api/customer-service/reports",
+          "source": "src/components/CustomerServiceReports.tsx",
+          "line": 12,
+          "method": null,
+          "dynamic": true
+        }
+      ],
+      "historicalContract": false
+    },
+    {
+      "endpoint": "GET /api/customer-service/reports/:parameter",
+      "status": "active_supabase_route",
+      "replacementSources": [
+        {
+          "method": "GET",
+          "path": "/api/customer-service/reports/:id",
+          "source": "supabase/moderation.ts",
+          "line": 200,
+          "retired": false
+        }
+      ],
+      "frontendReferences": [
+        {
+          "path": "/api/customer-service/reports/:parameter",
+          "source": "src/components/ReportReview.tsx",
+          "line": 27,
+          "method": null,
+          "dynamic": true
+        }
+      ],
+      "historicalContract": false
+    },
+    {
+      "endpoint": "GET /api/customer-service/tickets",
+      "status": "active_supabase_route",
+      "replacementSources": [
+        {
+          "method": "GET",
+          "path": "/api/customer-service/tickets",
+          "source": "supabase/support.ts",
+          "line": 197,
+          "retired": false
+        }
+      ],
+      "frontendReferences": [
+        {
+          "path": "/api/customer-service/tickets",
+          "source": "src/components/PageCustomerService.tsx",
+          "line": 28,
+          "method": null,
+          "dynamic": true
+        }
+      ],
+      "historicalContract": false
+    },
+    {
+      "endpoint": "GET /api/customer-service/tickets/:parameter",
+      "status": "active_supabase_route",
+      "replacementSources": [
+        {
+          "method": "GET",
+          "path": "/api/customer-service/tickets/:id",
+          "source": "supabase/support.ts",
+          "line": 211,
+          "retired": false
+        }
+      ],
+      "frontendReferences": [
+        {
+          "path": "/api/customer-service/tickets/:parameter",
+          "source": "src/components/PageCustomerService.tsx",
+          "line": 34,
+          "method": null,
+          "dynamic": true
+        }
+      ],
+      "historicalContract": false
     },
     {
       "endpoint": "GET /api/database/status",
@@ -799,12 +1300,170 @@
           "method": "GET",
           "path": "/api/database/status",
           "source": "supabase/app.ts",
-          "line": 145,
+          "line": 183,
+          "retired": false
+        }
+      ],
+      "frontendReferences": [
+        {
+          "path": "/api/database/status",
+          "source": "src/components/AdminWorkspaceTools.tsx",
+          "line": 16,
+          "method": "GET",
+          "dynamic": false
+        }
+      ],
+      "historicalContract": true
+    },
+    {
+      "endpoint": "GET /api/device-push/config",
+      "status": "active_supabase_route",
+      "replacementSources": [
+        {
+          "method": "GET",
+          "path": "/api/device-push/config",
+          "source": "supabase/devicePush.ts",
+          "line": 91,
+          "retired": false
+        }
+      ],
+      "frontendReferences": [
+        {
+          "path": "/api/device-push/config",
+          "source": "src/context/DevicePushContext.tsx",
+          "line": 18,
+          "method": "GET",
+          "dynamic": false
+        }
+      ],
+      "historicalContract": false
+    },
+    {
+      "endpoint": "GET /api/device-push/images/:parameter/:parameter",
+      "status": "active_supabase_route",
+      "replacementSources": [
+        {
+          "method": "GET",
+          "path": "/api/device-push/images/:kind/:file",
+          "source": "supabase/devicePush.ts",
+          "line": 153,
           "retired": false
         }
       ],
       "frontendReferences": [],
-      "historicalContract": true
+      "historicalContract": false
+    },
+    {
+      "endpoint": "GET /api/device-push/open/:parameter",
+      "status": "active_supabase_route",
+      "replacementSources": [
+        {
+          "method": "GET",
+          "path": "/api/device-push/open/:id",
+          "source": "supabase/devicePush.ts",
+          "line": 128,
+          "retired": false
+        }
+      ],
+      "frontendReferences": [],
+      "historicalContract": false
+    },
+    {
+      "endpoint": "GET /api/device-push/status",
+      "status": "active_supabase_route",
+      "replacementSources": [
+        {
+          "method": "GET",
+          "path": "/api/device-push/status",
+          "source": "supabase/devicePush.ts",
+          "line": 92,
+          "retired": false
+        }
+      ],
+      "frontendReferences": [
+        {
+          "path": "/api/device-push/status",
+          "source": "src/context/DevicePushContext.tsx",
+          "line": 24,
+          "method": "GET",
+          "dynamic": false
+        },
+        {
+          "path": "/api/device-push/status",
+          "source": "src/context/DevicePushContext.tsx",
+          "line": 35,
+          "method": "GET",
+          "dynamic": false
+        }
+      ],
+      "historicalContract": false
+    },
+    {
+      "endpoint": "GET /api/digital-market/encryption",
+      "status": "active_supabase_route",
+      "replacementSources": [
+        {
+          "method": "GET",
+          "path": "/api/digital-market/encryption",
+          "source": "supabase/marketConversation.ts",
+          "line": 86,
+          "retired": false
+        }
+      ],
+      "frontendReferences": [
+        {
+          "path": "/api/digital-market/encryption",
+          "source": "src/components/MarketplaceInbox.tsx",
+          "line": 100,
+          "method": null,
+          "dynamic": false
+        },
+        {
+          "path": "/api/digital-market/encryption",
+          "source": "src/components/MarketplaceInbox.tsx",
+          "line": 185,
+          "method": null,
+          "dynamic": false
+        },
+        {
+          "path": "/api/digital-market/encryption",
+          "source": "src/components/MarketplaceInbox.tsx",
+          "line": 187,
+          "method": null,
+          "dynamic": false
+        },
+        {
+          "path": "/api/digital-market/encryption",
+          "source": "src/components/MarketplaceInbox.tsx",
+          "line": 187,
+          "method": null,
+          "dynamic": false
+        }
+      ],
+      "historicalContract": false
+    },
+    {
+      "endpoint": "GET /api/digital-market/insights",
+      "status": "active_supabase_route",
+      "replacementSources": [
+        {
+          "method": "GET",
+          "path": "/api/digital-market/insights",
+          "source": "supabase/marketInsights.ts",
+          "line": 116,
+          "retired": false
+        }
+      ],
+      "frontendReferences": [
+        {
+          "path": "/api/digital-market/insights",
+          "source": "src/components/MarketInsightsPanel.tsx",
+          "line": 7,
+          "method": null,
+          "dynamic": false
+        }
+      ],
+      "historicalContract": false
     },
     {
       "endpoint": "GET /api/digital-market/inventory",
@@ -814,7 +1473,7 @@
           "method": "GET",
           "path": "/api/digital-market/inventory",
           "source": "supabase/inventory.ts",
-          "line": 93,
+          "line": 98,
           "retired": false
         }
       ],
@@ -822,7 +1481,7 @@
         {
           "path": "/api/digital-market/inventory",
           "source": "src/components/PageDigitalMarket.tsx",
-          "line": 568,
+          "line": 614,
           "method": null,
           "dynamic": false
         }
@@ -837,7 +1496,7 @@
           "method": "GET",
           "path": "/api/digital-market/messages",
           "source": "supabase/marketConversation.ts",
-          "line": 61,
+          "line": 89,
           "retired": false
         }
       ],
@@ -845,9 +1504,9 @@
         {
           "path": "/api/digital-market/messages",
           "source": "src/components/MarketplaceInbox.tsx",
-          "line": 46,
+          "line": 67,
           "method": "GET",
-          "dynamic": false
+          "dynamic": true
         }
       ],
       "historicalContract": true
@@ -860,7 +1519,7 @@
           "method": "GET",
           "path": "/api/digital-market/my-orders",
           "source": "supabase/orders.ts",
-          "line": 91,
+          "line": 145,
           "retired": false
         }
       ],
@@ -868,26 +1527,55 @@
         {
           "path": "/api/digital-market/my-orders",
           "source": "src/components/PageDigitalMarket.tsx",
-          "line": 578,
+          "line": 615,
+          "method": null,
+          "dynamic": false
+        },
+        {
+          "path": "/api/digital-market/my-orders",
+          "source": "src/components/PageDigitalMarket.tsx",
+          "line": 649,
+          "method": "GET",
+          "dynamic": true
+        },
+        {
+          "path": "/api/digital-market/my-orders",
+          "source": "src/components/PageUserDashboard.tsx",
+          "line": 594,
           "method": null,
           "dynamic": false
         },
         {
           "path": "/api/digital-market/my-orders",
           "source": "src/components/PageUserDashboard.tsx",
-          "line": 626,
-          "method": null,
-          "dynamic": false
-        },
-        {
-          "path": "/api/digital-market/my-orders",
-          "source": "src/components/PageUserDashboard.tsx",
-          "line": 666,
+          "line": 619,
           "method": "GET",
           "dynamic": false
+        },
+        {
+          "path": "/api/digital-market/my-orders",
+          "source": "src/components/PageUserDashboard.tsx",
+          "line": 631,
+          "method": "GET",
+          "dynamic": true
         }
       ],
       "historicalContract": true
+    },
+    {
+      "endpoint": "GET /api/digital-market/orders/:parameter/events",
+      "status": "active_supabase_route",
+      "replacementSources": [
+        {
+          "method": "GET",
+          "path": "/api/digital-market/orders/:id/events",
+          "source": "supabase/orders.ts",
+          "line": 144,
+          "retired": false
+        }
+      ],
+      "frontendReferences": [],
+      "historicalContract": false
     },
     {
       "endpoint": "GET /api/digital-market/products",
@@ -897,31 +1585,24 @@
           "method": "GET",
           "path": "/api/digital-market/products",
           "source": "supabase/catalog.ts",
-          "line": 51,
+          "line": 223,
           "retired": false
         }
       ],
       "frontendReferences": [
         {
           "path": "/api/digital-market/products",
-          "source": "src/components/PageUserDashboard.tsx",
-          "line": 620,
+          "source": "src/hooks/usePublicCatalog.ts",
+          "line": 68,
           "method": null,
-          "dynamic": false
+          "dynamic": true
         },
         {
           "path": "/api/digital-market/products",
-          "source": "src/components/PageUserDashboard.tsx",
-          "line": 651,
-          "method": "GET",
-          "dynamic": false
-        },
-        {
-          "path": "/api/digital-market/products",
-          "source": "src/components/PublicMarketCatalog.tsx",
-          "line": 26,
-          "method": "GET",
-          "dynamic": false
+          "source": "src/hooks/usePublicCatalog.ts",
+          "line": 86,
+          "method": null,
+          "dynamic": true
         }
       ],
       "historicalContract": true
@@ -934,15 +1615,22 @@
           "method": "GET",
           "path": "/api/digital-market/ratings",
           "source": "supabase/marketConversation.ts",
-          "line": 69,
+          "line": 97,
           "retired": false
         }
       ],
       "frontendReferences": [
         {
           "path": "/api/digital-market/ratings",
+          "source": "src/components/MarketReviews.tsx",
+          "line": 15,
+          "method": "GET",
+          "dynamic": true
+        },
+        {
+          "path": "/api/digital-market/ratings",
           "source": "src/components/PageDigitalMarket.tsx",
-          "line": 952,
+          "line": 1013,
           "method": "GET",
           "dynamic": true
         }
@@ -957,7 +1645,7 @@
           "method": "GET",
           "path": "/api/digital-market/services/:id/reviews",
           "source": "supabase/marketConversation.ts",
-          "line": 69,
+          "line": 97,
           "retired": false
         }
       ],
@@ -972,7 +1660,7 @@
           "method": "GET",
           "path": "/api/digital-market/status",
           "source": "supabase/sellerRegistration.ts",
-          "line": 107,
+          "line": 111,
           "retired": false
         }
       ],
@@ -980,33 +1668,56 @@
         {
           "path": "/api/digital-market/status",
           "source": "src/components/PageDigitalMarket.tsx",
-          "line": 536,
+          "line": 592,
           "method": null,
           "dynamic": false
         },
         {
           "path": "/api/digital-market/status",
           "source": "src/components/PageDigitalMarketOnboard.tsx",
-          "line": 104,
+          "line": 112,
           "method": "GET",
           "dynamic": false
         },
         {
           "path": "/api/digital-market/status",
           "source": "src/components/PageUserDashboard.tsx",
-          "line": 130,
+          "line": 184,
           "method": "GET",
           "dynamic": false
         },
         {
           "path": "/api/digital-market/status",
           "source": "src/components/SupabaseSellerRegistration.tsx",
-          "line": 10,
+          "line": 13,
           "method": null,
           "dynamic": false
         }
       ],
       "historicalContract": true
+    },
+    {
+      "endpoint": "GET /api/digital-market/stores",
+      "status": "active_supabase_route",
+      "replacementSources": [
+        {
+          "method": "GET",
+          "path": "/api/digital-market/stores",
+          "source": "supabase/nearbyStores.ts",
+          "line": 63,
+          "retired": false
+        }
+      ],
+      "frontendReferences": [
+        {
+          "path": "/api/digital-market/stores",
+          "source": "src/components/NearbyServicesMap.tsx",
+          "line": 36,
+          "method": "GET",
+          "dynamic": true
+        }
+      ],
+      "historicalContract": false
     },
     {
       "endpoint": "GET /api/digital-market/stores/:parameter",
@@ -1016,7 +1727,7 @@
           "method": "GET",
           "path": "/api/digital-market/stores/:id",
           "source": "supabase/catalog.ts",
-          "line": 55,
+          "line": 234,
           "retired": false
         }
       ],
@@ -1024,12 +1735,35 @@
         {
           "path": "/api/digital-market/stores/:parameter",
           "source": "src/components/MarketStorefront.tsx",
-          "line": 24,
+          "line": 26,
           "method": "GET",
           "dynamic": true
         }
       ],
       "historicalContract": true
+    },
+    {
+      "endpoint": "GET /api/digital-market/stores/:parameter/map-location",
+      "status": "active_supabase_route",
+      "replacementSources": [
+        {
+          "method": "GET",
+          "path": "/api/digital-market/stores/:id/map-location",
+          "source": "supabase/nearbyStores.ts",
+          "line": 68,
+          "retired": false
+        }
+      ],
+      "frontendReferences": [
+        {
+          "path": "/api/digital-market/stores/:parameter/map-location",
+          "source": "src/components/NearbyServicesMap.tsx",
+          "line": 122,
+          "method": "GET",
+          "dynamic": true
+        }
+      ],
+      "historicalContract": false
     },
     {
       "endpoint": "GET /api/health",
@@ -1039,7 +1773,7 @@
           "method": "GET",
           "path": "/api/health",
           "source": "supabase/app.ts",
-          "line": 92,
+          "line": 119,
           "retired": false
         }
       ],
@@ -1054,7 +1788,7 @@
           "method": "GET",
           "path": "/api/hostel-verifications",
           "source": "supabase/residenceRegistration.ts",
-          "line": 259,
+          "line": 261,
           "retired": false
         }
       ],
@@ -1069,31 +1803,17 @@
           "method": "GET",
           "path": "/api/hostels",
           "source": "supabase/catalog.ts",
-          "line": 46,
+          "line": 208,
           "retired": false
         }
       ],
       "frontendReferences": [
         {
           "path": "/api/hostels",
-          "source": "src/components/PageManagerDashboard.tsx",
-          "line": 294,
+          "source": "src/hooks/usePublicCatalog.ts",
+          "line": 81,
           "method": null,
-          "dynamic": false
-        },
-        {
-          "path": "/api/hostels",
-          "source": "src/components/PageUserDashboard.tsx",
-          "line": 616,
-          "method": null,
-          "dynamic": false
-        },
-        {
-          "path": "/api/hostels",
-          "source": "src/components/PublicResidenceCatalog.tsx",
-          "line": 19,
-          "method": "GET",
-          "dynamic": false
+          "dynamic": true
         }
       ],
       "historicalContract": true
@@ -1106,11 +1826,19 @@
           "method": "GET",
           "path": "/api/hostels/:id",
           "source": "supabase/catalog.ts",
-          "line": 47,
+          "line": 219,
           "retired": false
         }
       ],
-      "frontendReferences": [],
+      "frontendReferences": [
+        {
+          "path": "/api/hostels/:parameter",
+          "source": "src/hooks/usePublicCatalog.ts",
+          "line": 101,
+          "method": "GET",
+          "dynamic": true
+        }
+      ],
       "historicalContract": false
     },
     {
@@ -1121,7 +1849,7 @@
           "method": "GET",
           "path": "/api/hostels/:id/room-key-reset-preview",
           "source": "supabase/academicRoomKeys.ts",
-          "line": 87,
+          "line": 88,
           "retired": false
         }
       ],
@@ -1129,7 +1857,7 @@
         {
           "path": "/api/hostels/:parameter/room-key-reset-preview",
           "source": "src/components/AcademicYearRoomReset.tsx",
-          "line": 28,
+          "line": 29,
           "method": null,
           "dynamic": true
         }
@@ -1159,34 +1887,124 @@
           "method": "GET",
           "path": "/api/issue-reports",
           "source": "supabase/dashboardReads.ts",
-          "line": 50,
+          "line": 52,
           "retired": false
         }
       ],
       "frontendReferences": [
         {
           "path": "/api/issue-reports",
-          "source": "src/components/PageManagerDashboard.tsx",
-          "line": 294,
-          "method": null,
+          "source": "src/components/AdminWorkspaceTools.tsx",
+          "line": 57,
+          "method": "GET",
           "dynamic": false
         },
         {
           "path": "/api/issue-reports",
           "source": "src/components/PageResidentDashboard.tsx",
-          "line": 90,
+          "line": 91,
           "method": null,
           "dynamic": false
         },
         {
           "path": "/api/issue-reports",
           "source": "src/components/PageStaffDashboard.tsx",
-          "line": 163,
+          "line": 115,
+          "method": null,
+          "dynamic": false
+        },
+        {
+          "path": "/api/issue-reports",
+          "source": "src/lib/managerDashboardData.ts",
+          "line": 4,
           "method": null,
           "dynamic": false
         }
       ],
       "historicalContract": true
+    },
+    {
+      "endpoint": "GET /api/legal/status",
+      "status": "active_supabase_route",
+      "replacementSources": [
+        {
+          "method": "GET",
+          "path": "/api/legal/status",
+          "source": "supabase/legal.ts",
+          "line": 55,
+          "retired": false
+        }
+      ],
+      "frontendReferences": [
+        {
+          "path": "/api/legal/status",
+          "source": "src/components/LegalTermsBoundary.tsx",
+          "line": 23,
+          "method": null,
+          "dynamic": false
+        },
+        {
+          "path": "/api/legal/status",
+          "source": "src/lib/legalRequest.ts",
+          "line": 4,
+          "method": null,
+          "dynamic": false
+        }
+      ],
+      "historicalContract": false
+    },
+    {
+      "endpoint": "GET /api/locations/reverse",
+      "status": "active_supabase_route",
+      "replacementSources": [
+        {
+          "method": "GET",
+          "path": "/api/locations/reverse",
+          "source": "supabase/locationSuggestions.ts",
+          "line": 51,
+          "retired": false
+        }
+      ],
+      "frontendReferences": [
+        {
+          "path": "/api/locations/reverse",
+          "source": "src/components/StoreLocationInput.tsx",
+          "line": 66,
+          "method": "GET",
+          "dynamic": true
+        }
+      ],
+      "historicalContract": false
+    },
+    {
+      "endpoint": "GET /api/locations/suggestions",
+      "status": "active_supabase_route",
+      "replacementSources": [
+        {
+          "method": "GET",
+          "path": "/api/locations/suggestions",
+          "source": "supabase/locationSuggestions.ts",
+          "line": 50,
+          "retired": false
+        }
+      ],
+      "frontendReferences": [
+        {
+          "path": "/api/locations/suggestions",
+          "source": "src/components/StoreLocationInput.tsx",
+          "line": 23,
+          "method": "GET",
+          "dynamic": true
+        },
+        {
+          "path": "/api/locations/suggestions",
+          "source": "src/components/StoreLocationInput.tsx",
+          "line": 65,
+          "method": "GET",
+          "dynamic": true
+        }
+      ],
+      "historicalContract": false
     },
     {
       "endpoint": "GET /api/manager-requests",
@@ -1196,7 +2014,7 @@
           "method": "GET",
           "path": "/api/manager-requests",
           "source": "supabase/inspections.ts",
-          "line": 171,
+          "line": 174,
           "retired": false
         }
       ],
@@ -1211,7 +2029,7 @@
           "method": "GET",
           "path": "/api/manager-verifications",
           "source": "supabase/inspections.ts",
-          "line": 171,
+          "line": 174,
           "retired": false
         }
       ],
@@ -1219,7 +2037,7 @@
         {
           "path": "/api/manager-verifications",
           "source": "src/components/PageAdminDashboard.tsx",
-          "line": 275,
+          "line": 310,
           "method": null,
           "dynamic": false
         }
@@ -1257,15 +2075,15 @@
           "method": "GET",
           "path": "/api/manager/my-hostel",
           "source": "supabase/housing.ts",
-          "line": 155,
+          "line": 168,
           "retired": false
         }
       ],
       "frontendReferences": [
         {
           "path": "/api/manager/my-hostel",
-          "source": "src/components/PageManagerDashboard.tsx",
-          "line": 294,
+          "source": "src/lib/managerDashboardData.ts",
+          "line": 15,
           "method": null,
           "dynamic": false
         }
@@ -1280,7 +2098,7 @@
           "method": "GET",
           "path": "/api/manager/residence-registration",
           "source": "supabase/residenceRegistration.ts",
-          "line": 228,
+          "line": 230,
           "retired": false
         }
       ],
@@ -1288,7 +2106,7 @@
         {
           "path": "/api/manager/residence-registration",
           "source": "src/components/HostelRegistration.tsx",
-          "line": 198,
+          "line": 196,
           "method": "GET",
           "dynamic": false
         }
@@ -1311,7 +2129,7 @@
         {
           "path": "/api/manager/residence-requests",
           "source": "src/components/ResidenceChangeRequests.tsx",
-          "line": 34,
+          "line": 35,
           "method": null,
           "dynamic": false
         }
@@ -1326,7 +2144,7 @@
           "method": "GET",
           "path": "/api/manager/secret-key",
           "source": "supabase/managerKeys.ts",
-          "line": 101,
+          "line": 135,
           "retired": false
         }
       ],
@@ -1334,7 +2152,7 @@
         {
           "path": "/api/manager/secret-key",
           "source": "src/components/ManagerSecretKey.tsx",
-          "line": 20,
+          "line": 33,
           "method": "GET",
           "dynamic": false
         }
@@ -1349,7 +2167,7 @@
           "method": "GET",
           "path": "/api/media/:id",
           "source": "supabase/media.ts",
-          "line": 200,
+          "line": 217,
           "retired": false
         }
       ],
@@ -1410,23 +2228,16 @@
           "method": "GET",
           "path": "/api/notifications",
           "source": "supabase/notifications.ts",
-          "line": 45,
+          "line": 58,
           "retired": false
         }
       ],
       "frontendReferences": [
         {
           "path": "/api/notifications",
-          "source": "src/components/PageStaffDashboard.tsx",
-          "line": 150,
-          "method": "GET",
-          "dynamic": false
-        },
-        {
-          "path": "/api/notifications",
-          "source": "src/context/NotificationContext.tsx",
-          "line": 252,
-          "method": "GET",
+          "source": "src/lib/accountUpdates.ts",
+          "line": 52,
+          "method": null,
           "dynamic": false
         }
       ],
@@ -1440,7 +2251,7 @@
           "method": "GET",
           "path": "/api/payments/paystack/callback",
           "source": "supabase/payments.ts",
-          "line": 205,
+          "line": 232,
           "retired": false
         }
       ],
@@ -1455,7 +2266,7 @@
           "method": "GET",
           "path": "/api/payments/paystack/pending",
           "source": "supabase/payments.ts",
-          "line": 200,
+          "line": 227,
           "retired": false
         }
       ],
@@ -1463,8 +2274,76 @@
         {
           "path": "/api/payments/paystack/pending",
           "source": "src/components/PagePaymentReturn.tsx",
-          "line": 26,
+          "line": 29,
           "method": "GET",
+          "dynamic": false
+        }
+      ],
+      "historicalContract": false
+    },
+    {
+      "endpoint": "GET /api/public/partners",
+      "status": "active_supabase_route",
+      "replacementSources": [
+        {
+          "method": "GET",
+          "path": "/api/public/partners",
+          "source": "supabase/landingPartners.ts",
+          "line": 36,
+          "retired": false
+        }
+      ],
+      "frontendReferences": [
+        {
+          "path": "/api/public/partners",
+          "source": "src/hooks/useLandingPartners.ts",
+          "line": 10,
+          "method": "GET",
+          "dynamic": false
+        }
+      ],
+      "historicalContract": false
+    },
+    {
+      "endpoint": "GET /api/public/partners/:parameter/logo/:parameter",
+      "status": "active_supabase_route",
+      "replacementSources": [
+        {
+          "method": "GET",
+          "path": "/api/public/partners/:id/logo/:version",
+          "source": "supabase/landingPartners.ts",
+          "line": 49,
+          "retired": false
+        }
+      ],
+      "frontendReferences": [],
+      "historicalContract": false
+    },
+    {
+      "endpoint": "GET /api/reports",
+      "status": "active_supabase_route",
+      "replacementSources": [
+        {
+          "method": "GET",
+          "path": "/api/reports",
+          "source": "supabase/moderation.ts",
+          "line": 199,
+          "retired": false
+        }
+      ],
+      "frontendReferences": [
+        {
+          "path": "/api/reports",
+          "source": "src/components/MyReports.tsx",
+          "line": 11,
+          "method": null,
+          "dynamic": false
+        },
+        {
+          "path": "/api/reports",
+          "source": "src/components/ReportButton.tsx",
+          "line": 41,
+          "method": null,
           "dynamic": false
         }
       ],
@@ -1501,7 +2380,7 @@
           "method": "GET",
           "path": "/api/room-keys",
           "source": "supabase/housing.ts",
-          "line": 170,
+          "line": 196,
           "retired": false
         }
       ],
@@ -1509,15 +2388,15 @@
         {
           "path": "/api/room-keys",
           "source": "src/components/PageManagerDashboard.tsx",
-          "line": 296,
-          "method": null,
+          "line": 308,
+          "method": "GET",
           "dynamic": false
         },
         {
           "path": "/api/room-keys",
-          "source": "src/components/PageManagerDashboard.tsx",
-          "line": 378,
-          "method": "GET",
+          "source": "src/lib/managerDashboardData.ts",
+          "line": 9,
+          "method": null,
           "dynamic": false
         }
       ],
@@ -1531,7 +2410,7 @@
           "method": "GET",
           "path": "/api/settings",
           "source": "supabase/app.ts",
-          "line": 93,
+          "line": 120,
           "retired": false
         }
       ],
@@ -1539,14 +2418,14 @@
         {
           "path": "/api/settings",
           "source": "src/components/AdminSettingsPanel.tsx",
-          "line": 145,
+          "line": 178,
           "method": null,
           "dynamic": false
         },
         {
           "path": "/api/settings",
           "source": "src/components/AdminSettingsPanel.tsx",
-          "line": 156,
+          "line": 189,
           "method": null,
           "dynamic": false
         },
@@ -1568,23 +2447,23 @@
           "method": "GET",
           "path": "/api/staff",
           "source": "supabase/dashboardReads.ts",
-          "line": 49,
+          "line": 51,
           "retired": false
         }
       ],
       "frontendReferences": [
         {
           "path": "/api/staff",
-          "source": "src/components/PageManagerDashboard.tsx",
-          "line": 294,
-          "method": null,
+          "source": "src/components/PageStaffDashboard.tsx",
+          "line": 103,
+          "method": "GET",
           "dynamic": false
         },
         {
           "path": "/api/staff",
-          "source": "src/components/PageStaffDashboard.tsx",
-          "line": 150,
-          "method": "GET",
+          "source": "src/lib/managerDashboardData.ts",
+          "line": 5,
+          "method": null,
           "dynamic": false
         }
       ],
@@ -1598,26 +2477,11 @@
           "method": "GET",
           "path": "/api/staff-bargains",
           "source": "supabase/dashboardReads.ts",
-          "line": 51,
+          "line": 54,
           "retired": false
         }
       ],
-      "frontendReferences": [
-        {
-          "path": "/api/staff-bargains",
-          "source": "src/components/PageManagerDashboard.tsx",
-          "line": 295,
-          "method": null,
-          "dynamic": false
-        },
-        {
-          "path": "/api/staff-bargains",
-          "source": "src/components/PageStaffDashboard.tsx",
-          "line": 138,
-          "method": "GET",
-          "dynamic": false
-        }
-      ],
+      "frontendReferences": [],
       "historicalContract": true
     },
     {
@@ -1627,8 +2491,8 @@
         {
           "method": "GET",
           "path": "/api/staff-reviews",
-          "source": "supabase/staffRetention.ts",
-          "line": 118,
+          "source": "supabase/staffReviews.ts",
+          "line": 39,
           "retired": false
         }
       ],
@@ -1643,15 +2507,15 @@
           "method": "GET",
           "path": "/api/staff/invitations",
           "source": "supabase/staff.ts",
-          "line": 165,
+          "line": 175,
           "retired": false
         }
       ],
       "frontendReferences": [
         {
           "path": "/api/staff/invitations",
-          "source": "src/components/PageManagerDashboard.tsx",
-          "line": 295,
+          "source": "src/lib/managerDashboardData.ts",
+          "line": 6,
           "method": null,
           "dynamic": false
         }
@@ -1666,7 +2530,7 @@
           "method": "GET",
           "path": "/api/student/my-profile",
           "source": "supabase/residentProfiles.ts",
-          "line": 62,
+          "line": 64,
           "retired": false
         }
       ],
@@ -1674,7 +2538,7 @@
         {
           "path": "/api/student/my-profile",
           "source": "src/components/PageUserDashboard.tsx",
-          "line": 612,
+          "line": 589,
           "method": null,
           "dynamic": false
         }
@@ -1689,7 +2553,7 @@
           "method": "GET",
           "path": "/api/student/my-rooms",
           "source": "supabase/residentProfiles.ts",
-          "line": 62,
+          "line": 64,
           "retired": false
         }
       ],
@@ -1697,12 +2561,65 @@
         {
           "path": "/api/student/my-rooms",
           "source": "src/components/PageResidentDashboard.tsx",
-          "line": 90,
+          "line": 91,
           "method": null,
           "dynamic": false
         }
       ],
       "historicalContract": true
+    },
+    {
+      "endpoint": "GET /api/support/tickets",
+      "status": "active_supabase_route",
+      "replacementSources": [
+        {
+          "method": "GET",
+          "path": "/api/support/tickets",
+          "source": "supabase/support.ts",
+          "line": 188,
+          "retired": false
+        }
+      ],
+      "frontendReferences": [
+        {
+          "path": "/api/support/tickets",
+          "source": "src/components/PageHelp.tsx",
+          "line": 38,
+          "method": null,
+          "dynamic": false
+        },
+        {
+          "path": "/api/support/tickets",
+          "source": "src/components/PageHelp.tsx",
+          "line": 52,
+          "method": null,
+          "dynamic": false
+        }
+      ],
+      "historicalContract": false
+    },
+    {
+      "endpoint": "GET /api/support/tickets/:parameter",
+      "status": "active_supabase_route",
+      "replacementSources": [
+        {
+          "method": "GET",
+          "path": "/api/support/tickets/:id",
+          "source": "supabase/support.ts",
+          "line": 193,
+          "retired": false
+        }
+      ],
+      "frontendReferences": [
+        {
+          "path": "/api/support/tickets/:parameter",
+          "source": "src/components/PageHelp.tsx",
+          "line": 45,
+          "method": null,
+          "dynamic": true
+        }
+      ],
+      "historicalContract": false
     },
     {
       "endpoint": "GET /api/sync/events",
@@ -1720,7 +2637,7 @@
         {
           "path": "/api/sync/events",
           "source": "src/lib/queryClient.ts",
-          "line": 63,
+          "line": 76,
           "method": null,
           "dynamic": false
         }
@@ -1735,7 +2652,7 @@
           "method": "GET",
           "path": "/api/user/registered-accounts",
           "source": "supabase/accountStatus.ts",
-          "line": 61,
+          "line": 63,
           "retired": false
         }
       ],
@@ -1758,14 +2675,14 @@
         {
           "path": "/api/users/manager-onboarding",
           "source": "src/components/PageManagerOnboarding.tsx",
-          "line": 112,
+          "line": 113,
           "method": "GET",
           "dynamic": false
         },
         {
           "path": "/api/users/manager-onboarding",
           "source": "src/components/VerifiedAccountEnrollment.tsx",
-          "line": 38,
+          "line": 52,
           "method": null,
           "dynamic": false
         }
@@ -1795,7 +2712,7 @@
           "method": "GET",
           "path": "/api/users/my-registered-accounts",
           "source": "supabase/accountStatus.ts",
-          "line": 61,
+          "line": 63,
           "retired": false
         }
       ],
@@ -1803,21 +2720,21 @@
         {
           "path": "/api/users/my-registered-accounts",
           "source": "src/components/ManagerApplicationCorrections.tsx",
-          "line": 23,
+          "line": 24,
           "method": "GET",
           "dynamic": false
         },
         {
           "path": "/api/users/my-registered-accounts",
           "source": "src/components/PageUserDashboard.tsx",
-          "line": 135,
+          "line": 189,
           "method": "GET",
           "dynamic": false
         },
         {
           "path": "/api/users/my-registered-accounts",
           "source": "src/context/NotificationContext.tsx",
-          "line": 213,
+          "line": 142,
           "method": "GET",
           "dynamic": false
         }
@@ -1832,7 +2749,7 @@
           "method": "GET",
           "path": "/api/verification-inspections",
           "source": "supabase/inspections.ts",
-          "line": 179,
+          "line": 182,
           "retired": false
         }
       ],
@@ -1847,7 +2764,7 @@
           "method": "GET",
           "path": "/api/verification-team/me",
           "source": "supabase/inspections.ts",
-          "line": 188,
+          "line": 191,
           "retired": false
         }
       ],
@@ -1862,7 +2779,7 @@
           "method": "GET",
           "path": "/api/verification-team/my-inspections",
           "source": "supabase/inspections.ts",
-          "line": 180,
+          "line": 183,
           "retired": false
         }
       ],
@@ -1870,7 +2787,7 @@
         {
           "path": "/api/verification-team/my-inspections",
           "source": "src/components/PageVerificationTeamPortal.tsx",
-          "line": 143,
+          "line": 147,
           "method": "GET",
           "dynamic": false
         }
@@ -1885,7 +2802,7 @@
           "method": "GET",
           "path": "/api/verification-teams",
           "source": "supabase/inspections.ts",
-          "line": 181,
+          "line": 184,
           "retired": false
         }
       ],
@@ -1893,7 +2810,7 @@
         {
           "path": "/api/verification-teams",
           "source": "src/components/PageAdminDashboard.tsx",
-          "line": 292,
+          "line": 327,
           "method": "GET",
           "dynamic": false
         }
@@ -1916,9 +2833,108 @@
         {
           "path": "/api/verification-teams/invitations",
           "source": "src/components/SupabaseOfficerInvitationControls.tsx",
-          "line": 14,
+          "line": 17,
           "method": "GET",
           "dynamic": false
+        }
+      ],
+      "historicalContract": false
+    },
+    {
+      "endpoint": "PATCH /api/admin/customer-service/members/:parameter",
+      "status": "active_supabase_route",
+      "replacementSources": [
+        {
+          "method": "PATCH",
+          "path": "/api/admin/customer-service/members/:id",
+          "source": "supabase/support.ts",
+          "line": 231,
+          "retired": false
+        }
+      ],
+      "frontendReferences": [
+        {
+          "path": "/api/admin/customer-service/members/:parameter",
+          "source": "src/components/AdminCustomerService.tsx",
+          "line": 35,
+          "method": null,
+          "dynamic": true
+        }
+      ],
+      "historicalContract": false
+    },
+    {
+      "endpoint": "PATCH /api/admin/settings/partners/:parameter",
+      "status": "active_supabase_route",
+      "replacementSources": [
+        {
+          "method": "PATCH",
+          "path": "/api/admin/settings/partners/:id",
+          "source": "supabase/landingPartners.ts",
+          "line": 109,
+          "retired": false
+        }
+      ],
+      "frontendReferences": [],
+      "historicalContract": false
+    },
+    {
+      "endpoint": "PATCH /api/customer-service/tickets/:parameter",
+      "status": "active_supabase_route",
+      "replacementSources": [
+        {
+          "method": "PATCH",
+          "path": "/api/customer-service/tickets/:id",
+          "source": "supabase/support.ts",
+          "line": 213,
+          "retired": false
+        }
+      ],
+      "frontendReferences": [
+        {
+          "path": "/api/customer-service/tickets/:parameter",
+          "source": "src/components/PageCustomerService.tsx",
+          "line": 34,
+          "method": null,
+          "dynamic": true
+        }
+      ],
+      "historicalContract": false
+    },
+    {
+      "endpoint": "PATCH /api/public/support/tickets/:parameter",
+      "status": "active_supabase_route",
+      "replacementSources": [
+        {
+          "method": "PATCH",
+          "path": "/api/public/support/tickets/:id",
+          "source": "supabase/support.ts",
+          "line": 186,
+          "retired": false
+        }
+      ],
+      "frontendReferences": [],
+      "historicalContract": false
+    },
+    {
+      "endpoint": "PATCH /api/support/tickets/:parameter",
+      "status": "active_supabase_route",
+      "replacementSources": [
+        {
+          "method": "PATCH",
+          "path": "/api/support/tickets/:id",
+          "source": "supabase/support.ts",
+          "line": 195,
+          "retired": false
+        }
+      ],
+      "frontendReferences": [
+        {
+          "path": "/api/support/tickets/:parameter",
+          "source": "src/components/PageHelp.tsx",
+          "line": 45,
+          "method": null,
+          "dynamic": true
         }
       ],
       "historicalContract": false
@@ -1931,7 +2947,7 @@
           "method": "POST",
           "path": "/api/admin-messages/:id/ack",
           "source": "supabase/notifications.ts",
-          "line": 61,
+          "line": 87,
           "retired": false
         }
       ],
@@ -1939,12 +2955,57 @@
         {
           "path": "/api/admin-messages/:parameter/ack",
           "source": "src/components/AdminMessageNotice.tsx",
-          "line": 38,
+          "line": 24,
           "method": "POST",
           "dynamic": true
         }
       ],
       "historicalContract": true
+    },
+    {
+      "endpoint": "POST /api/admin/account-erasure",
+      "status": "active_supabase_route",
+      "replacementSources": [
+        {
+          "method": "POST",
+          "path": "/api/admin/account-erasure",
+          "source": "supabase/accountErasure.ts",
+          "line": 236,
+          "retired": false
+        }
+      ],
+      "frontendReferences": [
+        {
+          "path": "/api/admin/account-erasure",
+          "source": "src/components/AccountDeletionHistory.tsx",
+          "line": 33,
+          "method": null,
+          "dynamic": false
+        },
+        {
+          "path": "/api/admin/account-erasure",
+          "source": "src/components/SupabaseAccountModerationPanel.tsx",
+          "line": 43,
+          "method": null,
+          "dynamic": false
+        }
+      ],
+      "historicalContract": false
+    },
+    {
+      "endpoint": "POST /api/admin/account-erasure/:parameter/decision",
+      "status": "active_supabase_route",
+      "replacementSources": [
+        {
+          "method": "POST",
+          "path": "/api/admin/account-erasure/:id/decision",
+          "source": "supabase/accountErasure.ts",
+          "line": 241,
+          "retired": false
+        }
+      ],
+      "frontendReferences": [],
+      "historicalContract": false
     },
     {
       "endpoint": "POST /api/admin/clear-all-registered-accounts",
@@ -1962,6 +3023,75 @@
       "historicalContract": true
     },
     {
+      "endpoint": "POST /api/admin/content-checks/:parameter/decision",
+      "status": "active_supabase_route",
+      "replacementSources": [
+        {
+          "method": "POST",
+          "path": "/api/admin/content-checks/:id/decision",
+          "source": "supabase/contentSafety.ts",
+          "line": 144,
+          "retired": false
+        }
+      ],
+      "frontendReferences": [
+        {
+          "path": "/api/admin/content-checks/:parameter/decision",
+          "source": "src/components/AutomaticContentChecks.tsx",
+          "line": 53,
+          "method": null,
+          "dynamic": true
+        }
+      ],
+      "historicalContract": false
+    },
+    {
+      "endpoint": "POST /api/admin/customer-service/invitations",
+      "status": "active_supabase_route",
+      "replacementSources": [
+        {
+          "method": "POST",
+          "path": "/api/admin/customer-service/invitations",
+          "source": "supabase/support.ts",
+          "line": 226,
+          "retired": false
+        }
+      ],
+      "frontendReferences": [
+        {
+          "path": "/api/admin/customer-service/invitations",
+          "source": "src/components/AdminCustomerService.tsx",
+          "line": 32,
+          "method": null,
+          "dynamic": false
+        }
+      ],
+      "historicalContract": false
+    },
+    {
+      "endpoint": "POST /api/admin/customer-service/invitations/:parameter/cancel",
+      "status": "active_supabase_route",
+      "replacementSources": [
+        {
+          "method": "POST",
+          "path": "/api/admin/customer-service/invitations/:id/cancel",
+          "source": "supabase/support.ts",
+          "line": 227,
+          "retired": false
+        }
+      ],
+      "frontendReferences": [
+        {
+          "path": "/api/admin/customer-service/invitations/:parameter/cancel",
+          "source": "src/components/AdminCustomerService.tsx",
+          "line": 36,
+          "method": null,
+          "dynamic": true
+        }
+      ],
+      "historicalContract": false
+    },
+    {
       "endpoint": "POST /api/admin/digital-market/approve-application",
       "status": "active_supabase_route",
       "replacementSources": [
@@ -1969,7 +3099,7 @@
           "method": "POST",
           "path": "/api/admin/digital-market/approve-application",
           "source": "supabase/sellerRegistration.ts",
-          "line": 115,
+          "line": 119,
           "retired": false
         }
       ],
@@ -1977,14 +3107,14 @@
         {
           "path": "/api/admin/digital-market/approve-application",
           "source": "src/components/PageAdminDashboard.tsx",
-          "line": 361,
+          "line": 410,
           "method": "POST",
           "dynamic": false
         },
         {
           "path": "/api/admin/digital-market/approve-application",
           "source": "src/lib/administratorApproval.ts",
-          "line": 4,
+          "line": 5,
           "method": null,
           "dynamic": false
         }
@@ -1999,7 +3129,7 @@
           "method": "POST",
           "path": "/api/admin/digital-market/reject-application",
           "source": "supabase/sellerRegistration.ts",
-          "line": 116,
+          "line": 120,
           "retired": false
         }
       ],
@@ -2007,7 +3137,7 @@
         {
           "path": "/api/admin/digital-market/reject-application",
           "source": "src/components/PageAdminDashboard.tsx",
-          "line": 379,
+          "line": 428,
           "method": "POST",
           "dynamic": false
         }
@@ -2022,7 +3152,7 @@
           "method": "POST",
           "path": "/api/admin/dispatch-verification-team",
           "source": "supabase/inspections.ts",
-          "line": 193,
+          "line": 196,
           "retired": false
         }
       ],
@@ -2030,7 +3160,7 @@
         {
           "path": "/api/admin/dispatch-verification-team",
           "source": "src/components/PageAdminDashboard.tsx",
-          "line": 427,
+          "line": 476,
           "method": "POST",
           "dynamic": false
         }
@@ -2045,7 +3175,7 @@
           "method": "POST",
           "path": "/api/admin/governance/accounts",
           "source": "supabase/accountReviews.ts",
-          "line": 227,
+          "line": 295,
           "retired": false
         }
       ],
@@ -2053,8 +3183,8 @@
         {
           "path": "/api/admin/governance/accounts",
           "source": "src/components/SupabaseAccountModerationPanel.tsx",
-          "line": 23,
-          "method": "POST",
+          "line": 43,
+          "method": null,
           "dynamic": true
         }
       ],
@@ -2068,7 +3198,7 @@
           "method": "POST",
           "path": "/api/admin/governance/accounts/:id/apply",
           "source": "supabase/accountReviews.ts",
-          "line": 229,
+          "line": 297,
           "retired": false
         }
       ],
@@ -2083,7 +3213,7 @@
           "method": "POST",
           "path": "/api/admin/governance/accounts/:id/final-reject",
           "source": "supabase/accountReviews.ts",
-          "line": 230,
+          "line": 298,
           "retired": false
         }
       ],
@@ -2098,7 +3228,7 @@
           "method": "POST",
           "path": "/api/admin/governance/accounts/:id/vote",
           "source": "supabase/accountReviews.ts",
-          "line": 228,
+          "line": 296,
           "retired": false
         }
       ],
@@ -2113,7 +3243,7 @@
           "method": "POST",
           "path": "/api/admin/governance/changes/:id/confirm-removal",
           "source": "supabase/adminGovernance.ts",
-          "line": 199,
+          "line": 201,
           "retired": false
         }
       ],
@@ -2128,7 +3258,7 @@
           "method": "POST",
           "path": "/api/admin/governance/changes/:id/plea",
           "source": "supabase/adminGovernance.ts",
-          "line": 196,
+          "line": 198,
           "retired": false
         }
       ],
@@ -2151,7 +3281,7 @@
           "method": "POST",
           "path": "/api/admin/governance/changes/:id/plea/acknowledge",
           "source": "supabase/adminGovernance.ts",
-          "line": 198,
+          "line": 200,
           "retired": false
         }
       ],
@@ -2174,7 +3304,7 @@
           "method": "POST",
           "path": "/api/admin/governance/changes/:id/plea/decision",
           "source": "supabase/adminGovernance.ts",
-          "line": 197,
+          "line": 199,
           "retired": false
         }
       ],
@@ -2189,7 +3319,7 @@
           "method": "POST",
           "path": "/api/admin/governance/changes/:id/vote",
           "source": "supabase/adminGovernance.ts",
-          "line": 195,
+          "line": 197,
           "retired": false
         }
       ],
@@ -2204,7 +3334,7 @@
           "method": "POST",
           "path": "/api/admin/governance/invitations",
           "source": "supabase/adminInvitations.ts",
-          "line": 97,
+          "line": 98,
           "retired": false
         }
       ],
@@ -2219,7 +3349,7 @@
           "method": "POST",
           "path": "/api/admin/governance/invitations/:id/cancel",
           "source": "supabase/adminInvitations.ts",
-          "line": 98,
+          "line": 105,
           "retired": false
         }
       ],
@@ -2234,7 +3364,7 @@
           "method": "POST",
           "path": "/api/admin/governance/keys/enroll",
           "source": "supabase/adminGovernance.ts",
-          "line": 189,
+          "line": 191,
           "retired": false
         }
       ],
@@ -2249,7 +3379,7 @@
           "method": "POST",
           "path": "/api/admin/governance/keys/settings/enroll",
           "source": "supabase/adminSettings.ts",
-          "line": 154,
+          "line": 163,
           "retired": false
         }
       ],
@@ -2257,7 +3387,7 @@
         {
           "path": "/api/admin/governance/keys/settings/enroll",
           "source": "src/components/AdminSettingsPanel.tsx",
-          "line": 112,
+          "line": 141,
           "method": null,
           "dynamic": false
         }
@@ -2272,7 +3402,7 @@
           "method": "POST",
           "path": "/api/admin/governance/members/:id/active",
           "source": "supabase/adminGovernance.ts",
-          "line": 194,
+          "line": 196,
           "retired": false
         }
       ],
@@ -2287,7 +3417,7 @@
           "method": "POST",
           "path": "/api/admin/governance/members/:id/changes",
           "source": "supabase/adminGovernance.ts",
-          "line": 193,
+          "line": 195,
           "retired": false
         }
       ],
@@ -2325,7 +3455,7 @@
         {
           "path": "/api/admin/governance/pricing",
           "source": "src/components/AdminSettingsPanel.tsx",
-          "line": 118,
+          "line": 148,
           "method": null,
           "dynamic": false
         }
@@ -2348,7 +3478,7 @@
         {
           "path": "/api/admin/governance/pricing/:parameter/apply",
           "source": "src/components/AdminSettingsPanel.tsx",
-          "line": 139,
+          "line": 172,
           "method": null,
           "dynamic": true
         }
@@ -2371,7 +3501,7 @@
         {
           "path": "/api/admin/governance/pricing/:parameter/vote",
           "source": "src/components/AdminSettingsPanel.tsx",
-          "line": 138,
+          "line": 171,
           "method": null,
           "dynamic": true
         }
@@ -2514,7 +3644,7 @@
         {
           "path": "/api/admin/governance/residences",
           "source": "src/components/ResidenceDeletionPanel.tsx",
-          "line": 35,
+          "line": 36,
           "method": null,
           "dynamic": false
         }
@@ -2657,7 +3787,7 @@
           "method": "POST",
           "path": "/api/admin/manager-closure-requests/:id/review",
           "source": "supabase/accountReviews.ts",
-          "line": 215,
+          "line": 283,
           "retired": false
         }
       ],
@@ -2680,7 +3810,7 @@
           "method": "POST",
           "path": "/api/admin/managers/:id/reset-request-key",
           "source": "supabase/managerKeys.ts",
-          "line": 96,
+          "line": 130,
           "retired": false
         }
       ],
@@ -2688,7 +3818,7 @@
         {
           "path": "/api/admin/managers/:parameter/reset-request-key",
           "source": "src/components/ResidenceChangeRequests.tsx",
-          "line": 87,
+          "line": 88,
           "method": "POST",
           "dynamic": true
         }
@@ -2742,6 +3872,52 @@
       "historicalContract": true
     },
     {
+      "endpoint": "POST /api/admin/payments/:parameter/reconcile",
+      "status": "active_supabase_route",
+      "replacementSources": [
+        {
+          "method": "POST",
+          "path": "/api/admin/payments/:id/reconcile",
+          "source": "supabase/paymentReversals.ts",
+          "line": 180,
+          "retired": false
+        }
+      ],
+      "frontendReferences": [
+        {
+          "path": "/api/admin/payments/:parameter/reconcile",
+          "source": "src/components/AdminPaymentReversals.tsx",
+          "line": 30,
+          "method": "POST",
+          "dynamic": true
+        }
+      ],
+      "historicalContract": false
+    },
+    {
+      "endpoint": "POST /api/admin/payments/:parameter/reversal-review",
+      "status": "active_supabase_route",
+      "replacementSources": [
+        {
+          "method": "POST",
+          "path": "/api/admin/payments/:id/reversal-review",
+          "source": "supabase/paymentReversals.ts",
+          "line": 174,
+          "retired": false
+        }
+      ],
+      "frontendReferences": [
+        {
+          "path": "/api/admin/payments/:parameter/reversal-review",
+          "source": "src/components/AdminPaymentReversals.tsx",
+          "line": 55,
+          "method": "POST",
+          "dynamic": true
+        }
+      ],
+      "historicalContract": false
+    },
+    {
       "endpoint": "POST /api/admin/payments/receiving-account",
       "status": "active_supabase_route",
       "replacementSources": [
@@ -2749,7 +3925,7 @@
           "method": "POST",
           "path": "/api/admin/payments/receiving-account",
           "source": "supabase/adminSettings.ts",
-          "line": 159,
+          "line": 168,
           "retired": false
         }
       ],
@@ -2757,12 +3933,81 @@
         {
           "path": "/api/admin/payments/receiving-account",
           "source": "src/components/AdminSettingsPanel.tsx",
-          "line": 167,
+          "line": 200,
           "method": null,
           "dynamic": false
         }
       ],
       "historicalContract": true
+    },
+    {
+      "endpoint": "POST /api/admin/reports/:parameter/decision",
+      "status": "active_supabase_route",
+      "replacementSources": [
+        {
+          "method": "POST",
+          "path": "/api/admin/reports/:id/decision",
+          "source": "supabase/moderation.ts",
+          "line": 207,
+          "retired": false
+        }
+      ],
+      "frontendReferences": [
+        {
+          "path": "/api/admin/reports/:parameter/decision",
+          "source": "src/components/AdminReportReview.tsx",
+          "line": 44,
+          "method": null,
+          "dynamic": true
+        }
+      ],
+      "historicalContract": false
+    },
+    {
+      "endpoint": "POST /api/admin/settings/partners",
+      "status": "active_supabase_route",
+      "replacementSources": [
+        {
+          "method": "POST",
+          "path": "/api/admin/settings/partners",
+          "source": "supabase/landingPartners.ts",
+          "line": 108,
+          "retired": false
+        }
+      ],
+      "frontendReferences": [
+        {
+          "path": "/api/admin/settings/partners",
+          "source": "src/components/AdminPartnersPanel.tsx",
+          "line": 9,
+          "method": null,
+          "dynamic": false
+        }
+      ],
+      "historicalContract": false
+    },
+    {
+      "endpoint": "POST /api/auth/account-erasure",
+      "status": "active_supabase_route",
+      "replacementSources": [
+        {
+          "method": "POST",
+          "path": "/api/auth/account-erasure",
+          "source": "supabase/accountErasure.ts",
+          "line": 255,
+          "retired": false
+        }
+      ],
+      "frontendReferences": [
+        {
+          "path": "/api/auth/account-erasure",
+          "source": "src/components/AccountErasureSettings.tsx",
+          "line": 26,
+          "method": null,
+          "dynamic": false
+        }
+      ],
+      "historicalContract": false
     },
     {
       "endpoint": "POST /api/auth/admin-invitation/accept",
@@ -2772,7 +4017,7 @@
           "method": "POST",
           "path": "/api/auth/admin-invitation/accept",
           "source": "supabase/adminInvitations.ts",
-          "line": 99,
+          "line": 106,
           "retired": false
         }
       ],
@@ -2780,7 +4025,7 @@
         {
           "path": "/api/auth/admin-invitation/accept",
           "source": "src/components/SupabaseAdminInvitation.tsx",
-          "line": 24,
+          "line": 25,
           "method": "POST",
           "dynamic": false
         }
@@ -2795,7 +4040,7 @@
           "method": "POST",
           "path": "/api/auth/admin-invitation/inspect",
           "source": "supabase/adminInvitations.ts",
-          "line": 99,
+          "line": 106,
           "retired": false
         }
       ],
@@ -2803,7 +4048,7 @@
         {
           "path": "/api/auth/admin-invitation/inspect",
           "source": "src/components/SupabaseAdminInvitation.tsx",
-          "line": 18,
+          "line": 19,
           "method": "POST",
           "dynamic": false
         }
@@ -2826,7 +4071,7 @@
         {
           "path": "/api/auth/change-password",
           "source": "src/components/ManagerAccountControls.tsx",
-          "line": 43,
+          "line": 47,
           "method": "POST",
           "dynamic": false
         }
@@ -2841,7 +4086,7 @@
           "method": "POST",
           "path": "/api/auth/context",
           "source": "supabase/auth.ts",
-          "line": 333,
+          "line": 501,
           "retired": false
         }
       ],
@@ -2856,7 +4101,7 @@
           "method": "POST",
           "path": "/api/auth/enrollments",
           "source": "supabase/enrollment.ts",
-          "line": 187,
+          "line": 203,
           "retired": false
         }
       ],
@@ -2864,21 +4109,21 @@
         {
           "path": "/api/auth/enrollments",
           "source": "src/components/GoogleManagerEnrollment.tsx",
-          "line": 23,
+          "line": 24,
           "method": null,
           "dynamic": false
         },
         {
           "path": "/api/auth/enrollments",
           "source": "src/components/VerifiedAccountEnrollment.tsx",
-          "line": 38,
+          "line": 52,
           "method": null,
           "dynamic": false
         },
         {
           "path": "/api/auth/enrollments",
           "source": "src/components/VerifiedAccountEnrollment.tsx",
-          "line": 63,
+          "line": 77,
           "method": null,
           "dynamic": false
         }
@@ -2893,7 +4138,7 @@
           "method": "POST",
           "path": "/api/auth/enrollments/:id/reactivate",
           "source": "supabase/enrollment.ts",
-          "line": 243,
+          "line": 259,
           "retired": false
         }
       ],
@@ -2901,7 +4146,7 @@
         {
           "path": "/api/auth/enrollments/:parameter/reactivate",
           "source": "src/components/VerifiedAccountEnrollment.tsx",
-          "line": 83,
+          "line": 98,
           "method": null,
           "dynamic": true
         }
@@ -2924,7 +4169,7 @@
         {
           "path": "/api/auth/enrollments/:parameter/reactivate/send-code",
           "source": "src/components/VerifiedAccountEnrollment.tsx",
-          "line": 87,
+          "line": 102,
           "method": null,
           "dynamic": true
         }
@@ -2939,7 +4184,7 @@
           "method": "POST",
           "path": "/api/auth/enrollments/:id/resend",
           "source": "supabase/enrollment.ts",
-          "line": 289,
+          "line": 305,
           "retired": false
         }
       ],
@@ -2947,7 +4192,7 @@
         {
           "path": "/api/auth/enrollments/:parameter/resend",
           "source": "src/components/VerifiedAccountEnrollment.tsx",
-          "line": 129,
+          "line": 144,
           "method": null,
           "dynamic": true
         }
@@ -2962,7 +4207,7 @@
           "method": "POST",
           "path": "/api/auth/enrollments/:id/verify",
           "source": "supabase/enrollment.ts",
-          "line": 265,
+          "line": 281,
           "retired": false
         }
       ],
@@ -2970,7 +4215,7 @@
         {
           "path": "/api/auth/enrollments/:parameter/verify",
           "source": "src/components/VerifiedAccountEnrollment.tsx",
-          "line": 71,
+          "line": 85,
           "method": null,
           "dynamic": true
         }
@@ -2993,7 +4238,7 @@
         {
           "path": "/api/auth/enrollments/google/start",
           "source": "src/components/GoogleManagerEnrollment.tsx",
-          "line": 45,
+          "line": 46,
           "method": null,
           "dynamic": false
         }
@@ -3015,7 +4260,7 @@
           "method": "POST",
           "path": "/api/auth/google/start",
           "source": "supabase/auth.ts",
-          "line": 287,
+          "line": 440,
           "retired": false
         }
       ],
@@ -3023,7 +4268,7 @@
         {
           "path": "/api/auth/google/start",
           "source": "src/components/GoogleAuthButton.tsx",
-          "line": 10,
+          "line": 55,
           "method": "POST",
           "dynamic": false
         }
@@ -3038,7 +4283,7 @@
           "method": "POST",
           "path": "/api/auth/login",
           "source": "supabase/auth.ts",
-          "line": 283,
+          "line": 436,
           "retired": false
         }
       ],
@@ -3046,7 +4291,7 @@
         {
           "path": "/api/auth/login",
           "source": "src/context/AuthContext.tsx",
-          "line": 142,
+          "line": 180,
           "method": "POST",
           "dynamic": false
         }
@@ -3061,7 +4306,7 @@
           "method": "POST",
           "path": "/api/auth/logout",
           "source": "supabase/auth.ts",
-          "line": 334,
+          "line": 502,
           "retired": false
         }
       ],
@@ -3069,7 +4314,7 @@
         {
           "path": "/api/auth/logout",
           "source": "src/context/AuthContext.tsx",
-          "line": 214,
+          "line": 272,
           "method": "POST",
           "dynamic": false
         }
@@ -3084,7 +4329,7 @@
           "method": "POST",
           "path": "/api/auth/maintenance-notice/dismiss",
           "source": "supabase/platformMaintenance.ts",
-          "line": 57,
+          "line": 64,
           "retired": false
         }
       ],
@@ -3092,12 +4337,95 @@
         {
           "path": "/api/auth/maintenance-notice/dismiss",
           "source": "src/components/MaintenanceReturnNotice.tsx",
-          "line": 48,
+          "line": 42,
           "method": "POST",
           "dynamic": false
         }
       ],
       "historicalContract": true
+    },
+    {
+      "endpoint": "POST /api/auth/mobile/exchange",
+      "status": "active_supabase_route",
+      "replacementSources": [
+        {
+          "method": "POST",
+          "path": "/api/auth/mobile/exchange",
+          "source": "supabase/mobileAuth.ts",
+          "line": 177,
+          "retired": false
+        }
+      ],
+      "frontendReferences": [],
+      "historicalContract": false
+    },
+    {
+      "endpoint": "POST /api/auth/mobile/finish",
+      "status": "active_supabase_route",
+      "replacementSources": [
+        {
+          "method": "POST",
+          "path": "/api/auth/mobile/finish",
+          "source": "supabase/mobileAuth.ts",
+          "line": 157,
+          "retired": false
+        }
+      ],
+      "frontendReferences": [
+        {
+          "path": "/api/auth/mobile/finish",
+          "source": "src/components/MobileBrowserReturn.tsx",
+          "line": 52,
+          "method": "POST",
+          "dynamic": false
+        }
+      ],
+      "historicalContract": false
+    },
+    {
+      "endpoint": "POST /api/auth/mobile/google/native/complete",
+      "status": "active_supabase_route",
+      "replacementSources": [
+        {
+          "method": "POST",
+          "path": "/api/auth/mobile/google/native/complete",
+          "source": "supabase/nativeGoogleAuth.ts",
+          "line": 84,
+          "retired": false
+        }
+      ],
+      "frontendReferences": [],
+      "historicalContract": false
+    },
+    {
+      "endpoint": "POST /api/auth/mobile/google/native/start",
+      "status": "active_supabase_route",
+      "replacementSources": [
+        {
+          "method": "POST",
+          "path": "/api/auth/mobile/google/native/start",
+          "source": "supabase/nativeGoogleAuth.ts",
+          "line": 60,
+          "retired": false
+        }
+      ],
+      "frontendReferences": [],
+      "historicalContract": false
+    },
+    {
+      "endpoint": "POST /api/auth/mobile/start",
+      "status": "active_supabase_route",
+      "replacementSources": [
+        {
+          "method": "POST",
+          "path": "/api/auth/mobile/start",
+          "source": "supabase/mobileAuth.ts",
+          "line": 99,
+          "retired": false
+        }
+      ],
+      "frontendReferences": [],
+      "historicalContract": false
     },
     {
       "endpoint": "POST /api/auth/officer-invitation/accept",
@@ -3153,7 +4481,7 @@
           "method": "POST",
           "path": "/api/auth/portal-pin",
           "source": "supabase/portalSecurity.ts",
-          "line": 65,
+          "line": 76,
           "retired": false
         }
       ],
@@ -3184,7 +4512,7 @@
         {
           "path": "/api/auth/primary-reentry",
           "source": "src/components/PrimaryEmailReentry.tsx",
-          "line": 16,
+          "line": 18,
           "method": "POST",
           "dynamic": false
         }
@@ -3207,7 +4535,7 @@
         {
           "path": "/api/auth/primary-reentry/verify",
           "source": "src/components/PrimaryEmailReentry.tsx",
-          "line": 16,
+          "line": 18,
           "method": "POST",
           "dynamic": false
         }
@@ -3222,7 +4550,7 @@
           "method": "POST",
           "path": "/api/auth/profile",
           "source": "supabase/profiles.ts",
-          "line": 72,
+          "line": 82,
           "retired": false
         }
       ],
@@ -3230,7 +4558,7 @@
         {
           "path": "/api/auth/profile",
           "source": "src/components/AdminSettingsPanel.tsx",
-          "line": 98,
+          "line": 125,
           "method": "POST",
           "dynamic": false
         }
@@ -3253,7 +4581,7 @@
         {
           "path": "/api/auth/recover",
           "source": "src/components/EmailPasswordRecovery.tsx",
-          "line": 25,
+          "line": 27,
           "method": "POST",
           "dynamic": false
         }
@@ -3276,7 +4604,7 @@
         {
           "path": "/api/auth/recover/complete",
           "source": "src/components/EmailPasswordRecovery.tsx",
-          "line": 25,
+          "line": 27,
           "method": "POST",
           "dynamic": false
         }
@@ -3291,7 +4619,7 @@
           "method": "POST",
           "path": "/api/auth/register-manager",
           "source": "supabase/managerRegistration.ts",
-          "line": 117,
+          "line": 131,
           "retired": false
         }
       ],
@@ -3306,7 +4634,7 @@
           "method": "POST",
           "path": "/api/auth/register-manager-account",
           "source": "supabase/managerRegistration.ts",
-          "line": 117,
+          "line": 131,
           "retired": false
         }
       ],
@@ -3321,7 +4649,7 @@
           "method": "POST",
           "path": "/api/auth/register-unified",
           "source": "supabase/auth.ts",
-          "line": 308,
+          "line": 464,
           "retired": false
         }
       ],
@@ -3329,12 +4657,96 @@
         {
           "path": "/api/auth/register-unified",
           "source": "src/components/PageUnifiedLogin.tsx",
-          "line": 207,
+          "line": 329,
           "method": "POST",
           "dynamic": false
         }
       ],
       "historicalContract": true
+    },
+    {
+      "endpoint": "POST /api/auth/resend-unified",
+      "status": "active_supabase_route",
+      "replacementSources": [
+        {
+          "method": "POST",
+          "path": "/api/auth/resend-unified",
+          "source": "supabase/auth.ts",
+          "line": 475,
+          "retired": false
+        }
+      ],
+      "frontendReferences": [
+        {
+          "path": "/api/auth/resend-unified",
+          "source": "src/components/PageUnifiedLogin.tsx",
+          "line": 451,
+          "method": "POST",
+          "dynamic": false
+        }
+      ],
+      "historicalContract": false
+    },
+    {
+      "endpoint": "POST /api/auth/resident-activate",
+      "status": "active_supabase_route",
+      "replacementSources": [
+        {
+          "method": "POST",
+          "path": "/api/auth/resident-activate",
+          "source": "supabase/residentPin.ts",
+          "line": 189,
+          "retired": false
+        }
+      ],
+      "frontendReferences": [
+        {
+          "path": "/api/auth/resident-activate",
+          "source": "src/components/SupabaseResidentActivation.tsx",
+          "line": 28,
+          "method": "POST",
+          "dynamic": false
+        }
+      ],
+      "historicalContract": false
+    },
+    {
+      "endpoint": "POST /api/auth/resident-login",
+      "status": "active_supabase_route",
+      "replacementSources": [
+        {
+          "method": "POST",
+          "path": "/api/auth/resident-login",
+          "source": "supabase/residentPin.ts",
+          "line": 197,
+          "retired": false
+        }
+      ],
+      "frontendReferences": [],
+      "historicalContract": false
+    },
+    {
+      "endpoint": "POST /api/auth/resident-pin/reset",
+      "status": "active_supabase_route",
+      "replacementSources": [
+        {
+          "method": "POST",
+          "path": "/api/auth/resident-pin/reset",
+          "source": "supabase/residentPin.ts",
+          "line": 193,
+          "retired": false
+        }
+      ],
+      "frontendReferences": [
+        {
+          "path": "/api/auth/resident-pin/reset",
+          "source": "src/components/ResidentPinReset.tsx",
+          "line": 12,
+          "method": "POST",
+          "dynamic": false
+        }
+      ],
+      "historicalContract": false
     },
     {
       "endpoint": "POST /api/auth/staff-invitations/inspect",
@@ -3344,7 +4756,7 @@
           "method": "POST",
           "path": "/api/auth/staff-invitations/inspect",
           "source": "supabase/staff.ts",
-          "line": 187,
+          "line": 198,
           "retired": false
         }
       ],
@@ -3352,7 +4764,7 @@
         {
           "path": "/api/auth/staff-invitations/inspect",
           "source": "src/components/PageStaffInvitation.tsx",
-          "line": 18,
+          "line": 21,
           "method": "POST",
           "dynamic": false
         }
@@ -3367,7 +4779,7 @@
           "method": "POST",
           "path": "/api/auth/staff-invitations/resend",
           "source": "supabase/staff.ts",
-          "line": 202,
+          "line": 213,
           "retired": false
         }
       ],
@@ -3382,7 +4794,7 @@
           "method": "POST",
           "path": "/api/auth/staff-invitations/signup",
           "source": "supabase/staff.ts",
-          "line": 190,
+          "line": 201,
           "retired": false
         }
       ],
@@ -3397,11 +4809,57 @@
           "method": "POST",
           "path": "/api/auth/staff-invitations/verify",
           "source": "supabase/staff.ts",
-          "line": 206,
+          "line": 217,
           "retired": false
         }
       ],
       "frontendReferences": [],
+      "historicalContract": false
+    },
+    {
+      "endpoint": "POST /api/auth/support-invitation/accept",
+      "status": "active_supabase_route",
+      "replacementSources": [
+        {
+          "method": "POST",
+          "path": "/api/auth/support-invitation/accept",
+          "source": "supabase/support.ts",
+          "line": 235,
+          "retired": false
+        }
+      ],
+      "frontendReferences": [
+        {
+          "path": "/api/auth/support-invitation/accept",
+          "source": "src/components/PageSupportInvitation.tsx",
+          "line": 27,
+          "method": null,
+          "dynamic": false
+        }
+      ],
+      "historicalContract": false
+    },
+    {
+      "endpoint": "POST /api/auth/support-invitation/inspect",
+      "status": "active_supabase_route",
+      "replacementSources": [
+        {
+          "method": "POST",
+          "path": "/api/auth/support-invitation/inspect",
+          "source": "supabase/support.ts",
+          "line": 235,
+          "retired": false
+        }
+      ],
+      "frontendReferences": [
+        {
+          "path": "/api/auth/support-invitation/inspect",
+          "source": "src/components/PageSupportInvitation.tsx",
+          "line": 22,
+          "method": null,
+          "dynamic": false
+        }
+      ],
       "historicalContract": false
     },
     {
@@ -3412,7 +4870,7 @@
           "method": "POST",
           "path": "/api/auth/verification-team-login",
           "source": "supabase/auth.ts",
-          "line": 285,
+          "line": 438,
           "retired": false
         }
       ],
@@ -3427,7 +4885,7 @@
           "method": "POST",
           "path": "/api/auth/verify-unified",
           "source": "supabase/auth.ts",
-          "line": 319,
+          "line": 484,
           "retired": false
         }
       ],
@@ -3435,7 +4893,7 @@
         {
           "path": "/api/auth/verify-unified",
           "source": "src/components/PageUnifiedLogin.tsx",
-          "line": 244,
+          "line": 395,
           "method": "POST",
           "dynamic": false
         }
@@ -3457,29 +4915,29 @@
       "frontendReferences": [
         {
           "path": "/api/board-requests",
-          "source": "src/components/PageManagerDashboard.tsx",
-          "line": 295,
+          "source": "src/components/ResidenceChangeRequests.tsx",
+          "line": 35,
           "method": null,
           "dynamic": false
         },
         {
           "path": "/api/board-requests",
           "source": "src/components/ResidenceChangeRequests.tsx",
-          "line": 34,
-          "method": null,
-          "dynamic": false
-        },
-        {
-          "path": "/api/board-requests",
-          "source": "src/components/ResidenceChangeRequests.tsx",
-          "line": 62,
+          "line": 63,
           "method": "POST",
           "dynamic": false
         },
         {
           "path": "/api/board-requests",
           "source": "src/components/ResidenceChangeRequests.tsx",
-          "line": 75,
+          "line": 76,
+          "method": null,
+          "dynamic": false
+        },
+        {
+          "path": "/api/board-requests",
+          "source": "src/lib/managerDashboardData.ts",
+          "line": 7,
           "method": null,
           "dynamic": false
         }
@@ -3502,12 +4960,141 @@
         {
           "path": "/api/board-requests/:parameter/decision",
           "source": "src/components/ResidenceChangeRequests.tsx",
-          "line": 86,
+          "line": 87,
           "method": "POST",
           "dynamic": true
         }
       ],
       "historicalContract": true
+    },
+    {
+      "endpoint": "POST /api/companion/turns",
+      "status": "active_supabase_route",
+      "replacementSources": [
+        {
+          "method": "POST",
+          "path": "/api/companion/turns",
+          "source": "supabase/companion.ts",
+          "line": 190,
+          "retired": false
+        }
+      ],
+      "frontendReferences": [],
+      "historicalContract": false
+    },
+    {
+      "endpoint": "POST /api/customer-service/reports/:parameter/recommend",
+      "status": "active_supabase_route",
+      "replacementSources": [
+        {
+          "method": "POST",
+          "path": "/api/customer-service/reports/:id/recommend",
+          "source": "supabase/moderation.ts",
+          "line": 202,
+          "retired": false
+        }
+      ],
+      "frontendReferences": [
+        {
+          "path": "/api/customer-service/reports/:parameter/recommend",
+          "source": "src/components/ReportReview.tsx",
+          "line": 36,
+          "method": null,
+          "dynamic": true
+        }
+      ],
+      "historicalContract": false
+    },
+    {
+      "endpoint": "POST /api/customer-service/tickets/:parameter/replies",
+      "status": "active_supabase_route",
+      "replacementSources": [
+        {
+          "method": "POST",
+          "path": "/api/customer-service/tickets/:id/replies",
+          "source": "supabase/support.ts",
+          "line": 212,
+          "retired": false
+        }
+      ],
+      "frontendReferences": [],
+      "historicalContract": false
+    },
+    {
+      "endpoint": "POST /api/customer-service/tickets/:parameter/retry-email",
+      "status": "active_supabase_route",
+      "replacementSources": [
+        {
+          "method": "POST",
+          "path": "/api/customer-service/tickets/:id/retry-email",
+          "source": "supabase/support.ts",
+          "line": 214,
+          "retired": false
+        }
+      ],
+      "frontendReferences": [],
+      "historicalContract": false
+    },
+    {
+      "endpoint": "POST /api/device-push/disconnect",
+      "status": "active_supabase_route",
+      "replacementSources": [
+        {
+          "method": "POST",
+          "path": "/api/device-push/disconnect",
+          "source": "supabase/devicePush.ts",
+          "line": 120,
+          "retired": false
+        }
+      ],
+      "frontendReferences": [
+        {
+          "path": "/api/device-push/disconnect",
+          "source": "src/lib/devicePush.ts",
+          "line": 151,
+          "method": "POST",
+          "dynamic": false
+        }
+      ],
+      "historicalContract": false
+    },
+    {
+      "endpoint": "POST /api/device-push/register",
+      "status": "active_supabase_route",
+      "replacementSources": [
+        {
+          "method": "POST",
+          "path": "/api/device-push/register",
+          "source": "supabase/devicePush.ts",
+          "line": 96,
+          "retired": false
+        }
+      ],
+      "frontendReferences": [
+        {
+          "path": "/api/device-push/register",
+          "source": "src/lib/devicePush.ts",
+          "line": 144,
+          "method": "POST",
+          "dynamic": false
+        }
+      ],
+      "historicalContract": false
+    },
+    {
+      "endpoint": "POST /api/device-push/test",
+      "status": "active_supabase_route",
+      "replacementSources": [
+        {
+          "method": "POST",
+          "path": "/api/device-push/test",
+          "source": "supabase/devicePush.ts",
+          "line": 103,
+          "retired": false
+        }
+      ],
+      "frontendReferences": [],
+      "historicalContract": false
     },
     {
       "endpoint": "POST /api/digital-market/create-store",
@@ -3517,12 +5104,124 @@
           "method": "POST",
           "path": "/api/digital-market/create-store",
           "source": "supabase/storeSetup.ts",
-          "line": 59,
+          "line": 74,
           "retired": false
         }
       ],
       "frontendReferences": [],
       "historicalContract": true
+    },
+    {
+      "endpoint": "POST /api/digital-market/encryption",
+      "status": "active_supabase_route",
+      "replacementSources": [
+        {
+          "method": "POST",
+          "path": "/api/digital-market/encryption",
+          "source": "supabase/marketConversation.ts",
+          "line": 87,
+          "retired": false
+        }
+      ],
+      "frontendReferences": [
+        {
+          "path": "/api/digital-market/encryption",
+          "source": "src/components/MarketplaceInbox.tsx",
+          "line": 100,
+          "method": null,
+          "dynamic": false
+        },
+        {
+          "path": "/api/digital-market/encryption",
+          "source": "src/components/MarketplaceInbox.tsx",
+          "line": 185,
+          "method": null,
+          "dynamic": false
+        },
+        {
+          "path": "/api/digital-market/encryption",
+          "source": "src/components/MarketplaceInbox.tsx",
+          "line": 187,
+          "method": null,
+          "dynamic": false
+        },
+        {
+          "path": "/api/digital-market/encryption",
+          "source": "src/components/MarketplaceInbox.tsx",
+          "line": 187,
+          "method": null,
+          "dynamic": false
+        }
+      ],
+      "historicalContract": false
+    },
+    {
+      "endpoint": "POST /api/digital-market/encryption/peer",
+      "status": "active_supabase_route",
+      "replacementSources": [
+        {
+          "method": "POST",
+          "path": "/api/digital-market/encryption/peer",
+          "source": "supabase/marketConversation.ts",
+          "line": 88,
+          "retired": false
+        }
+      ],
+      "frontendReferences": [
+        {
+          "path": "/api/digital-market/encryption/peer",
+          "source": "src/components/MarketplaceInbox.tsx",
+          "line": 141,
+          "method": null,
+          "dynamic": false
+        },
+        {
+          "path": "/api/digital-market/encryption/peer",
+          "source": "src/components/MarketplaceInbox.tsx",
+          "line": 166,
+          "method": null,
+          "dynamic": false
+        }
+      ],
+      "historicalContract": false
+    },
+    {
+      "endpoint": "POST /api/digital-market/insights/analyze",
+      "status": "active_supabase_route",
+      "replacementSources": [
+        {
+          "method": "POST",
+          "path": "/api/digital-market/insights/analyze",
+          "source": "supabase/marketInsights.ts",
+          "line": 118,
+          "retired": false
+        }
+      ],
+      "frontendReferences": [],
+      "historicalContract": false
+    },
+    {
+      "endpoint": "POST /api/digital-market/insights/search",
+      "status": "active_supabase_route",
+      "replacementSources": [
+        {
+          "method": "POST",
+          "path": "/api/digital-market/insights/search",
+          "source": "supabase/marketInsights.ts",
+          "line": 100,
+          "retired": false
+        }
+      ],
+      "frontendReferences": [
+        {
+          "path": "/api/digital-market/insights/search",
+          "source": "src/hooks/useMarketSearchCount.ts",
+          "line": 19,
+          "method": null,
+          "dynamic": false
+        }
+      ],
+      "historicalContract": false
     },
     {
       "endpoint": "POST /api/digital-market/login",
@@ -3532,7 +5231,7 @@
           "method": "POST",
           "path": "/api/digital-market/login",
           "source": "supabase/auth.ts",
-          "line": 284,
+          "line": 437,
           "retired": false
         }
       ],
@@ -3540,7 +5239,7 @@
         {
           "path": "/api/digital-market/login",
           "source": "src/components/PageUserDashboard.tsx",
-          "line": 902,
+          "line": 862,
           "method": "POST",
           "dynamic": false
         }
@@ -3555,7 +5254,7 @@
           "method": "POST",
           "path": "/api/digital-market/messages",
           "source": "supabase/marketConversation.ts",
-          "line": 62,
+          "line": 90,
           "retired": false
         }
       ],
@@ -3563,14 +5262,7 @@
         {
           "path": "/api/digital-market/messages",
           "source": "src/components/MarketplaceInbox.tsx",
-          "line": 106,
-          "method": "POST",
-          "dynamic": false
-        },
-        {
-          "path": "/api/digital-market/messages",
-          "source": "src/components/PageUserDashboard.tsx",
-          "line": 342,
+          "line": 172,
           "method": "POST",
           "dynamic": false
         }
@@ -3585,7 +5277,7 @@
           "method": "POST",
           "path": "/api/digital-market/orders",
           "source": "supabase/orders.ts",
-          "line": 92,
+          "line": 146,
           "retired": false
         }
       ],
@@ -3593,7 +5285,7 @@
         {
           "path": "/api/digital-market/orders",
           "source": "src/components/PageUserDashboard.tsx",
-          "line": 1019,
+          "line": 979,
           "method": "POST",
           "dynamic": false
         }
@@ -3608,7 +5300,7 @@
           "method": "POST",
           "path": "/api/digital-market/orders/:id/renew-pin",
           "source": "supabase/orders.ts",
-          "line": 93,
+          "line": 147,
           "retired": false
         }
       ],
@@ -3616,7 +5308,7 @@
         {
           "path": "/api/digital-market/orders/:parameter/renew-pin",
           "source": "src/components/PageUserDashboard.tsx",
-          "line": 1098,
+          "line": 1061,
           "method": "POST",
           "dynamic": true
         }
@@ -3631,7 +5323,7 @@
           "method": "POST",
           "path": "/api/digital-market/orders/:id/update-status",
           "source": "supabase/orders.ts",
-          "line": 94,
+          "line": 148,
           "retired": false
         }
       ],
@@ -3639,42 +5331,42 @@
         {
           "path": "/api/digital-market/orders/:parameter/update-status",
           "source": "src/components/PageDigitalMarket.tsx",
-          "line": 746,
+          "line": 809,
           "method": "POST",
           "dynamic": true
         },
         {
           "path": "/api/digital-market/orders/:parameter/update-status",
           "source": "src/components/PageDigitalMarket.tsx",
-          "line": 775,
+          "line": 838,
           "method": "POST",
           "dynamic": true
         },
         {
           "path": "/api/digital-market/orders/:parameter/update-status",
           "source": "src/components/PageDigitalMarket.tsx",
-          "line": 800,
+          "line": 863,
           "method": "POST",
           "dynamic": true
         },
         {
           "path": "/api/digital-market/orders/:parameter/update-status",
           "source": "src/components/PageUserDashboard.tsx",
-          "line": 1048,
+          "line": 1011,
           "method": "POST",
           "dynamic": true
         },
         {
           "path": "/api/digital-market/orders/:parameter/update-status",
           "source": "src/components/PageUserDashboard.tsx",
-          "line": 1074,
+          "line": 1037,
           "method": "POST",
           "dynamic": true
         },
         {
           "path": "/api/digital-market/orders/:parameter/update-status",
           "source": "src/components/PageUserDashboard.tsx",
-          "line": 1117,
+          "line": 1080,
           "method": "POST",
           "dynamic": true
         }
@@ -3689,7 +5381,7 @@
           "method": "POST",
           "path": "/api/digital-market/products",
           "source": "supabase/inventory.ts",
-          "line": 94,
+          "line": 113,
           "retired": false
         }
       ],
@@ -3697,30 +5389,37 @@
         {
           "path": "/api/digital-market/products",
           "source": "src/components/PageDigitalMarket.tsx",
-          "line": 651,
+          "line": 714,
           "method": "POST",
           "dynamic": false
         },
         {
           "path": "/api/digital-market/products",
           "source": "src/components/PageDigitalMarket.tsx",
-          "line": 1039,
+          "line": 1105,
           "method": "POST",
           "dynamic": false
         },
         {
           "path": "/api/digital-market/products",
           "source": "src/components/PageUserDashboard.tsx",
-          "line": 620,
+          "line": 924,
+          "method": "POST",
+          "dynamic": false
+        },
+        {
+          "path": "/api/digital-market/products",
+          "source": "src/hooks/usePublicCatalog.ts",
+          "line": 68,
           "method": null,
-          "dynamic": false
+          "dynamic": true
         },
         {
           "path": "/api/digital-market/products",
-          "source": "src/components/PageUserDashboard.tsx",
-          "line": 964,
-          "method": "POST",
-          "dynamic": false
+          "source": "src/hooks/usePublicCatalog.ts",
+          "line": 86,
+          "method": null,
+          "dynamic": true
         }
       ],
       "historicalContract": true
@@ -3733,7 +5432,7 @@
           "method": "POST",
           "path": "/api/digital-market/ratings",
           "source": "supabase/marketConversation.ts",
-          "line": 64,
+          "line": 92,
           "retired": false
         }
       ],
@@ -3741,7 +5440,7 @@
         {
           "path": "/api/digital-market/ratings",
           "source": "src/components/PageUserDashboard.tsx",
-          "line": 1157,
+          "line": 1120,
           "method": "POST",
           "dynamic": false
         }
@@ -3756,7 +5455,7 @@
           "method": "POST",
           "path": "/api/digital-market/register",
           "source": "supabase/sellerRegistration.ts",
-          "line": 108,
+          "line": 112,
           "retired": false
         }
       ],
@@ -3764,7 +5463,7 @@
         {
           "path": "/api/digital-market/register",
           "source": "src/components/SupabaseSellerRegistration.tsx",
-          "line": 15,
+          "line": 18,
           "method": null,
           "dynamic": false
         }
@@ -3779,7 +5478,7 @@
           "method": "POST",
           "path": "/api/digital-market/services/:id/reviews",
           "source": "supabase/marketConversation.ts",
-          "line": 64,
+          "line": 92,
           "retired": false
         }
       ],
@@ -3794,7 +5493,7 @@
           "method": "POST",
           "path": "/api/digital-market/store-setup",
           "source": "supabase/storeSetup.ts",
-          "line": 59,
+          "line": 74,
           "retired": false
         }
       ],
@@ -3802,7 +5501,7 @@
         {
           "path": "/api/digital-market/store-setup",
           "source": "src/components/PageDigitalMarketOnboard.tsx",
-          "line": 152,
+          "line": 169,
           "method": "POST",
           "dynamic": false
         }
@@ -3817,7 +5516,7 @@
           "method": "POST",
           "path": "/api/digital-market/subscription",
           "source": "supabase/payments.ts",
-          "line": 202,
+          "line": 229,
           "retired": false
         }
       ],
@@ -3832,7 +5531,7 @@
           "method": "POST",
           "path": "/api/hostel-verifications/pay-onboarding-fee",
           "source": "supabase/payments.ts",
-          "line": 203,
+          "line": 230,
           "retired": false
         }
       ],
@@ -3847,7 +5546,7 @@
           "method": "POST",
           "path": "/api/hostels/:id/generate-room-keys",
           "source": "supabase/housing.ts",
-          "line": 172,
+          "line": 198,
           "retired": false
         }
       ],
@@ -3862,7 +5561,7 @@
           "method": "POST",
           "path": "/api/hostels/:id/reshuffle-room-keys",
           "source": "supabase/academicRoomKeys.ts",
-          "line": 91,
+          "line": 92,
           "retired": false
         }
       ],
@@ -3870,7 +5569,7 @@
         {
           "path": "/api/hostels/:parameter/reshuffle-room-keys",
           "source": "src/components/AcademicYearRoomReset.tsx",
-          "line": 39,
+          "line": 40,
           "method": null,
           "dynamic": true
         }
@@ -3900,7 +5599,7 @@
           "method": "POST",
           "path": "/api/hostels/register",
           "source": "supabase/residenceRegistration.ts",
-          "line": 229,
+          "line": 231,
           "retired": false
         }
       ],
@@ -3908,8 +5607,8 @@
         {
           "path": "/api/hostels/register",
           "source": "src/components/HostelRegistration.tsx",
-          "line": 545,
-          "method": "POST",
+          "line": 548,
+          "method": null,
           "dynamic": false
         }
       ],
@@ -3923,7 +5622,7 @@
           "method": "POST",
           "path": "/api/issue-reports",
           "source": "supabase/maintenance.ts",
-          "line": 208,
+          "line": 227,
           "retired": false
         }
       ],
@@ -3931,50 +5630,50 @@
         {
           "path": "/api/issue-reports",
           "source": "src/components/PageManagerDashboard.tsx",
-          "line": 294,
-          "method": null,
-          "dynamic": false
-        },
-        {
-          "path": "/api/issue-reports",
-          "source": "src/components/PageManagerDashboard.tsx",
-          "line": 600,
+          "line": 519,
           "method": "POST",
           "dynamic": false
         },
         {
           "path": "/api/issue-reports",
           "source": "src/components/PageResidentDashboard.tsx",
-          "line": 90,
+          "line": 91,
           "method": null,
           "dynamic": false
         },
         {
           "path": "/api/issue-reports",
           "source": "src/components/PageResidentDashboard.tsx",
-          "line": 264,
+          "line": 274,
           "method": "POST",
           "dynamic": false
         },
         {
           "path": "/api/issue-reports",
           "source": "src/components/PageStaffDashboard.tsx",
-          "line": 163,
+          "line": 115,
           "method": null,
           "dynamic": false
         },
         {
           "path": "/api/issue-reports",
           "source": "src/components/PageUserDashboard.tsx",
-          "line": 741,
+          "line": 713,
           "method": "POST",
           "dynamic": false
         },
         {
           "path": "/api/issue-reports",
           "source": "src/components/QuickMaintenanceReport.tsx",
-          "line": 36,
+          "line": 44,
           "method": "POST",
+          "dynamic": false
+        },
+        {
+          "path": "/api/issue-reports",
+          "source": "src/lib/managerDashboardData.ts",
+          "line": 4,
+          "method": null,
           "dynamic": false
         }
       ],
@@ -3988,7 +5687,7 @@
           "method": "POST",
           "path": "/api/issue-reports/:id/accept-assignment",
           "source": "supabase/maintenance.ts",
-          "line": 210,
+          "line": 229,
           "retired": false
         }
       ],
@@ -3996,8 +5695,8 @@
         {
           "path": "/api/issue-reports/:parameter/accept-assignment",
           "source": "src/components/PageStaffDashboard.tsx",
-          "line": 186,
-          "method": "POST",
+          "line": 184,
+          "method": null,
           "dynamic": true
         }
       ],
@@ -4011,7 +5710,7 @@
           "method": "POST",
           "path": "/api/issue-reports/:id/approve-reschedule",
           "source": "supabase/maintenance.ts",
-          "line": 210,
+          "line": 229,
           "retired": false
         }
       ],
@@ -4019,7 +5718,7 @@
         {
           "path": "/api/issue-reports/:parameter/approve-reschedule",
           "source": "src/components/PageManagerDashboard.tsx",
-          "line": 693,
+          "line": 612,
           "method": "POST",
           "dynamic": true
         }
@@ -4034,7 +5733,7 @@
           "method": "POST",
           "path": "/api/issue-reports/:id/assign",
           "source": "supabase/maintenance.ts",
-          "line": 210,
+          "line": 229,
           "retired": false
         }
       ],
@@ -4042,7 +5741,7 @@
         {
           "path": "/api/issue-reports/:parameter/assign",
           "source": "src/components/PageManagerDashboard.tsx",
-          "line": 646,
+          "line": 565,
           "method": "POST",
           "dynamic": true
         }
@@ -4057,7 +5756,7 @@
           "method": "POST",
           "path": "/api/issue-reports/:id/decline-reschedule",
           "source": "supabase/maintenance.ts",
-          "line": 210,
+          "line": 229,
           "retired": false
         }
       ],
@@ -4065,7 +5764,7 @@
         {
           "path": "/api/issue-reports/:parameter/decline-reschedule",
           "source": "src/components/PageManagerDashboard.tsx",
-          "line": 710,
+          "line": 629,
           "method": "POST",
           "dynamic": true
         }
@@ -4080,7 +5779,7 @@
           "method": "POST",
           "path": "/api/issue-reports/:id/manager-close",
           "source": "supabase/maintenance.ts",
-          "line": 210,
+          "line": 229,
           "retired": false
         }
       ],
@@ -4088,7 +5787,7 @@
         {
           "path": "/api/issue-reports/:parameter/manager-close",
           "source": "src/components/PageManagerDashboard.tsx",
-          "line": 672,
+          "line": 591,
           "method": "POST",
           "dynamic": true
         }
@@ -4103,7 +5802,7 @@
           "method": "POST",
           "path": "/api/issue-reports/:id/staff-complete",
           "source": "supabase/maintenance.ts",
-          "line": 210,
+          "line": 229,
           "retired": false
         }
       ],
@@ -4111,8 +5810,8 @@
         {
           "path": "/api/issue-reports/:parameter/staff-complete",
           "source": "src/components/PageStaffDashboard.tsx",
-          "line": 249,
-          "method": "POST",
+          "line": 239,
+          "method": null,
           "dynamic": true
         }
       ],
@@ -4126,7 +5825,7 @@
           "method": "POST",
           "path": "/api/issue-reports/:id/staff-decline",
           "source": "supabase/maintenance.ts",
-          "line": 210,
+          "line": 229,
           "retired": false
         }
       ],
@@ -4134,8 +5833,8 @@
         {
           "path": "/api/issue-reports/:parameter/staff-decline",
           "source": "src/components/PageStaffDashboard.tsx",
-          "line": 203,
-          "method": "POST",
+          "line": 195,
+          "method": null,
           "dynamic": true
         }
       ],
@@ -4149,7 +5848,7 @@
           "method": "POST",
           "path": "/api/issue-reports/:id/staff-reschedule",
           "source": "supabase/maintenance.ts",
-          "line": 210,
+          "line": 229,
           "retired": false
         }
       ],
@@ -4157,8 +5856,8 @@
         {
           "path": "/api/issue-reports/:parameter/staff-reschedule",
           "source": "src/components/PageStaffDashboard.tsx",
-          "line": 223,
-          "method": "POST",
+          "line": 211,
+          "method": null,
           "dynamic": true
         }
       ],
@@ -4172,7 +5871,7 @@
           "method": "POST",
           "path": "/api/issue-reports/:id/student-confirm",
           "source": "supabase/maintenance.ts",
-          "line": 210,
+          "line": 229,
           "retired": false
         }
       ],
@@ -4180,19 +5879,56 @@
         {
           "path": "/api/issue-reports/:parameter/student-confirm",
           "source": "src/components/PageResidentDashboard.tsx",
-          "line": 303,
+          "line": 320,
           "method": "POST",
           "dynamic": true
         },
         {
           "path": "/api/issue-reports/:parameter/student-confirm",
           "source": "src/components/PageUserDashboard.tsx",
-          "line": 766,
+          "line": 738,
           "method": "POST",
           "dynamic": true
         }
       ],
       "historicalContract": true
+    },
+    {
+      "endpoint": "POST /api/legal/accept",
+      "status": "active_supabase_route",
+      "replacementSources": [
+        {
+          "method": "POST",
+          "path": "/api/legal/accept",
+          "source": "supabase/legal.ts",
+          "line": 58,
+          "retired": false
+        }
+      ],
+      "frontendReferences": [
+        {
+          "path": "/api/legal/accept",
+          "source": "src/components/LegalTermsBoundary.tsx",
+          "line": 41,
+          "method": null,
+          "dynamic": false
+        },
+        {
+          "path": "/api/legal/accept",
+          "source": "src/lib/legalRequest.ts",
+          "line": 4,
+          "method": null,
+          "dynamic": false
+        },
+        {
+          "path": "/api/legal/accept",
+          "source": "src/lib/legalRequest.ts",
+          "line": 16,
+          "method": null,
+          "dynamic": false
+        }
+      ],
+      "historicalContract": false
     },
     {
       "endpoint": "POST /api/manager-verifications/submit",
@@ -4202,7 +5938,7 @@
           "method": "POST",
           "path": "/api/manager-verifications/submit",
           "source": "supabase/managerRegistration.ts",
-          "line": 117,
+          "line": 131,
           "retired": false
         }
       ],
@@ -4210,14 +5946,14 @@
         {
           "path": "/api/manager-verifications/submit",
           "source": "src/components/ManagerApplicationCorrections.tsx",
-          "line": 39,
+          "line": 40,
           "method": "POST",
           "dynamic": false
         },
         {
           "path": "/api/manager-verifications/submit",
           "source": "src/components/PageManagerOnboarding.tsx",
-          "line": 1071,
+          "line": 1072,
           "method": "POST",
           "dynamic": false
         }
@@ -4248,6 +5984,29 @@
       "historicalContract": false
     },
     {
+      "endpoint": "POST /api/manager/residence-verification",
+      "status": "active_supabase_route",
+      "replacementSources": [
+        {
+          "method": "POST",
+          "path": "/api/manager/residence-verification",
+          "source": "supabase/managerRegistration.ts",
+          "line": 132,
+          "retired": false
+        }
+      ],
+      "frontendReferences": [
+        {
+          "path": "/api/manager/residence-verification",
+          "source": "src/components/ManagerResidenceVerification.tsx",
+          "line": 34,
+          "method": "POST",
+          "dynamic": false
+        }
+      ],
+      "historicalContract": false
+    },
+    {
       "endpoint": "POST /api/manager/secret-key/issue",
       "status": "active_supabase_route",
       "replacementSources": [
@@ -4255,7 +6014,7 @@
           "method": "POST",
           "path": "/api/manager/secret-key/issue",
           "source": "supabase/managerKeys.ts",
-          "line": 102,
+          "line": 136,
           "retired": false
         }
       ],
@@ -4263,7 +6022,7 @@
         {
           "path": "/api/manager/secret-key/issue",
           "source": "src/components/ManagerSecretKey.tsx",
-          "line": 22,
+          "line": 35,
           "method": "POST",
           "dynamic": false
         }
@@ -4278,7 +6037,7 @@
           "method": "POST",
           "path": "/api/manager/secret-key/petition",
           "source": "supabase/managerKeys.ts",
-          "line": 103,
+          "line": 141,
           "retired": false
         }
       ],
@@ -4286,12 +6045,65 @@
         {
           "path": "/api/manager/secret-key/petition",
           "source": "src/components/ResidenceChangeRequests.tsx",
-          "line": 57,
+          "line": 58,
           "method": "POST",
           "dynamic": false
         }
       ],
       "historicalContract": true
+    },
+    {
+      "endpoint": "POST /api/manager/secret-key/rotate",
+      "status": "active_supabase_route",
+      "replacementSources": [
+        {
+          "method": "POST",
+          "path": "/api/manager/secret-key/rotate",
+          "source": "supabase/managerKeys.ts",
+          "line": 137,
+          "retired": false
+        }
+      ],
+      "frontendReferences": [
+        {
+          "path": "/api/manager/secret-key/rotate",
+          "source": "src/components/ManagerAuthorizationSettings.tsx",
+          "line": 14,
+          "method": "POST",
+          "dynamic": false
+        }
+      ],
+      "historicalContract": false
+    },
+    {
+      "endpoint": "POST /api/manager/welcome/ensure",
+      "status": "active_supabase_route",
+      "replacementSources": [
+        {
+          "method": "POST",
+          "path": "/api/manager/welcome/ensure",
+          "source": "supabase/managerWelcome.ts",
+          "line": 39,
+          "retired": false
+        }
+      ],
+      "frontendReferences": [
+        {
+          "path": "/api/manager/welcome/ensure",
+          "source": "src/components/PageManagerDashboard.tsx",
+          "line": 654,
+          "method": "POST",
+          "dynamic": false
+        },
+        {
+          "path": "/api/manager/welcome/ensure",
+          "source": "src/components/PageManagerDashboard.tsx",
+          "line": 680,
+          "method": "POST",
+          "dynamic": false
+        }
+      ],
+      "historicalContract": false
     },
     {
       "endpoint": "POST /api/meetings",
@@ -4324,7 +6136,7 @@
           "method": "POST",
           "path": "/api/payments/paystack/initialize",
           "source": "supabase/payments.ts",
-          "line": 201,
+          "line": 228,
           "retired": false
         }
       ],
@@ -4332,14 +6144,14 @@
         {
           "path": "/api/payments/paystack/initialize",
           "source": "src/components/PageDigitalMarket.tsx",
-          "line": 502,
+          "line": 558,
           "method": "POST",
           "dynamic": false
         },
         {
           "path": "/api/payments/paystack/initialize",
           "source": "src/components/PageDigitalMarketOnboard.tsx",
-          "line": 171,
+          "line": 188,
           "method": "POST",
           "dynamic": false
         }
@@ -4354,7 +6166,7 @@
           "method": "POST",
           "path": "/api/payments/paystack/verify",
           "source": "supabase/payments.ts",
-          "line": 204,
+          "line": 231,
           "retired": false
         }
       ],
@@ -4362,7 +6174,7 @@
         {
           "path": "/api/payments/paystack/verify",
           "source": "src/components/PagePaymentReturn.tsx",
-          "line": 34,
+          "line": 38,
           "method": "POST",
           "dynamic": false
         }
@@ -4377,12 +6189,103 @@
           "method": "POST",
           "path": "/api/payments/paystack/webhook",
           "source": "supabase/payments.ts",
-          "line": 189,
+          "line": 214,
           "retired": false
         }
       ],
       "frontendReferences": [],
       "historicalContract": true
+    },
+    {
+      "endpoint": "POST /api/public/support/tickets",
+      "status": "active_supabase_route",
+      "replacementSources": [
+        {
+          "method": "POST",
+          "path": "/api/public/support/tickets",
+          "source": "supabase/support.ts",
+          "line": 183,
+          "retired": false
+        }
+      ],
+      "frontendReferences": [
+        {
+          "path": "/api/public/support/tickets",
+          "source": "src/components/PageHelp.tsx",
+          "line": 52,
+          "method": null,
+          "dynamic": false
+        }
+      ],
+      "historicalContract": false
+    },
+    {
+      "endpoint": "POST /api/public/support/tickets/:parameter/read",
+      "status": "active_supabase_route",
+      "replacementSources": [
+        {
+          "method": "POST",
+          "path": "/api/public/support/tickets/:id/read",
+          "source": "supabase/support.ts",
+          "line": 184,
+          "retired": false
+        }
+      ],
+      "frontendReferences": [
+        {
+          "path": "/api/public/support/tickets/:parameter/read",
+          "source": "src/components/PageHelp.tsx",
+          "line": 63,
+          "method": null,
+          "dynamic": true
+        }
+      ],
+      "historicalContract": false
+    },
+    {
+      "endpoint": "POST /api/public/support/tickets/:parameter/replies",
+      "status": "active_supabase_route",
+      "replacementSources": [
+        {
+          "method": "POST",
+          "path": "/api/public/support/tickets/:id/replies",
+          "source": "supabase/support.ts",
+          "line": 185,
+          "retired": false
+        }
+      ],
+      "frontendReferences": [],
+      "historicalContract": false
+    },
+    {
+      "endpoint": "POST /api/reports",
+      "status": "active_supabase_route",
+      "replacementSources": [
+        {
+          "method": "POST",
+          "path": "/api/reports",
+          "source": "supabase/moderation.ts",
+          "line": 198,
+          "retired": false
+        }
+      ],
+      "frontendReferences": [
+        {
+          "path": "/api/reports",
+          "source": "src/components/MyReports.tsx",
+          "line": 11,
+          "method": null,
+          "dynamic": false
+        },
+        {
+          "path": "/api/reports",
+          "source": "src/components/ReportButton.tsx",
+          "line": 41,
+          "method": null,
+          "dynamic": false
+        }
+      ],
+      "historicalContract": false
     },
     {
       "endpoint": "POST /api/residents/onboard",
@@ -4392,7 +6295,7 @@
           "method": "POST",
           "path": "/api/residents/onboard",
           "source": "supabase/enrollment.ts",
-          "line": 311,
+          "line": 327,
           "retired": false
         }
       ],
@@ -4407,7 +6310,7 @@
           "method": "POST",
           "path": "/api/room-keys/:id/release",
           "source": "supabase/housing.ts",
-          "line": 176,
+          "line": 202,
           "retired": false
         }
       ],
@@ -4415,7 +6318,7 @@
         {
           "path": "/api/room-keys/:parameter/release",
           "source": "src/components/PageManagerDashboard.tsx",
-          "line": 3322,
+          "line": 2672,
           "method": null,
           "dynamic": true
         }
@@ -4430,19 +6333,11 @@
           "method": "POST",
           "path": "/api/room-keys/claim",
           "source": "supabase/enrollment.ts",
-          "line": 311,
+          "line": 327,
           "retired": false
         }
       ],
-      "frontendReferences": [
-        {
-          "path": "/api/room-keys/claim",
-          "source": "src/components/SupabaseResidentActivation.tsx",
-          "line": 21,
-          "method": "POST",
-          "dynamic": false
-        }
-      ],
+      "frontendReferences": [],
       "historicalContract": true
     },
     {
@@ -4461,7 +6356,7 @@
         {
           "path": "/api/room-keys/send-digital",
           "source": "src/components/PageManagerDashboard.tsx",
-          "line": 408,
+          "line": 338,
           "method": "POST",
           "dynamic": false
         }
@@ -4476,7 +6371,7 @@
           "method": "POST",
           "path": "/api/room-keys/verify",
           "source": "supabase/enrollment.ts",
-          "line": 317,
+          "line": 333,
           "retired": false
         }
       ],
@@ -4484,7 +6379,7 @@
         {
           "path": "/api/room-keys/verify",
           "source": "src/components/SupabaseResidentActivation.tsx",
-          "line": 13,
+          "line": 15,
           "method": "POST",
           "dynamic": false
         }
@@ -4499,7 +6394,7 @@
           "method": "POST",
           "path": "/api/settings",
           "source": "supabase/publicSettings.ts",
-          "line": 84,
+          "line": 88,
           "retired": false
         }
       ],
@@ -4507,14 +6402,14 @@
         {
           "path": "/api/settings",
           "source": "src/components/AdminSettingsPanel.tsx",
-          "line": 145,
+          "line": 178,
           "method": null,
           "dynamic": false
         },
         {
           "path": "/api/settings",
           "source": "src/components/AdminSettingsPanel.tsx",
-          "line": 156,
+          "line": 189,
           "method": null,
           "dynamic": false
         }
@@ -4529,7 +6424,7 @@
           "method": "POST",
           "path": "/api/staff",
           "source": "supabase/staff.ts",
-          "line": 164,
+          "line": 168,
           "retired": false
         }
       ],
@@ -4537,92 +6432,16 @@
         {
           "path": "/api/staff",
           "source": "src/components/PageManagerDashboard.tsx",
-          "line": 294,
-          "method": null,
+          "line": 456,
+          "method": "POST",
           "dynamic": false
         },
         {
           "path": "/api/staff",
-          "source": "src/components/PageManagerDashboard.tsx",
-          "line": 508,
-          "method": "POST",
-          "dynamic": false
-        }
-      ],
-      "historicalContract": true
-    },
-    {
-      "endpoint": "POST /api/staff-bargains",
-      "status": "active_supabase_route",
-      "replacementSources": [
-        {
-          "method": "POST",
-          "path": "/api/staff-bargains",
-          "source": "supabase/staffRetention.ts",
-          "line": 115,
-          "retired": false
-        }
-      ],
-      "frontendReferences": [
-        {
-          "path": "/api/staff-bargains",
-          "source": "src/components/PageManagerDashboard.tsx",
-          "line": 295,
+          "source": "src/lib/managerDashboardData.ts",
+          "line": 5,
           "method": null,
           "dynamic": false
-        },
-        {
-          "path": "/api/staff-bargains",
-          "source": "src/components/PageStaffDashboard.tsx",
-          "line": 371,
-          "method": "POST",
-          "dynamic": false
-        }
-      ],
-      "historicalContract": true
-    },
-    {
-      "endpoint": "POST /api/staff-bargains/:parameter/manager-response",
-      "status": "active_supabase_route",
-      "replacementSources": [
-        {
-          "method": "POST",
-          "path": "/api/staff-bargains/:id/manager-response",
-          "source": "supabase/staffRetention.ts",
-          "line": 116,
-          "retired": false
-        }
-      ],
-      "frontendReferences": [
-        {
-          "path": "/api/staff-bargains/:parameter/manager-response",
-          "source": "src/components/PageManagerDashboard.tsx",
-          "line": 562,
-          "method": "POST",
-          "dynamic": true
-        }
-      ],
-      "historicalContract": true
-    },
-    {
-      "endpoint": "POST /api/staff-bargains/:parameter/staff-decision",
-      "status": "active_supabase_route",
-      "replacementSources": [
-        {
-          "method": "POST",
-          "path": "/api/staff-bargains/:id/staff-decision",
-          "source": "supabase/staffRetention.ts",
-          "line": 117,
-          "retired": false
-        }
-      ],
-      "frontendReferences": [
-        {
-          "path": "/api/staff-bargains/:parameter/staff-decision",
-          "source": "src/components/PageStaffDashboard.tsx",
-          "line": 326,
-          "method": "POST",
-          "dynamic": true
         }
       ],
       "historicalContract": true
@@ -4634,8 +6453,8 @@
         {
           "method": "POST",
           "path": "/api/staff-reviews",
-          "source": "supabase/staffRetention.ts",
-          "line": 119,
+          "source": "supabase/staffReviews.ts",
+          "line": 40,
           "retired": false
         }
       ],
@@ -4650,7 +6469,7 @@
           "method": "POST",
           "path": "/api/staff/invitations/:id/rotate",
           "source": "supabase/staff.ts",
-          "line": 168,
+          "line": 178,
           "retired": false
         }
       ],
@@ -4658,50 +6477,12 @@
         {
           "path": "/api/staff/invitations/:parameter/rotate",
           "source": "src/components/PageManagerDashboard.tsx",
-          "line": 1503,
+          "line": 486,
           "method": "POST",
           "dynamic": true
         }
       ],
       "historicalContract": false
-    },
-    {
-      "endpoint": "POST /api/staff/quit",
-      "status": "active_supabase_route",
-      "replacementSources": [
-        {
-          "method": "POST",
-          "path": "/api/staff/quit",
-          "source": "supabase/staff.ts",
-          "line": 183,
-          "retired": false
-        }
-      ],
-      "frontendReferences": [],
-      "historicalContract": true
-    },
-    {
-      "endpoint": "POST /api/staff/resign",
-      "status": "active_supabase_route",
-      "replacementSources": [
-        {
-          "method": "POST",
-          "path": "/api/staff/resign",
-          "source": "supabase/staff.ts",
-          "line": 183,
-          "retired": false
-        }
-      ],
-      "frontendReferences": [
-        {
-          "path": "/api/staff/resign",
-          "source": "src/components/PageStaffDashboard.tsx",
-          "line": 371,
-          "method": "POST",
-          "dynamic": false
-        }
-      ],
-      "historicalContract": true
     },
     {
       "endpoint": "POST /api/storage/upload-admin-profile",
@@ -4711,7 +6492,7 @@
           "method": "POST",
           "path": "/api/storage/upload-admin-profile",
           "source": "supabase/media.ts",
-          "line": 197,
+          "line": 214,
           "retired": false
         }
       ],
@@ -4719,7 +6500,7 @@
         {
           "path": "/api/storage/upload-admin-profile",
           "source": "src/components/AdminSettingsPanel.tsx",
-          "line": 93,
+          "line": 120,
           "method": "POST",
           "dynamic": false
         }
@@ -4734,7 +6515,7 @@
           "method": "POST",
           "path": "/api/storage/upload-hostel-image",
           "source": "supabase/media.ts",
-          "line": 190,
+          "line": 207,
           "retired": false
         }
       ],
@@ -4742,21 +6523,21 @@
         {
           "path": "/api/storage/upload-hostel-image",
           "source": "src/components/HostelRegistration.tsx",
-          "line": 462,
-          "method": "POST",
+          "line": 465,
+          "method": null,
           "dynamic": false
         },
         {
           "path": "/api/storage/upload-hostel-image",
           "source": "src/components/HostelRegistration.tsx",
-          "line": 490,
-          "method": "POST",
+          "line": 491,
+          "method": null,
           "dynamic": false
         },
         {
           "path": "/api/storage/upload-hostel-image",
           "source": "src/components/ResidenceChangeRequests.tsx",
-          "line": 50,
+          "line": 51,
           "method": "POST",
           "dynamic": false
         }
@@ -4771,7 +6552,7 @@
           "method": "POST",
           "path": "/api/storage/upload-inspection-image",
           "source": "supabase/media.ts",
-          "line": 192,
+          "line": 209,
           "retired": false
         }
       ],
@@ -4779,7 +6560,7 @@
         {
           "path": "/api/storage/upload-inspection-image",
           "source": "src/components/PageVerificationTeamPortal.tsx",
-          "line": 268,
+          "line": 272,
           "method": "POST",
           "dynamic": false
         }
@@ -4794,7 +6575,7 @@
           "method": "POST",
           "path": "/api/storage/upload-maintenance-image",
           "source": "supabase/media.ts",
-          "line": 193,
+          "line": 210,
           "retired": false
         }
       ],
@@ -4817,7 +6598,7 @@
           "method": "POST",
           "path": "/api/storage/upload-market-image",
           "source": "supabase/media.ts",
-          "line": 191,
+          "line": 208,
           "retired": false
         }
       ],
@@ -4832,7 +6613,7 @@
         {
           "path": "/api/storage/upload-market-image",
           "source": "src/components/PageDigitalMarket.tsx",
-          "line": 3633,
+          "line": 3509,
           "method": "POST",
           "dynamic": false
         }
@@ -4847,7 +6628,7 @@
           "method": "POST",
           "path": "/api/storage/upload-profile-image",
           "source": "supabase/media.ts",
-          "line": 196,
+          "line": 213,
           "retired": false
         }
       ],
@@ -4870,7 +6651,7 @@
           "method": "POST",
           "path": "/api/storage/upload-repair-image",
           "source": "supabase/media.ts",
-          "line": 194,
+          "line": 211,
           "retired": false
         }
       ],
@@ -4909,6 +6690,51 @@
       "historicalContract": true
     },
     {
+      "endpoint": "POST /api/support/tickets",
+      "status": "active_supabase_route",
+      "replacementSources": [
+        {
+          "method": "POST",
+          "path": "/api/support/tickets",
+          "source": "supabase/support.ts",
+          "line": 192,
+          "retired": false
+        }
+      ],
+      "frontendReferences": [
+        {
+          "path": "/api/support/tickets",
+          "source": "src/components/PageHelp.tsx",
+          "line": 38,
+          "method": null,
+          "dynamic": false
+        },
+        {
+          "path": "/api/support/tickets",
+          "source": "src/components/PageHelp.tsx",
+          "line": 52,
+          "method": null,
+          "dynamic": false
+        }
+      ],
+      "historicalContract": false
+    },
+    {
+      "endpoint": "POST /api/support/tickets/:parameter/replies",
+      "status": "active_supabase_route",
+      "replacementSources": [
+        {
+          "method": "POST",
+          "path": "/api/support/tickets/:id/replies",
+          "source": "supabase/support.ts",
+          "line": 194,
+          "retired": false
+        }
+      ],
+      "frontendReferences": [],
+      "historicalContract": false
+    },
+    {
       "endpoint": "POST /api/users/delete-registered-account",
       "status": "active_supabase_route",
       "replacementSources": [
@@ -4939,7 +6765,7 @@
           "method": "POST",
           "path": "/api/users/reset-registered-account-password",
           "source": "supabase/portalSecurity.ts",
-          "line": 56,
+          "line": 67,
           "retired": true
         }
       ],
@@ -4954,7 +6780,7 @@
           "method": "POST",
           "path": "/api/verification-team/inspections/:id/submit-report",
           "source": "supabase/inspections.ts",
-          "line": 197,
+          "line": 200,
           "retired": false
         }
       ],
@@ -4962,7 +6788,7 @@
         {
           "path": "/api/verification-team/inspections/:parameter/submit-report",
           "source": "src/components/PageVerificationTeamPortal.tsx",
-          "line": 318,
+          "line": 322,
           "method": "POST",
           "dynamic": true
         }
@@ -4985,7 +6811,7 @@
         {
           "path": "/api/verification-teams",
           "source": "src/components/SupabaseOfficerInvitationControls.tsx",
-          "line": 23,
+          "line": 26,
           "method": "POST",
           "dynamic": false
         }
@@ -5008,7 +6834,7 @@
         {
           "path": "/api/verification-teams/invitations/:parameter/cancel",
           "source": "src/components/SupabaseOfficerInvitationControls.tsx",
-          "line": 33,
+          "line": 36,
           "method": "POST",
           "dynamic": true
         }
@@ -5023,7 +6849,7 @@
           "method": "POST",
           "path": "/api/verification-teams/login",
           "source": "supabase/auth.ts",
-          "line": 286,
+          "line": 439,
           "retired": false
         }
       ],
@@ -5038,7 +6864,7 @@
           "method": "PUT",
           "path": "/api/auth/appearance",
           "source": "supabase/appearance.ts",
-          "line": 30,
+          "line": 34,
           "retired": false
         }
       ],
@@ -5046,7 +6872,7 @@
         {
           "path": "/api/auth/appearance",
           "source": "src/context/ThemeContext.tsx",
-          "line": 50,
+          "line": 94,
           "method": "PUT",
           "dynamic": false
         }
@@ -5061,7 +6887,7 @@
           "method": "PUT",
           "path": "/api/auth/profile",
           "source": "supabase/profiles.ts",
-          "line": 71,
+          "line": 81,
           "retired": false
         }
       ],
@@ -5069,14 +6895,14 @@
         {
           "path": "/api/auth/profile",
           "source": "src/components/PageManagerDashboard.tsx",
-          "line": 475,
+          "line": 409,
           "method": "PUT",
           "dynamic": false
         },
         {
           "path": "/api/auth/profile",
           "source": "src/components/PageResidentDashboard.tsx",
-          "line": 199,
+          "line": 209,
           "method": "PUT",
           "dynamic": false
         },
@@ -5089,6 +6915,36 @@
         }
       ],
       "historicalContract": true
+    },
+    {
+      "endpoint": "PUT /api/auth/profile/avatar",
+      "status": "active_supabase_route",
+      "replacementSources": [
+        {
+          "method": "PUT",
+          "path": "/api/auth/profile/avatar",
+          "source": "supabase/profiles.ts",
+          "line": 83,
+          "retired": false
+        }
+      ],
+      "frontendReferences": [
+        {
+          "path": "/api/auth/profile/avatar",
+          "source": "src/components/PageManagerDashboard.tsx",
+          "line": 409,
+          "method": "PUT",
+          "dynamic": false
+        },
+        {
+          "path": "/api/auth/profile/avatar",
+          "source": "src/components/UserAvatarSelector.tsx",
+          "line": 148,
+          "method": "PUT",
+          "dynamic": false
+        }
+      ],
+      "historicalContract": false
     },
     {
       "endpoint": "PUT /api/board-requests/:parameter",
@@ -5106,6 +6962,21 @@
       "historicalContract": true
     },
     {
+      "endpoint": "PUT /api/companion/preferences",
+      "status": "active_supabase_route",
+      "replacementSources": [
+        {
+          "method": "PUT",
+          "path": "/api/companion/preferences",
+          "source": "supabase/companion.ts",
+          "line": 178,
+          "retired": false
+        }
+      ],
+      "frontendReferences": [],
+      "historicalContract": false
+    },
+    {
       "endpoint": "PUT /api/digital-market/products/:parameter",
       "status": "active_supabase_route",
       "replacementSources": [
@@ -5113,7 +6984,7 @@
           "method": "PUT",
           "path": "/api/digital-market/products/:id",
           "source": "supabase/inventory.ts",
-          "line": 95,
+          "line": 114,
           "retired": false
         }
       ],
@@ -5121,21 +6992,21 @@
         {
           "path": "/api/digital-market/products/:parameter",
           "source": "src/components/PageDigitalMarket.tsx",
-          "line": 705,
+          "line": 768,
           "method": "PUT",
           "dynamic": true
         },
         {
           "path": "/api/digital-market/products/:parameter",
           "source": "src/components/PageDigitalMarket.tsx",
-          "line": 1034,
+          "line": 1100,
           "method": "PUT",
           "dynamic": true
         },
         {
           "path": "/api/digital-market/products/:parameter",
           "source": "src/components/PageDigitalMarket.tsx",
-          "line": 1071,
+          "line": 1137,
           "method": "PUT",
           "dynamic": true
         }
@@ -5150,7 +7021,7 @@
           "method": "PUT",
           "path": "/api/digital-market/store",
           "source": "supabase/storeSetup.ts",
-          "line": 60,
+          "line": 75,
           "retired": false
         }
       ],
@@ -5158,7 +7029,7 @@
         {
           "path": "/api/digital-market/store",
           "source": "src/components/PageDigitalMarket.tsx",
-          "line": 833,
+          "line": 896,
           "method": "PUT",
           "dynamic": false
         }
@@ -5173,7 +7044,7 @@
           "method": "PUT",
           "path": "/api/hostel-verifications/:id/approve",
           "source": "supabase/residenceRegistration.ts",
-          "line": 241,
+          "line": 243,
           "retired": false
         }
       ],
@@ -5188,7 +7059,7 @@
           "method": "PUT",
           "path": "/api/hostel-verifications/:id/reject",
           "source": "supabase/residenceRegistration.ts",
-          "line": 242,
+          "line": 244,
           "retired": false
         }
       ],
@@ -5203,7 +7074,7 @@
           "method": "PUT",
           "path": "/api/hostel-verifications/:id/request-info",
           "source": "supabase/residenceRegistration.ts",
-          "line": 243,
+          "line": 245,
           "retired": false
         }
       ],
@@ -5218,7 +7089,7 @@
           "method": "PUT",
           "path": "/api/hostels/:id/verify",
           "source": "supabase/residenceRegistration.ts",
-          "line": 244,
+          "line": 246,
           "retired": false
         }
       ],
@@ -5226,7 +7097,7 @@
         {
           "path": "/api/hostels/:parameter/verify",
           "source": "src/components/PageAdminDashboard.tsx",
-          "line": 2189,
+          "line": 2208,
           "method": "PUT",
           "dynamic": true
         }
@@ -5241,7 +7112,7 @@
           "method": "PUT",
           "path": "/api/issue-reports/:id",
           "source": "supabase/maintenance.ts",
-          "line": 209,
+          "line": 228,
           "retired": false
         }
       ],
@@ -5256,7 +7127,7 @@
           "method": "PUT",
           "path": "/api/manager-requests/:id/approve",
           "source": "supabase/inspections.ts",
-          "line": 199,
+          "line": 202,
           "retired": false
         }
       ],
@@ -5271,7 +7142,7 @@
           "method": "PUT",
           "path": "/api/manager-requests/:id/reject",
           "source": "supabase/inspections.ts",
-          "line": 201,
+          "line": 204,
           "retired": false
         }
       ],
@@ -5286,7 +7157,7 @@
           "method": "PUT",
           "path": "/api/manager-verifications/:id/approve",
           "source": "supabase/inspections.ts",
-          "line": 199,
+          "line": 202,
           "retired": false
         }
       ],
@@ -5294,7 +7165,7 @@
         {
           "path": "/api/manager-verifications/:parameter/approve",
           "source": "src/components/PageAdminDashboard.tsx",
-          "line": 499,
+          "line": 548,
           "method": "PUT",
           "dynamic": true
         }
@@ -5309,7 +7180,7 @@
           "method": "PUT",
           "path": "/api/manager-verifications/:id/reject",
           "source": "supabase/inspections.ts",
-          "line": 201,
+          "line": 204,
           "retired": false
         }
       ],
@@ -5324,12 +7195,42 @@
           "method": "PUT",
           "path": "/api/manager-verifications/:id/request-info",
           "source": "supabase/inspections.ts",
-          "line": 203,
+          "line": 206,
           "retired": false
         }
       ],
       "frontendReferences": [],
       "historicalContract": true
+    },
+    {
+      "endpoint": "PUT /api/manager/welcome/ack",
+      "status": "active_supabase_route",
+      "replacementSources": [
+        {
+          "method": "PUT",
+          "path": "/api/manager/welcome/ack",
+          "source": "supabase/managerWelcome.ts",
+          "line": 42,
+          "retired": false
+        }
+      ],
+      "frontendReferences": [
+        {
+          "path": "/api/manager/welcome/ack",
+          "source": "src/components/PageManagerDashboard.tsx",
+          "line": 668,
+          "method": "PUT",
+          "dynamic": false
+        },
+        {
+          "path": "/api/manager/welcome/ack",
+          "source": "src/components/PageManagerDashboard.tsx",
+          "line": 677,
+          "method": "PUT",
+          "dynamic": false
+        }
+      ],
+      "historicalContract": false
     },
     {
       "endpoint": "PUT /api/meetings/:parameter",
@@ -5362,7 +7263,7 @@
           "method": "PUT",
           "path": "/api/notifications/:id/read",
           "source": "supabase/notifications.ts",
-          "line": 53,
+          "line": 78,
           "retired": false
         }
       ],
@@ -5370,7 +7271,7 @@
         {
           "path": "/api/notifications/:parameter/read",
           "source": "src/context/NotificationContext.tsx",
-          "line": 300,
+          "line": 254,
           "method": "PUT",
           "dynamic": true
         }
@@ -5385,7 +7286,7 @@
           "method": "PUT",
           "path": "/api/notifications/read-all",
           "source": "supabase/notifications.ts",
-          "line": 49,
+          "line": 73,
           "retired": false
         }
       ],
@@ -5393,7 +7294,7 @@
         {
           "path": "/api/notifications/read-all",
           "source": "src/context/NotificationContext.tsx",
-          "line": 311,
+          "line": 274,
           "method": "PUT",
           "dynamic": false
         }
@@ -5408,7 +7309,7 @@
           "method": "PUT",
           "path": "/api/staff/:id",
           "source": "supabase/staff.ts",
-          "line": 181,
+          "line": 196,
           "retired": false
         }
       ],
@@ -5423,7 +7324,7 @@
           "method": "PUT",
           "path": "/api/staff/profile",
           "source": "supabase/staff.ts",
-          "line": 176,
+          "line": 191,
           "retired": false
         }
       ],
@@ -5431,7 +7332,7 @@
         {
           "path": "/api/staff/profile",
           "source": "src/components/PageStaffDashboard.tsx",
-          "line": 433,
+          "line": 327,
           "method": "PUT",
           "dynamic": false
         }
@@ -5454,7 +7355,7 @@
         {
           "path": "/api/verification-teams/:parameter/status",
           "source": "src/components/PageAdminDashboard.tsx",
-          "line": 405,
+          "line": 454,
           "method": "PUT",
           "dynamic": true
         }
@@ -5814,17 +7715,10 @@
       "frontendReferences": [
         {
           "path": "/api/hostels",
-          "source": "src/components/PageManagerDashboard.tsx",
-          "line": 294,
+          "source": "src/hooks/usePublicCatalog.ts",
+          "line": 81,
           "method": null,
-          "dynamic": false
-        },
-        {
-          "path": "/api/hostels",
-          "source": "src/components/PageUserDashboard.tsx",
-          "line": 616,
-          "method": null,
-          "dynamic": false
+          "dynamic": true
         }
       ]
     },
@@ -5865,6 +7759,76 @@
           "path": "/api/ratings",
           "source": "server.ts",
           "line": 10548,
+          "retired": false
+        }
+      ],
+      "frontendReferences": []
+    },
+    {
+      "endpoint": "POST /api/staff-bargains",
+      "status": "retired_legacy_contract",
+      "historicalSources": [
+        {
+          "method": "POST",
+          "path": "/api/staff-bargains",
+          "source": "server.ts",
+          "line": 9754,
+          "retired": false
+        }
+      ],
+      "frontendReferences": []
+    },
+    {
+      "endpoint": "POST /api/staff-bargains/:parameter/manager-response",
+      "status": "retired_legacy_contract",
+      "historicalSources": [
+        {
+          "method": "POST",
+          "path": "/api/staff-bargains/:id/manager-response",
+          "source": "server.ts",
+          "line": 9939,
+          "retired": false
+        }
+      ],
+      "frontendReferences": []
+    },
+    {
+      "endpoint": "POST /api/staff-bargains/:parameter/staff-decision",
+      "status": "retired_legacy_contract",
+      "historicalSources": [
+        {
+          "method": "POST",
+          "path": "/api/staff-bargains/:id/staff-decision",
+          "source": "server.ts",
+          "line": 10022,
+          "retired": false
+        }
+      ],
+      "frontendReferences": []
+    },
+    {
+      "endpoint": "POST /api/staff/quit",
+      "status": "retired_legacy_contract",
+      "historicalSources": [
+        {
+          "method": "POST",
+          "path": "/api/staff/quit",
+          "source": "server.ts",
+          "line": 9700,
+          "retired": false
+        }
+      ],
+      "frontendReferences": []
+    },
+    {
+      "endpoint": "POST /api/staff/resign",
+      "status": "retired_legacy_contract",
+      "historicalSources": [
+        {
+          "method": "POST",
+          "path": "/api/staff/resign",
+          "source": "server.ts",
+          "line": 9595,
           "retired": false
         }
       ],
@@ -6128,28 +8092,56 @@
     {
       "path": "/api/hostel-verifications/:parameter/:parameter",
       "source": "src/components/AdminResidenceRegistrationReview.tsx",
-      "line": 40,
+      "line": 41,
       "method": "PUT",
+      "dynamic": true
+    },
+    {
+      "path": "/api/digital-market/orders/",
+      "source": "src/components/OrderCancelButton.tsx",
+      "line": 17,
+      "method": "POST",
+      "dynamic": true
+    },
+    {
+      "path": "/api/digital-market/orders/",
+      "source": "src/components/OrderTimeline.tsx",
+      "line": 26,
+      "method": "GET",
       "dynamic": true
     },
     {
       "path": "/api/manager-verifications/:parameter/:parameter",
       "source": "src/components/PageAdminDashboard.tsx",
-      "line": 573,
+      "line": 622,
       "method": "PUT",
+      "dynamic": true
+    },
+    {
+      "path": "/api/device-push/open/",
+      "source": "src/components/PageDeviceNotifications.tsx",
+      "line": 33,
+      "method": "GET",
       "dynamic": true
     },
     {
       "path": "/api/auth/staff-invitations/:parameter",
       "source": "src/components/PageStaffInvitation.tsx",
-      "line": 28,
+      "line": 33,
       "method": "POST",
+      "dynamic": true
+    },
+    {
+      "path": "/api/admin/account-erasure/preview/",
+      "source": "src/components/SupabaseAccountModerationPanel.tsx",
+      "line": 31,
+      "method": "GET",
       "dynamic": true
     },
     {
       "path": "/api/admin/governance/",
       "source": "src/components/SystemWipeReviewPanel.tsx",
-      "line": 40,
+      "line": 42,
       "method": "POST",
       "dynamic": true
     }

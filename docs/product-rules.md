@@ -260,12 +260,12 @@ final execution. Money is stored in exact cents; existing checkout quotes keep t
 saved amounts. Pricing submission, votes and status changes notify active administrators
 under Admin Settings and contribute to the existing unread count.
 
-Active administrators may update public contact channels and platform announcements
-with their own settings key. Other administrators receive settings status notices;
-changed nonempty announcements notify active non-admin portals. Clearing announcement
-text retains delivered history. Contact changes preserve pricing approvals and payment
-destinations. Only an active administrator with their separate settings key may enable or
-end maintenance. Ordinary account operations pause; actual administrator recovery and
+The CEO may update public contact channels. The CEO and CTO use their own settings
+key to publish platform announcements and start or end maintenance. Other administrators
+receive settings status notices. Changed nonempty announcements notify active non-admin
+portals and appear on the maintenance screen during the pause. Clearing the announcement
+retains delivered history. Contact changes preserve pricing approvals and payment
+destinations. Ordinary account operations pause. Administrator recovery and
 signed payment reconciliation remain available. Ending maintenance requires a message.
 Existing active non-admin portals receive an account-specific dismissible popup for
 24 hours after restoration. Later portals are excluded, dismissal persists across sign-in,
@@ -490,6 +490,10 @@ account-preferences panel is removed.
 
 ## Maintenance Workflow
 
+Hostel maintenance tickets and their alerts are available to the reporting
+resident, the property’s authorized managers and the active assigned staff member.
+Platform administrators handle service announcements and platform availability.
+
 Only the active staff member assigned to a maintenance issue may accept, decline, request
 a reschedule or submit completion. Managers may dispatch and decide reschedules only for
 their authorized residence. Staff must accept before completion. The exact reporting
@@ -551,11 +555,25 @@ catalog refresh, including listings published before upgrading. The same decorat
 in seller inventory/services and buyer catalog/wishlist cards. Preserve these server-derived
 entitlements and store ownership boundaries during PostgreSQL/RLS migration.
 
+### Marketplace offers
+
+The buyer dashboard shows current reviewed offers above the student category
+picker. Sellers can submit discounts and special offers for published items or
+services. Active Pine Star and Pine Pro stores can also submit premium spotlights.
+Every submission requires an approved photograph, offer details, a duration and,
+for services with price options, the price option covered by the offer.
+
+The CEO or marketplace administrator reviews each submission. An approved card
+runs for 7, 14 or 30 days while the listing stays available at its reviewed price.
+The seller sets the price on the listing, and the duration controls the card's
+visibility. A discount shows the current listing price and the reviewed regular
+price. Tapping its card opens the listing with the selected service option.
+
 ## Public PineMarket
 
 The landing page previews the first five available Featured listings. Explore Market
-opens `/pinemarket`, a public catalog separate from account dashboards, with the same
-cards and search/category/price/sort controls as the buyer home marketplace. Catalog
+opens `/pinemarket`, a public catalogue with listing cards and search, category,
+price and sort controls. The buyer dashboard uses student-focused category groups. Catalog
 visibility and subscription benefits come from the existing public products endpoint.
 Visitors may inspect items, photographs and service pricing options without signing in.
 Ordering, booking and saving favourites require an account; guests receive Login and
@@ -673,6 +691,21 @@ selections are deduplicated. Delivery requires a current recipient preview and c
 an exact role-and-account notification plus a once-dismissible popup per recipient.
 Announcements never become buyer/seller conversations or cross into a primary inbox
 just because their title resembles a registration message.
+
+The Message Gateway and the saved platform recovery message are delivered by email
+as PineVela Team, with the authored message in the body. Housing maintenance emails
+include the status update and a link to the applicable portal. Full repair details,
+photographs and contact information stay behind sign-in. Existing inbox alerts, device
+push and popups continue independently. Email uses the verified recipient mailbox,
+including the verified primary address for PIN-based resident portals.
+Migration `20261128114934` adds the private delivery queue. The Node worker uses the
+existing `RESEND_API_KEY` and `RESEND_FROM_EMAIL`, retries temporary failures and
+expires jobs after 24 hours. Applying the migration does not send old messages.
+
+Administrator decision notices go to active administrators after a decision is saved.
+The Notifications tab keeps a copy and updates the unread count. Other administrators
+also see a toast while their dashboard is open. Decision notices use the saved account
+audience. Approval credentials and private appeal text stay in their existing protected views.
 
 Verification: `npm run test:admin-account-actions` and, after building,
 `npm run test:admin-account-actions:browser`, using disposable persistence and actual APIs.

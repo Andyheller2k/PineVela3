@@ -1,4 +1,5 @@
 import { timeoutSignal } from '../lib/abortSignals';
+import { administratorTitle } from '../lib/administratorTitles';
 import {useEffect,useRef,useState} from 'react';
 import {useQueryClient} from '@tanstack/react-query';
 import {useAuth} from '../context/AuthContext';
@@ -46,13 +47,15 @@ export default function SystemWipeReviewPanel({data,privateKey,busy,onBusy,onKey
   finally{inFlight.current=false;if(mounted.current)onBusy(false);}
  }
  const ready=data.members.filter((m:any)=>m.active&&m.keyEnrolled).length===5;
+ const canPropose=data.currentId===data.mainId;
  const toggle=(s:string)=>{generation.current++;setPreview(null);setScopes(old=>s==='total'?(old.includes(s)?[]:[s]):choices.map(([id])=>id).filter(id=>id!=='total'&&(id===s?!old.includes(s):old.includes(id))));};
  return <section aria-label="System wipe reviews" className="space-y-4 rounded-3xl border border-blue-200 bg-white/65 p-5">
   <h3 className="text-lg font-bold">System wipe reviews</h3>
   <p className="text-sm">Review operational portal closures. Five active administrators must each use their own approval key, including the founder. After five approvals, the founder separately approves backup preparation or rejects the review. {data.capabilities?.wipes?'Execution requires a separate confirmed request.':'Execution remains disabled.'}</p>
-  {!ready&&<p role="status" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">All five active administrators must enroll their own approval keys before a proposal can be submitted. You can still inspect the scope.</p>}
+  {!ready&&<p role="status" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">All five active administrators must enroll their own approval keys before a proposal can be submitted.</p>}
   {notice&&<p role="status" className="rounded-xl bg-blue-50 p-3 text-sm text-blue-900">{notice}</p>}
   {error&&<p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-800">{error}</p>}
+  {canPropose && <>
   <fieldset disabled={busy} className="space-y-3"><legend className="mb-3 font-semibold">Choose the scope to review</legend>
    {choices.map(([id,title,description])=><label key={id} className="flex min-h-11 cursor-pointer items-start gap-3 rounded-xl border border-blue-100 p-3 text-sm"><input className="mt-1 h-5 w-5 shrink-0" type="checkbox" checked={scopes.includes(id)} onChange={()=>toggle(id)}/><span><strong>{title}</strong><span className="mt-1 block text-slate-600">{description}</span></span></label>)}
   </fieldset>
@@ -62,13 +65,17 @@ export default function SystemWipeReviewPanel({data,privateKey,busy,onBusy,onKey
    <label className="block text-sm">Reason for this exact review<textarea required minLength={3} maxLength={500} className={control} value={reason} disabled={busy} onChange={e=>setReason(e.target.value)}/></label>
    <button className={button} disabled={busy||!privateKey||!ready||!preview.ready||!preview.preview.accounts.length&&!preview.preview.residences.length&&!preview.preview.stores.length}>Save review and my single approval</button>
   </form>}
+  </>}
   <div className="space-y-4 border-t border-blue-200 pt-4"><h4 className="font-semibold">Saved wipe reviews</h4>
    {!data.proposals.length&&<p className="text-sm text-slate-600">No system wipe reviews have been submitted.</p>}
    {data.proposals.map((p:any)=><article key={p.id} className="space-y-3 rounded-2xl border border-blue-200 bg-white/70 p-4 text-sm">
     <p className="font-semibold">{p.preview.scopes?.join(', ')||'Historical wipe review'} · {p.status}</p><p className="whitespace-pre-wrap break-words">{p.reason}</p>
     <p>Expires {new Date(p.expiresAt).toLocaleString()} · {p.votes.filter((v:any)=>v.decision==='approved').length}/5 approvals</p>
     {p.preview.version===1&&<Preview value={p.preview}/>}
-    {p.votes.map((v:any)=>{const m=p.preview.roster?.find((r:any)=>r.id===v.id);return <p key={v.id}>#{m?.slot} {m?.name||v.id}: {v.decision}</p>;})}
+    {p.votes.map((v:any)=>{
+     const member=p.preview.roster?.find((r:any)=>r.id===v.id);
+     return <p key={v.id} className="break-words">{member?.name||v.id} · {administratorTitle(member?.slot)} · {v.decision}</p>;
+    })}
     {p.founderDecision&&<p className="rounded-xl bg-blue-50 p-3">Founder: {p.founderDecision==='approve-backup'?'Backup preparation approved':'Review rejected'} · {p.founderReason}. {p.status==='executed'?'Reviewed closure completed; history retained.':'No wipe executed.'}</p>}
     {p.preparation&&<section aria-label="Wipe backup preparation status" className="space-y-2 rounded-xl border border-blue-200 p-3">
      <p>{p.preparation.state==='completed'?'Reviewed closure completed. Recovery files remain retained.':p.preparation.state==='cancelled'?'Backup preparation cancelled.':p.preparation.current?'Backup preparation active.':'Backup preparation is outdated. Fresh consent and backups are required.'}</p>

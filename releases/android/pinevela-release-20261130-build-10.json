@@ -1,0 +1,25 @@
+{
+  "applicationId": "app.pinevela.mobile",
+  "versionCode": 10,
+  "versionName": "1.0",
+  "artifact": "pinevela-1.0-build-10-20261130.apk",
+  "bytes": 10099453,
+  "sha256": "2b2d0addfdee1148b0f3a94a49b32889540ba9a3f6eb1608437fdb16dc586a72",
+  "sameReleaseCertificate": true,
+  "minSdk": 24,
+  "targetSdk": 36,
+  "alignment16KiB": true,
+  "zipIntegrity": true,
+  "matchedBundledWebFiles": 199,
+  "verifiedBundledFeatures": [
+    "marketplace publishing and plan limits",
+    "compact landing cards",
+    "pinned mobile catalogue controls",
+    "map and weak-connection handling"
+  ],
+  "demoDataBundled": false,
+  "deviceInstalled": false,
+  "storeSubmitted": false,
+  "mobileTestsPassed": 47,
+  "androidUnitTestsPassed": 11
+}

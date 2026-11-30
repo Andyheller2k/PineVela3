@@ -91,7 +91,7 @@ const pause=ms=>new Promise(r=>setTimeout(r,ms));
    const reviewReady=accountReviewUi&&role==='admin'&&referer.searchParams.get('visual_setup')==='review-ready';
    const pendingTerms=referer.searchParams.get('visual_terms')?.startsWith('pending'),legalScene=referer.searchParams.get('scene');
    const legal={accepted:!pendingTerms||acceptedLegalScenes.has(legalScene),document:{version:'2026-11-05',href:'/legal/terms-2026-11-05.html',privacyHref:'/privacy.html'}};
-   const user=role&&['user','student','manager','staff','admin','merchant','field_officer'].includes(role)?{id:'theme-fixture-'+role,role,name:'Visual fixture '+role,email:'theme-fixture-'+role+'@pinevela.invalid',isVerified:true,hasCustomerServiceAccess:true,hasApprovedHostel:approvedManager,legal,...(profileAvatars.has(legalScene)?{avatar:profileAvatars.get(legalScene)}:{})}:null;
+   const user=role&&['user','student','manager','staff','admin','merchant','field_officer'].includes(role)?{id:'theme-fixture-'+role,role,name:'Visual fixture '+role,email:'theme-fixture-'+role+'@pinevela.invalid',isVerified:true,hasCustomerServiceAccess:true,hasApprovedHostel:approvedManager,legal,...(role==='admin'?{administratorSlot:1}:{}),...(profileAvatars.has(legalScene)?{avatar:profileAvatars.get(legalScene)}:{})}:null;
    if(route.startsWith('/api/')){
     apiRequests.push(route);apiRequestsByScene.push({path:route,scene:legalScene});res.setHeader('Content-Type','application/json');res.setHeader('Cache-Control','no-store');
     if((residentPinUi||serveOnly||scrollUi||chromeUi||installedEntryUi||roomKeyUi)&&route==='/api/auth/captcha')return res.end(JSON.stringify({enabled:false}));
@@ -133,7 +133,7 @@ const pause=ms=>new Promise(r=>setTimeout(r,ms));
     if(route==='/api/public/partners'&&req.method==='GET')return res.end(JSON.stringify({partners}));
     if(partnersUi&&user?.role==='admin'&&route==='/api/admin/settings/pricing'&&req.method==='GET')
      return res.end(JSON.stringify({currentId:user.id,mainId:user.id,members:[{id:user.id,active:true,settingsKeyEnrolled:true}],
-      pricingProposals:[],capabilities:{contacts:true,portalSettings:true}}));
+      pricingProposals:[],capabilities:{contacts:true,portalSettings:true,partners:true,announcements:true,pricing:true,receivingAccount:true}}));
     if(partnersUi&&user?.role==='admin'&&route==='/api/admin/settings/partners'&&req.method==='POST'){
      let raw='';for await(const chunk of req){raw+=chunk;if(raw.length>100_000)throw Error('Oversized partner fixture');}
      const {name,fileData,fileType,settingsKey}=JSON.parse(raw);
@@ -266,7 +266,7 @@ const pause=ms=>new Promise(r=>setTimeout(r,ms));
      if(route==='/api/admin/dashboard-directories')return json({residences:adminResidenceUi?adminResidences:[],managerRestrictions:[],boardRequests:[],activities:[],digitalMarketApps:[],digitalMarketStores:[],paymentRecords:[],allUsersData:{totalUsers:accountReviewUi?1:0,breakdown:Object.fromEntries(['total','residents','managers','staff','officers','merchants','admins','others'].map(key=>[key,key==='total'&&accountReviewUi?1:0])),users:accountReviewUi?[reviewAccount]:[]}});
      if(route==='/api/customer-service/tickets')return json({tickets:[],members:[],hasMore:false,emailConfigured:true});
      if(route==='/api/staff')return json(user.role==='staff'?[{id:user.id,userId:user.id,name:user.name,email:user.email,role:'Maintenance',status:'Active',hostelName:'Visual fixture residence',...(mobileUi?{hostelId:'browser-fixture-residence-0',managerId:'theme-fixture-manager'}:{})}]:[]);
-     if(['/api/admin-messages/pending','/api/notifications','/api/digital-market/inventory','/api/issue-reports','/api/staff/invitations','/api/staff-bargains','/api/board-requests','/api/activities','/api/room-keys','/api/manager-verifications','/api/admin/verification-inspections','/api/verification-teams','/api/verification-team/my-inspections','/api/digital-market/conversations'].includes(route))return json([]);
+     if(['/api/admin-messages/pending','/api/notifications','/api/digital-market/inventory','/api/issue-reports','/api/staff/invitations','/api/board-requests','/api/activities','/api/room-keys','/api/manager-verifications','/api/admin/verification-inspections','/api/verification-teams','/api/verification-team/my-inspections','/api/digital-market/conversations'].includes(route))return json([]);
     }
     res.writeHead(404);return res.end('{}');
    }

@@ -2,14 +2,14 @@ import { Search, X, SlidersHorizontal, MapPin } from 'lucide-react';
 import MarketSortSelect, { type MarketSort } from './MarketSortSelect';
 import MarketPricePanel from './MarketPricePanel';
 import { useId, type Dispatch, type SetStateAction } from 'react';
-import { MARKET_CATEGORIES } from '../../catalogFilters';
+import { MARKET_CATEGORIES, STUDENT_MARKET_CATEGORIES } from '../../catalogFilters';
 import DashboardOverlay from './DashboardOverlay';
 import '../nearbyShortcut.css';
 
 export type { MarketSort } from './MarketSortSelect';
 interface Props {
   catalogSearch: string; setCatalogSearch: Dispatch<SetStateAction<string>>;
-  catalogCategory: string; setCatalogCategory: Dispatch<SetStateAction<string>>;
+  catalogCategory: string; setCatalogCategory: (category: string) => void;
   minPriceFilter: number; setMinPriceFilter: Dispatch<SetStateAction<number>>;
   maxPriceFilter: number; setMaxPriceFilter: Dispatch<SetStateAction<number>>;
   priceSortOption: MarketSort; setPriceSortOption: Dispatch<SetStateAction<MarketSort>>;
@@ -23,7 +23,7 @@ export default function MarketplaceFilters({ catalogSearch, setCatalogSearch, ca
   showPriceFilterPanel, setShowPriceFilterPanel, itemCount, hasMore = false, stickyTop = 0, compactCatalog = false, onNearbyServices }: Props) {
   const pricePanelId = useId();
   const isPriceFiltered = minPriceFilter > 0 || maxPriceFilter < 5000;
-  const hasActiveFilters = isPriceFiltered || (compactCatalog && (priceSortOption !== 'featured' || catalogCategory !== 'All'));
+  const hasActiveFilters = isPriceFiltered || (compactCatalog && priceSortOption !== 'featured');
   return <>
   {/* STICKY SEARCH & FILTER CONTROL BAR - Stays locked at top while scrolling cards */}
   <div data-compact-catalog={compactCatalog || undefined} style={{ top: stickyTop }} className="marketplace-filter-bar sticky z-30 py-2.5 px-3.5 bg-white/45 backdrop-blur-xl border border-white/70 rounded-2xl shadow-[0_10px_30px_rgba(37,99,235,0.12)] transition-all flex flex-wrap items-center justify-between gap-2.5">
@@ -33,7 +33,7 @@ export default function MarketplaceFilters({ catalogSearch, setCatalogSearch, ca
       <input
         type="text"
         aria-label="Search marketplace items"
-        placeholder={compactCatalog ? 'Search items…' : 'Search marketplace items...'}
+        placeholder={compactCatalog ? 'Search items, services…' : 'Search marketplace items...'}
         value={catalogSearch}
         onChange={e => setCatalogSearch(e.target.value)}
         className="w-full pl-8 pr-8 py-1.5 bg-white/65 border border-blue-300/70 rounded-xl text-xs font-semibold text-slate-800 placeholder-slate-400 shadow-[0_0_0_1px_rgba(59,130,246,0.18),0_0_18px_rgba(59,130,246,0.18)] focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-400 focus:shadow-[0_0_0_2px_rgba(96,165,250,0.24),0_0_28px_rgba(59,130,246,0.42)] transition-all"
@@ -54,6 +54,7 @@ export default function MarketplaceFilters({ catalogSearch, setCatalogSearch, ca
       {/* Toggle Price Range Slider Button */}
       <button
         type="button"
+        aria-label={compactCatalog ? `Filters${hasActiveFilters ? ' (active)' : ''}` : undefined}
         aria-expanded={showPriceFilterPanel}
         data-filtered={hasActiveFilters}
         aria-controls={showPriceFilterPanel ? pricePanelId : undefined}
@@ -87,7 +88,11 @@ export default function MarketplaceFilters({ catalogSearch, setCatalogSearch, ca
           <button type="button" aria-label="Close marketplace filters" onClick={() => setShowPriceFilterPanel(false)}><X size={20} aria-hidden="true" /></button>
         </header>
         <fieldset className="market-category-setting"><legend className="mb-3 text-sm font-bold">Category</legend>
-          <div className="market-filter-categories">{MARKET_CATEGORIES.map(category => <button type="button" key={category} aria-pressed={catalogCategory === category} onClick={() => setCatalogCategory(category)}>{category}</button>)}</div>
+          <div className="market-filter-categories">{STUDENT_MARKET_CATEGORIES.map(category => (
+            <button type="button" key={category} aria-pressed={catalogCategory === category} onClick={() => setCatalogCategory(category)}>
+              {category === 'All' ? 'All items' : category}
+            </button>
+          ))}</div>
         </fieldset>
         <div className="market-sort-setting"><p>Sort by</p><MarketSortSelect value={priceSortOption} onChange={setPriceSortOption} /></div>
         <MarketPricePanel id={`${pricePanelId}-price`} min={minPriceFilter} max={maxPriceFilter} showClose={false}

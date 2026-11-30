@@ -17,6 +17,7 @@ export interface NotificationItem {
   id: string;
   marketChat?: boolean;
   adminMessage?: boolean;
+  ownAction?: boolean;
   messageId?: string;
   buyerId?: string;
   sellerStoreId?: string;
@@ -205,8 +206,10 @@ export function NotificationProvider({ children, inboxEnabled }: { children: Rea
               seenMap.add(key);
               uniqueNotifs.push(notif);
 
-              // Popups strictly ONLY fire in the primary user account for brand new unread notifications
-              if (!notif.adminMessage && notif.category !== 'system_announcement' && isPrimaryAccount && !notif.read && notificationServiceSingleton.shouldFireNotification(notif, isPrimaryAccount, notificationAccountKey) && !isFirstLoadRef.current) {
+              const allowToast = isPrimaryAccount || (userRole === 'admin' && !notif.ownAction);
+              if (!notif.adminMessage && notif.category !== 'system_announcement'
+                && notificationServiceSingleton.shouldFireNotification(notif, allowToast, notificationAccountKey)
+                && !isFirstLoadRef.current) {
                 pushToast(notif.title, notif.message, notif.type === 'success' ? 'success' : notif.type === 'warning' ? 'warning' : 'info');
               }
             }
@@ -315,7 +318,12 @@ export function NotificationProvider({ children, inboxEnabled }: { children: Rea
     };
     const handleDataChange = () => {
       if (!foreground() || liveTimer !== undefined) return;
-      liveTimer = setTimeout(() => { liveTimer = undefined; void refreshNotifications(); }, 250 + Math.random() * 250);
+      liveTimer = setTimeout(() => {
+        liveTimer = undefined;
+        // A request started before an administrator decision may have read an older inbox.
+        if (userRole === 'admin') refreshGate.current.cancel();
+        void refreshNotifications();
+      }, 250 + Math.random() * 250);
     };
 
     handleForeground();
@@ -323,6 +331,7 @@ export function NotificationProvider({ children, inboxEnabled }: { children: Rea
     window.addEventListener('online', handleForeground);
     window.addEventListener('offline', handleForeground);
     window.addEventListener('pinevela-data-change', handleDataChange);
+    window.addEventListener('pinevela-notifications-change', handleDataChange);
     document.addEventListener('visibilitychange', handleForeground);
 
     return () => {
@@ -332,6 +341,7 @@ export function NotificationProvider({ children, inboxEnabled }: { children: Rea
       window.removeEventListener('online', handleForeground);
       window.removeEventListener('offline', handleForeground);
       window.removeEventListener('pinevela-data-change', handleDataChange);
+      window.removeEventListener('pinevela-notifications-change', handleDataChange);
       document.removeEventListener('visibilitychange', handleForeground);
     };
   }, [accountId, enabled, inboxEnabled, refreshNotifications, userRole, viewKey]);

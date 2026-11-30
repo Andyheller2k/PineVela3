@@ -4,7 +4,6 @@ const secondarySections = [
   ['/api/issue-reports', 'maintenance'],
   ['/api/staff', 'staff'],
   ['/api/staff/invitations', 'staff invitations'],
-  ['/api/staff-bargains', 'staff requests'],
   ['/api/board-requests', 'board requests'],
   ['/api/activities', 'activity'],
   ['/api/room-keys', 'room keys'],
@@ -24,13 +23,13 @@ export async function loadManagerDashboardData(read: ReadDashboardPath, signal?:
     failedSections.push(secondarySections[index][1]);
     return [];
   });
-  const [issues, staffList, invitations, staffBargains, boardRequests, activities, roomKeys] = rows;
+  const [issues, staffList, invitations, boardRequests, activities, roomKeys] = rows;
   const mappedIssues = managerProperties.length
     ? issues.filter((issue: any) => !issue.hostelName || managerProperties.some(property =>
       property.id === issue.hostelId || property.name?.toLowerCase() === issue.hostelName?.toLowerCase()))
     : issues;
   return {
-    managerProperties, mappedIssues, staffList, invitations, staffBargains, boardRequests,
+    managerProperties, mappedIssues, staffList, invitations, boardRequests,
     activities: activities.slice(0, 10), roomKeys, failedSections,
   };
 }

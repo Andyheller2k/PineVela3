@@ -446,7 +446,7 @@ export default function PageResidentDashboard() {
 
 
       {/* Main content workspace */}
-      <main className={`dashboard-centered-content flex-1 min-h-0 overflow-y-auto p-5 sm:p-8 lg:pb-8 flex flex-col space-y-6 relative z-10`}>
+      <main data-mobile-product-icons className={`dashboard-centered-content flex-1 min-h-0 overflow-y-auto p-5 sm:p-8 lg:pb-8 flex flex-col space-y-6 relative z-10`}>
         
         {/* ROOM TAB */}
         {activeTab === 'room' && (
@@ -483,7 +483,7 @@ export default function PageResidentDashboard() {
             {!currentUser?.roomKey && !roomKeyDetails?.roomKey && (!userRooms || userRooms.length === 0) && (
               <div className="bg-blue-50/90 border border-blue-200/80 rounded-3xl p-6 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                 <div className="flex items-start gap-3.5">
-                  <div className="w-10 h-10 rounded-2xl bg-blue-100 text-blue-800 flex items-center justify-center shrink-0 border border-blue-200">
+                  <div data-mobile-product-icon className="w-10 h-10 rounded-2xl bg-blue-100 text-blue-800 flex items-center justify-center shrink-0 border border-blue-200">
                     <Home size={20} />
                   </div>
                   <div>
@@ -505,7 +505,7 @@ export default function PageResidentDashboard() {
 
                 <div className="flex items-start justify-between gap-4 relative z-10">
                   <div className="flex items-center gap-3.5">
-                    <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-blue-900 via-blue-800 to-indigo-900 text-white flex items-center justify-center shadow-lg shadow-blue-950/15 ring-4 ring-blue-50">
+                    <div data-mobile-product-icon className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-blue-900 via-blue-800 to-indigo-900 text-white flex items-center justify-center shadow-lg shadow-blue-950/15 ring-4 ring-blue-50">
                       <Home size={22} className="text-blue-200" />
                     </div>
                     <div>

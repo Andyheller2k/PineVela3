@@ -22,6 +22,7 @@ const noStores:PublicMapStore[]=[];
 
 export default function NearbyServicesMap({ onClose, onInspect, onViewStore }: Props) {
   const navigate=useNavigate();
+  const [showMapHelp, setShowMapHelp] = useState(false);
   const element = useRef<HTMLDivElement>(null), map = useRef<L.Map | null>(null);
   const screen = useRef<HTMLDivElement>(null);
   const header = useRef<HTMLElement>(null), footer = useRef<HTMLElement>(null);
@@ -93,7 +94,7 @@ export default function NearbyServicesMap({ onClose, onInspect, onViewStore }: P
     }, failure => {
       if (!live.current || request !== locationRequest.current) return;
       setLocating(false);
-      setLocationError(failure.code === 1 ? 'Location access is off. Allow it for live guidance, or choose a starting point on the map.' : 'Your location could not be found. Try again or choose a starting point on the map.');
+      setLocationError(failure.code === 1 ? 'Location access is off. You can set a starting point on the map.' : 'Your location could not be found. Try again or choose a starting point on the map.');
     }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 10000 });
   };
   const beginPlacement = (kind: Placement) => { const next = placing.current === kind ? null : kind; placing.current = next; setPlacement(next); setFollowCamera(false); };
@@ -294,9 +295,9 @@ export default function NearbyServicesMap({ onClose, onInspect, onViewStore }: P
       <div ref={element} role="region" aria-label="Waypoint map" className="nearby-map absolute inset-0 z-0" data-placement={placement || ''} />
       <header ref={header} className="nearby-map-header relative z-10 shrink-0 space-y-2 border-b p-3 sm:p-4">
         <div className="flex items-center justify-between gap-2"><h2 className="flex items-center gap-2 text-lg font-extrabold text-slate-900"><MapPin size={20} />Nearby shops &amp; services</h2><div className="flex gap-2">{following && <button type="button" onClick={stopGuidance} aria-label="Stop live guidance" className="nearby-map-action"><Pause size={14} />Stop</button>}<button type="button" onClick={onClose} aria-label="Close services map" className="rounded-xl p-2 text-slate-700"><X size={22} /></button></div></div>
-        <div className="flex flex-wrap gap-2"><input aria-label="Search shops and services on map" value={query} maxLength={120} onChange={e => { setQuery(e.target.value); setFocusedId(''); }} placeholder="Search a shop or service" className="min-w-0 flex-1 rounded-xl border border-blue-200 bg-white px-3 py-2 text-sm text-slate-900" /><select aria-label="Nearby service radius" value={radius} onChange={e => setRadius(Number(e.target.value))} className="rounded-xl border border-blue-200 bg-white p-2 text-sm text-slate-900">{[5, 10, 25].map(km => <option key={km} value={km}>{km} km</option>)}</select><button type="button" onClick={locate} disabled={locating} className="flex items-center gap-2 rounded-xl bg-blue-600 px-3 py-2 text-xs font-semibold text-white"><LocateFixed size={16} />{locating ? 'Finding location…' : 'Use my location'}</button></div>
+        <div className="flex flex-wrap gap-2"><input aria-label="Search shops and services on map" value={query} maxLength={120} onChange={e => { setQuery(e.target.value); setFocusedId(''); }} placeholder="Search map" className="min-w-0 flex-1 rounded-xl border border-blue-200 bg-white px-3 py-2 text-sm text-slate-900" /><select aria-label="Nearby service radius" value={radius} onChange={e => setRadius(Number(e.target.value))} className="rounded-xl border border-blue-200 bg-white p-2 text-sm text-slate-900">{[5, 10, 25].map(km => <option key={km} value={km}>{km} km</option>)}</select><button type="button" onClick={locate} disabled={locating} aria-label={locating ? 'Finding location' : 'Use my location'} title="Use my location" className="nearby-map-locate flex items-center gap-2 rounded-xl bg-blue-600 px-3 py-2 text-xs font-semibold text-white"><LocateFixed size={16} aria-hidden="true" /><span>{locating ? 'Finding location…' : 'Use my location'}</span></button></div>
         {locationError && <p role="alert" className="text-xs leading-5 text-rose-700">{locationError}</p>}
-        <p role="status" data-map-summary="" className="text-xs text-slate-600">{directory.isPending?'Loading shops…':search.length>=2?`${shown.length} matching shops and services across all locations`:origin?`${shown.filter(p=>p.point).length} mapped places within ${radius} km`:`${shown.length} shops and services · search a name or choose your location`}{resolving.length>0?' · Finding shop areas…':''}{directory.data?.hasMore?' · Search by name to find more shops.':''}</p>
+        <p role="status" data-map-summary="" className="text-xs text-slate-600">{directory.isPending?'Loading shops…':search.length>=2?`${shown.length} matching shops and services across all locations`:origin?`${shown.filter(p=>p.point).length} mapped places within ${radius} km`:`${shown.length} shops and services`}{resolving.length>0?' · Finding shop areas…':''}{directory.data?.hasMore?' · Search by name to find more shops.':''}</p>
         {directory.isError&&<p role="alert" className="text-xs text-rose-700">Shops could not be loaded. <button type="button" className="font-bold underline" onClick={()=>{void directory.refetch();}}>Retry shops</button></p>}
         {servicesQuery.isError && !servicesQuery.data && <p role="alert" className="text-xs text-rose-700">Services could not be loaded. <button type="button" onClick={() => void servicesQuery.refetch()} className="font-bold underline">Retry services</button></p>}
         {!directory.isPending&&!directory.isError&&!servicesQuery.isPending&&!shown.length&&<p className="text-xs text-slate-600">{search.length>=2?'No matching shops or services. Try another name.':'No mapped places in this area. Search a shop name or increase the distance.'}</p>}
@@ -317,7 +318,10 @@ export default function NearbyServicesMap({ onClose, onInspect, onViewStore }: P
       <footer ref={footer} className="nearby-map-footer relative z-10 shrink-0 space-y-3 border-t p-3 sm:px-5">
         {focused?.store&&focused.precision!=='exact'&&<p data-approximate-shop="" role="status" className="text-xs leading-5 text-slate-600">{focused.point?'Approximate area from the shop’s public address. Ask the shop for its exact entrance before travelling.':locationFailures.includes(storeLocationKey(focused.store))?'The shop’s area could not be located. Open the shop for its address, or tap it to retry.':'This shop has not saved an exact map pin. Its public address is shown on the shop page.'}</p>}
         <div className="flex flex-wrap items-center justify-between gap-2"><div className="flex flex-wrap gap-2"><button type="button" onClick={() => beginPlacement('waypoint')} aria-pressed={placement === 'waypoint'} className="nearby-map-action"><Flag size={14} />{placement === 'waypoint' ? 'Cancel waypoint' : 'Set a waypoint'}</button><button type="button" onClick={() => beginPlacement('origin')} aria-pressed={placement === 'origin'} className="nearby-map-action"><Crosshair size={14} />{placement === 'origin' ? 'Cancel starting point' : 'Set starting point'}</button>{waypoint && <button type="button" onClick={clearWaypoint} className="nearby-map-action">Clear waypoint</button>}</div>
-          <div role="group" aria-label="Travel mode" className="nearby-travel-modes inline-flex rounded-xl border border-blue-200 p-1">{([{ value: 'walking', label: 'Walk', icon: Footprints }, { value: 'driving', label: 'Drive', icon: Car }] as const).map(item => <button type="button" key={item.value} aria-pressed={mode === item.value} onClick={() => { setMode(item.value); stopGuidance(); }} className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-bold"><item.icon size={14} />{item.label}</button>)}</div>
+          <div className="flex flex-wrap items-center gap-2">
+            <div role="group" aria-label="Travel mode" className="nearby-travel-modes inline-flex rounded-xl border border-blue-200 p-1">{([{ value: 'walking', label: 'Walk', icon: Footprints }, { value: 'driving', label: 'Drive', icon: Car }] as const).map(item => <button type="button" key={item.value} aria-pressed={mode === item.value} onClick={() => { setMode(item.value); stopGuidance(); }} className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-bold"><item.icon size={14} />{item.label}</button>)}</div>
+            <button type="button" aria-haspopup="dialog" onClick={() => setShowMapHelp(true)} className="nearby-map-learn-more">Learn more</button>
+          </div>
         </div>
         {waypoint && <section aria-label="Waypoint directions" className="space-y-2">
           <div className="flex flex-wrap items-start justify-between gap-2"><div className="min-w-0"><h3 className="flex items-center gap-2 text-sm font-extrabold text-blue-950"><Route size={17} />{arrived ? 'You have arrived' : routeState === 'loading' ? 'Finding your route…' : following ? tracking ? 'Follow the yellow trail' : 'Live guidance paused' : 'Route to'} <span className="truncate">{!arrived && destinationName}</span></h3>
@@ -331,8 +335,16 @@ export default function NearbyServicesMap({ onClose, onInspect, onViewStore }: P
             <details className="nearby-route-steps w-full"><summary className="flex w-fit cursor-pointer items-center gap-1 py-1 text-xs font-bold text-blue-700">All directions<ChevronDown size={13} /></summary><ol className="mt-2 max-h-32 space-y-2 overflow-y-auto border-l-2 border-yellow-400 pl-4 text-xs leading-5 text-slate-700">{route.steps.map((step, index) => <li key={index}>{step.instruction} <span className="text-slate-500">· {formatRouteDistance(step.distanceMeters)}</span></li>)}</ol></details>
           </div>}
         </section>}
-        <p className="nearby-map-privacy text-[10px] leading-4 text-slate-500">Your location stays out of PineVela storage. Public shop addresses use Photon / OpenStreetMap for approximate areas. Drawing routes shares selected points with Valhalla; opening Google Maps shares them with Google.</p>
       </footer>
     </div>
+    {showMapHelp && <DashboardOverlay aria-label="About map locations" onClose={() => setShowMapHelp(false)}
+      className="nearby-map-help fixed inset-0 flex items-center justify-center bg-slate-950/45 p-4 backdrop-blur-sm">
+      <section data-popup-card className="max-h-[80dvh] w-full max-w-sm space-y-4 overflow-y-auto rounded-2xl border p-5 shadow-xl">
+        <h2 className="text-lg font-bold">About map locations</h2>
+        <p className="text-sm leading-relaxed">PineVela doesn’t store your device location. Photon and OpenStreetMap use public shop addresses to show approximate areas.</p>
+        <p className="text-sm leading-relaxed">Drawing a route shares your selected points with Valhalla. Opening Google Maps shares those points with Google.</p>
+        <button type="button" className="pv-primary-action min-h-11 rounded-xl px-4 text-sm font-bold" onClick={() => setShowMapHelp(false)}>Close</button>
+      </section>
+    </DashboardOverlay>}
   </DashboardOverlay>;
 }

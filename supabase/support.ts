@@ -21,7 +21,7 @@ function text(value: unknown, label: string, max: number, min = 1) {
 }
 function email(value: unknown) { const s = text(value, 'a contact email', 254).toLowerCase(); if (!/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(s)) throw new ApiError(400, 'Enter a valid email address.'); return s; }
 export async function supportOperator(c: PoolClient) {
-  if (!(await c.query('select private.support_operator() as allowed')).rows[0].allowed) throw new ApiError(403, 'An active invited customer-service account is required.');
+  if (!(await c.query('select private.support_case_operator() as allowed')).rows[0].allowed) throw new ApiError(403, 'This account does not have access to the support inbox.');
 }
 const ticketSelect = `id,reference,subject,category,type,status,priority,requester_name as "requesterName",requester_email as "requesterEmail",
  requester_context_id as "requesterId",requester_kind as "requesterKind",assigned_to as "assignedTo",version,created_at as "createdAt",updated_at as "updatedAt",source`;
@@ -34,7 +34,7 @@ async function accessAudit(c: PoolClient, a: VerifiedActor, action: string, id: 
 async function recipients(c: PoolClient) {
   return (await c.query(`select m.context_id as id from private.support_memberships m join public.account_contexts x on x.id=m.context_id
    where m.status='active' and x.status='active' union select m.context_id from public.admin_memberships m
-   join public.account_contexts x on x.id=m.context_id where m.status='active' and x.status='active'`)).rows.map(r => r.id);
+   join public.account_contexts x on x.id=m.context_id where m.status='active' and m.slot in (1,4) and x.status='active'`)).rows.map(r => r.id);
 }
 async function caseAccess(c: PoolClient, a: VerifiedActor | null, id: string, accessToken?: unknown, operator = false, lock = false) {
   if (operator) await supportOperator(c);
@@ -52,6 +52,55 @@ export async function readSupportTicket(c: PoolClient, a: VerifiedActor | null, 
    where m.ticket_id=$1 and (not m.internal or $2) order by m.created_at,m.id`, [id, operator])).rows;
   return item;
 }
+
+type SupportContact = { id: string; reference: string; subject: string; requester_name: string; requester_email: string; requester_context_id: string | null };
+async function deliverRequesterMessage(c: PoolClient, a: VerifiedActor, item: SupportContact, messageId: string, message: string, title: string) {
+  await c.query(`insert into private.support_email_outbox(message_id,ticket_id,recipient_email,subject,body)values($1,$2,$3,$4,$5)`,
+    [messageId, item.id, item.requester_email, `PineVela · ${item.reference} · ${item.subject}`,
+      `Hello ${item.requester_name},\n\n${message}\n\nPineVela Customer Service\nReference: ${item.reference}\n\nReply through Help in PineVela to keep your case history together. Never share your password, room key, payment PIN or private administrator key.`]);
+  if (item.requester_context_id) await notify(c, [item.requester_context_id], {
+    category: 'support', title: `${title} · ${item.reference}`, message: message.slice(0, 500), sender: a.contextId, link: `/help?ticket=${item.id}`,
+  });
+}
+
+async function startSupportConversation(c: PoolClient, a: VerifiedActor, body: unknown) {
+  await supportOperator(c);
+  bodyFields(body, ['email', 'subject', 'body', 'requestKey']);
+  const input = body as Record<string, unknown>;
+  const contact = email(input.email), subject = text(input.subject, 'a subject', 160, 3);
+  const message = text(input.body, 'a message', 6000, 3), key = uuid(input.requestKey);
+  if (/[\r\n]/.test(subject)) throw new ApiError(400, 'Keep the subject on one line.');
+
+  const users = (await c.query<{ contextId: string; displayName: string; email: string }>(`select x.id as "contextId",p.display_name as "displayName",u.email
+    from auth.users u join public.profiles p on p.id=u.id join public.account_contexts x on x.auth_user_id=u.id
+    where lower(u.email)=$1 and u.email_confirmed_at is not null and not u.is_anonymous and u.deleted_at is null
+      and x.kind='primary' and x.status='active'
+    limit 2 for share of u,x`, [contact])).rows;
+  if (users.length !== 1) throw new ApiError(404, 'An active, verified PineVela user was not found for this email.');
+  const [recipient] = users;
+
+  await c.query('select pg_advisory_xact_lock(hashtextextended($1,0))', [`support-request:${recipient.contextId}`]);
+  const previous = (await c.query(`select t.id,t.source,t.subject,m.body,m.author_role,m.author_context_id
+    from private.support_tickets t join private.support_messages m on m.ticket_id=t.id and m.request_key=t.request_key
+    where t.requester_context_id=$1 and t.request_key=$2`, [recipient.contextId, key])).rows[0];
+  if (previous) {
+    if (previous.source !== '/customer-service' || previous.author_role !== 'admin' || previous.author_context_id !== a.contextId
+      || previous.subject !== subject || previous.body !== message) throw new ApiError(409, 'This submission key has already been used. Start a new conversation.');
+    return readSupportTicket(c, a, previous.id, undefined, true);
+  }
+
+  const item = (await c.query<SupportContact>(`insert into private.support_tickets(requester_context_id,requester_kind,requester_name,requester_email,
+    request_key,type,category,subject,source,status) values($1,'primary',$2,$3,$4,'question','other',$5,'/customer-service','awaiting_user')
+    returning id,reference,subject,requester_name,requester_email,requester_context_id`,
+  [recipient.contextId, recipient.displayName, recipient.email, key, subject])).rows[0];
+  const author = (await c.query('select display_name from public.profiles where id=$1', [a.authUserId])).rows[0].display_name;
+  const reply = (await c.query(`insert into private.support_messages(ticket_id,request_key,author_context_id,author_name,author_role,body)
+    values($1,$2,$3,$4,'admin',$5) returning id`, [item.id, key, a.contextId, author, message])).rows[0];
+  await event(c, item.id, a, 'created_by_support');
+  await deliverRequesterMessage(c, a, item, reply.id, message, 'New message from PineVela Support');
+  return readSupportTicket(c, a, item.id, undefined, true);
+}
+
 export async function createSupportTicket(c: PoolClient, a: VerifiedActor | null, body: any) {
   bodyFields(body, ['subject', 'body', 'category', 'type', 'source', 'requestKey', ...(a ? [] : ['name', 'email', 'accessToken', 'website'])]);
   if (body.website) throw new ApiError(400, 'This request could not be submitted.');
@@ -109,12 +158,8 @@ export async function replySupportTicket(c: PoolClient, a: VerifiedActor | null,
   await c.query(`update private.support_tickets set version=version+1,updated_at=clock_timestamp(),
    status=case when $2 then status when $3 then 'awaiting_user' else 'open' end where id=$1`, [id, internal, operator]);
   await event(c, id, a, internal ? 'internal_note' : 'reply');
-  if (operator && !internal) {
-    await c.query(`insert into private.support_email_outbox(message_id,ticket_id,recipient_email,subject,body)values($1,$2,$3,$4,$5)`,
-      [reply.id, id, item.requester_email, `PineVela · ${item.reference} · ${item.subject}`,
-        `Hello ${item.requester_name},\n\n${message}\n\nPineVela Customer Service\nReference: ${item.reference}\n\nReply through Help in PineVela to keep your case history together. Never share your password, room key, payment PIN or private administrator key.`]);
-    if (item.requester_context_id) await notify(c, [item.requester_context_id], { category: 'support', title: `Support replied · ${item.reference}`, message: message.slice(0, 500), sender: a!.contextId, link: `/help?ticket=${id}` });
-  } else if (!operator) await notify(c, await recipients(c), { category: 'support', title: `New follow-up · ${item.reference}`, message: item.subject, sender: a?.contextId, link: `/customer-service?ticket=${id}` });
+  if (operator && !internal) await deliverRequesterMessage(c, a!, item, reply.id, message, 'Support replied');
+  else if (!operator) await notify(c, await recipients(c), { category: 'support', title: `New follow-up · ${item.reference}`, message: item.subject, sender: a?.contextId, link: `/customer-service?ticket=${id}` });
   return readSupportTicket(c, a, id, body.accessToken, operator);
 }
 export async function updateSupportTicket(c: PoolClient, a: VerifiedActor | null, id: string, body: any, operator = false) {
@@ -194,7 +239,7 @@ export function installSupport(app: Express, auth: SupabaseAuth) {
   app.post('/api/support/tickets/:id/replies', auth.require(), guard, route(async (req, res) => { budget(req, 'support-reply'); return res.json(await db.authorizedSystem(req.actor, [req.actor.kind], c => replySupportTicket(c, req.actor, req.params.id, req.body))); }));
   app.patch('/api/support/tickets/:id', auth.require(), guard, route(async (req, res) => res.json(await db.authorizedSystem(req.actor, [req.actor.kind], c => updateSupportTicket(c, req.actor, req.params.id, req.body)))));
 
-  app.get('/api/customer-service/tickets', auth.require(['primary', 'admin']), guard, route(async (req, res) => {
+  app.get('/api/customer-service/tickets', auth.require(['primary', 'admin'], 'support'), guard, route(async (req, res) => {
     if (Object.keys(req.query).some(k => !['status', 'category', 'search', 'page'].includes(k))) throw new ApiError(400, 'Unsupported queue filter.');
     const status = req.query.status || '', category = req.query.category || '', search = req.query.search || '', page = Number(req.query.page || 0);
     if (typeof search !== 'string' || search.length > 120 || typeof status !== 'string' || typeof category !== 'string' || status && !Object.hasOwn(SUPPORT_STATUSES, status) || category && !Object.hasOwn(SUPPORT_CATEGORIES, category) || !Number.isSafeInteger(page) || page < 0 || page > 10000) throw new ApiError(400, 'Choose valid filters.');
@@ -208,10 +253,16 @@ export function installSupport(app: Express, auth: SupabaseAuth) {
       return { tickets: rows.slice(0, 25), hasMore: rows.length > 25, members, emailConfigured: !!supportMailConfiguration() };
     }));
   }));
-  app.get('/api/customer-service/tickets/:id', auth.require(['primary', 'admin']), guard, route(async (req, res) => res.json(await db.authorizedRead(req.actor, ['primary', 'admin'], c => readSupportTicket(c, req.actor, req.params.id, undefined, true)))));
-  app.post('/api/customer-service/tickets/:id/replies', auth.require(['primary', 'admin']), guard, route(async (req, res) => { budget(req, 'agent-reply', 100); const item = await db.authorizedSystem(req.actor, ['primary', 'admin'], c => replySupportTicket(c, req.actor, req.params.id, req.body, true)); void flush(); return res.json(item); }));
-  app.patch('/api/customer-service/tickets/:id', auth.require(['primary', 'admin']), guard, route(async (req, res) => res.json(await db.authorizedSystem(req.actor, ['primary', 'admin'], c => updateSupportTicket(c, req.actor, req.params.id, req.body, true)))));
-  app.post('/api/customer-service/tickets/:id/retry-email', auth.require(['primary', 'admin']), guard, route(async (req, res) => {
+  app.post('/api/customer-service/tickets', auth.require(['admin'], 'support'), guard, route(async (req, res) => {
+    budget(req, 'start-support-conversation', 10);
+    const result = await db.authorizedSystem(req.actor, ['admin'], c => startSupportConversation(c, req.actor, req.body));
+    void flush();
+    return res.status(201).json(result);
+  }));
+  app.get('/api/customer-service/tickets/:id', auth.require(['primary', 'admin'], 'support'), guard, route(async (req, res) => res.json(await db.authorizedRead(req.actor, ['primary', 'admin'], c => readSupportTicket(c, req.actor, req.params.id, undefined, true)))));
+  app.post('/api/customer-service/tickets/:id/replies', auth.require(['primary', 'admin'], 'support'), guard, route(async (req, res) => { budget(req, 'agent-reply', 100); const item = await db.authorizedSystem(req.actor, ['primary', 'admin'], c => replySupportTicket(c, req.actor, req.params.id, req.body, true)); void flush(); return res.json(item); }));
+  app.patch('/api/customer-service/tickets/:id', auth.require(['primary', 'admin'], 'support'), guard, route(async (req, res) => res.json(await db.authorizedSystem(req.actor, ['primary', 'admin'], c => updateSupportTicket(c, req.actor, req.params.id, req.body, true)))));
+  app.post('/api/customer-service/tickets/:id/retry-email', auth.require(['primary', 'admin'], 'support'), guard, route(async (req, res) => {
     bodyFields(req.body, []); budget(req, 'support-email-retry', 20);
     await db.authorizedSystem(req.actor, ['primary', 'admin'], async c => { await caseAccess(c, req.actor, req.params.id, undefined, true, true);
       await c.query(`update private.support_email_outbox set status='queued',attempts=0,available_at=clock_timestamp(),last_error=null where ticket_id=$1 and status='failed'`, [req.params.id]); });

@@ -193,13 +193,13 @@ export function installHousing(app:Express,auth:SupabaseAuth) {
         managerVerificationStatus:row.physical_registration_status,managerVerificationNotes:row.physical_registration_notes};
     return res.json({success:true,hostel});
   }));
-  app.get('/api/room-keys',auth.require(['manager','admin','staff']),route(async (req,res) => res.json(await auth.db.authorizedSystem(req.actor,['manager','admin','staff'],
+  app.get('/api/room-keys',auth.require(['manager','admin','staff'], 'housing'),route(async (req,res) => res.json(await auth.db.authorizedSystem(req.actor,['manager','admin','staff'],
     c => keyRows(c,req.actor,req.query.hostelId === undefined ? undefined : uuid(req.query.hostelId))))));
-  app.post('/api/hostels/:id/generate-room-keys',auth.require(['manager','admin']),route(async (req,res) => {
+  app.post('/api/hostels/:id/generate-room-keys',auth.require(['manager','admin'], 'housing'),route(async (req,res) => {
     const keys = await auth.db.authorizedSystem(req.actor,['manager','admin'],c => generateRoomKeys(c,req.actor,uuid(req.params.id)));
     return res.json({success:true,count:keys.length,generatedKeys:keys});
   }));
-  app.post('/api/room-keys/:id/release',auth.require(['manager','admin']),route(async (req,res) => {
+  app.post('/api/room-keys/:id/release',auth.require(['manager','admin'], 'housing'),route(async (req,res) => {
     const room = await auth.db.authorizedSystem(req.actor,['manager','admin'],c => releaseResidentRoom(c,req.actor,uuid(req.params.id),req.body?.confirm));
     return res.json({success:true,room,message:'Room allocation ended, resident portal revoked and replacement key generated.'});
   }));

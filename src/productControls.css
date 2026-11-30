@@ -32,6 +32,93 @@ html[data-theme][data-appearance="product"] [data-portal-navigation]:not([data-c
   color: var(--pv-on-action, #001d3d);
   border-color: var(--pv-navigation-selection-edge, #ffd60a);
 }
+
+/* Product actions share the catalog's rounded material. Keep role navigation,
+   semantic colors, pill-shaped controls and specialized widgets intact. */
+html[data-theme][data-appearance="product"]:not([data-auth-page="true"]) :is(button, a[href], input[type="submit"]):is(
+  .pv-primary-action, .pv-secondary-action,
+  button[class~="rounded-lg"], button[class~="rounded-xl"], button[class~="rounded-2xl"],
+  a[class~="rounded-lg"], a[class~="rounded-xl"], a[class~="rounded-2xl"]
+):not(:where(
+  [class~="rounded-full"], [role="switch"], [data-avatar-preset], [data-plan-card], [data-page-tabs],
+  .user-market-category, .home-catalog-switcher *, .theme-preference *, [data-portal-navigation] *
+)) {
+  border-radius: var(--pv-product-button-radius, 14px);
+}
+
+html[data-theme][data-appearance="product"]:not([data-auth-page="true"]) :is(button, a[href]):is(
+  .pv-secondary-action,
+  :is([class~="rounded-lg"], [class~="rounded-xl"], [class~="rounded-2xl"]):is(
+    [class~="bg-white"], [class~="bg-white/80"], [class~="bg-white/90"], [class~="bg-slate-50"],
+    [class~="bg-slate-100"], [class~="bg-blue-50"], [class~="bg-blue-100"]
+  )
+):not(:where(
+  [aria-pressed="true"], [aria-current], [role="switch"], [data-avatar-preset], [data-plan-card], [data-page-tabs],
+  .pv-primary-action, .pv-merchant-join, .market-card-favorite, .home-catalog-switcher *, .theme-preference *,
+  [data-portal-navigation] *, [class~="rounded-full"], [class*="text-rose-"], [class*="text-red-"],
+  [class*="text-emerald-"], [class*="text-green-"], [class*="text-orange-"], [class*="text-amber-"]
+)) {
+  background-image: linear-gradient(150deg, var(--pv-chrome-surface), var(--pv-secondary));
+  border-color: var(--pv-field-edge);
+  box-shadow: inset 0 0 0 1px var(--pv-edge), 0 2px 5px var(--pv-brand-shadow);
+}
+
+/* Only the content of the other account portals opts into these mobile tiles. */
+@media (width < 1024px) and (forced-colors: none) {
+  [data-mobile-product-icons] svg.lucide {
+    --pv-mobile-icon-color: #327fc9, #084c86;
+  }
+  [data-mobile-product-icons] svg:is(.lucide-bell, .lucide-megaphone, .lucide-calendar, .lucide-calendar-check, .lucide-star) {
+    --pv-mobile-icon-color: #ffe354, #ffbe0a;
+    --pv-mobile-icon-ink: #162130;
+  }
+  [data-mobile-product-icons] svg:is(.lucide-settings, .lucide-sliders-horizontal, .lucide-circle-help,
+    .lucide-circle-question-mark, .lucide-clipboard-list, .lucide-message-square, .lucide-shield-check, .lucide-ellipsis) {
+    --pv-mobile-icon-color: #7366d8, #4339a2;
+  }
+  [data-mobile-product-icons] svg:is(.lucide-building, .lucide-building-2, .lucide-map-pin, .lucide-key,
+    .lucide-key-round, .lucide-wrench, .lucide-trending-up, .lucide-users, .lucide-users-round) {
+    --pv-mobile-icon-color: #158f79, #006053;
+  }
+  [data-mobile-product-icons] svg:is(.lucide-heart, .lucide-store, .lucide-shopping-bag, .lucide-package,
+    .lucide-briefcase, .lucide-briefcase-business, .lucide-clock, .lucide-history) {
+    --pv-mobile-icon-color: #d26468, #952d44;
+  }
+  [data-mobile-product-icons] [data-mobile-product-icon] {
+    --pv-mobile-icon-color: #158f79, #006053;
+    --pv-mobile-icon-sizing: border-box;
+    --pv-mobile-icon-padding: 0px;
+    --pv-mobile-icon-radius: 16px;
+  }
+
+  html[data-theme][data-appearance="product"] [data-mobile-product-icons] :is(
+    [data-mobile-product-icon],
+    :is(h1, h2, h3, h4, legend) > svg.lucide:first-child,
+    :is(h1, h2, h3, h4, legend) > span:first-child > svg.lucide:first-child,
+    :is(button, a[href]):not(:where(
+      :disabled, [aria-disabled="true"], [aria-busy="true"], [aria-pressed="true"], [aria-selected="true"],
+      [aria-current], [aria-expanded="true"], [role="switch"], [data-avatar-preset], [data-plan-card],
+      .pv-primary-action, [class*="text-rose-"], [class*="text-red-"]
+    )) > svg.lucide:first-child
+  ):not(:where(
+    [data-portal-navigation] *, .theme-preference *, [role="alert"] *, [role="status"] *,
+    .lucide-x, .lucide-check, .lucide-plus, .lucide-log-out, .lucide-loader-circle,
+    .lucide-chevron-down, .lucide-chevron-left, .lucide-chevron-right, .lucide-arrow-left
+  )) {
+    box-sizing: var(--pv-mobile-icon-sizing, content-box);
+    flex-shrink: 0;
+    padding: var(--pv-mobile-icon-padding, 4px);
+    color: var(--pv-mobile-icon-ink, #fff) !important;
+    background: radial-gradient(ellipse at 24% 0%, rgb(255 255 255 / .27), transparent 65%),
+      linear-gradient(140deg, var(--pv-mobile-icon-color));
+    border-radius: var(--pv-mobile-icon-radius, 8px);
+    box-shadow: inset 0 1px 1px rgb(255 255 255 / .35), 0 0 0 2px rgb(139 163 210 / .22);
+  }
+  html[data-theme][data-appearance="product"] [data-mobile-product-icons] [data-mobile-product-icon] > svg {
+    color: inherit !important;
+  }
+}
+
 @media (forced-colors: active) {
   html[data-theme][data-appearance="product"] [data-portal-navigation]:not([data-curved-navigation], [data-portal-navigation="sidebar"]) :is(button, a)[aria-current="page"],
   html[data-theme][data-appearance="product"] [data-portal-navigation="mobile"]:not([data-curved-navigation]) [data-navigation-id="more"][aria-expanded="true"],

@@ -92,13 +92,15 @@ try {
   for (const action of ['assign','accept-assignment','staff-decline','staff-reschedule','approve-reschedule','decline-reschedule','staff-complete','student-confirm','manager-close']) await request(`/api/issue-reports/${enrollmentId}/${action}`,401,{method:'POST',headers:{'content-type':'application/json'},body:'{}'});
   await request('/api/staff/invitations',401);
   await request('/api/staff/profile',401,{method:'PUT',headers:{'content-type':'application/json'},body:'{}'});
-  for (const endpoint of ['/api/staff',`/api/staff/invitations/${enrollmentId}/rotate`,'/api/staff/resign','/api/staff/quit']) await request(endpoint,401,{method:'POST',headers:{'content-type':'application/json'},body:'{}'});
+  for (const endpoint of ['/api/staff',`/api/staff/invitations/${enrollmentId}/rotate`]) await request(endpoint,401,{method:'POST',headers:{'content-type':'application/json'},body:'{}'});
   for (const endpoint of [`/api/staff/${enrollmentId}`,`/api/staff/invitations/${enrollmentId}`]) await request(endpoint,401,{method:'DELETE'});
   await request(`/api/staff/${enrollmentId}`,401,{method:'PUT',headers:{'content-type':'application/json'},body:'{}'});
   await request('/api/staff-reviews',401);
-  for (const endpoint of ['/api/staff-reviews','/api/staff-bargains',`/api/staff-bargains/${enrollmentId}/manager-response`,`/api/staff-bargains/${enrollmentId}/staff-decision`])
-    await request(endpoint,401,{method:'POST',headers:{'content-type':'application/json'},body:'{}'});
-  await request(`/api/staff-bargains/${enrollmentId}/manager-response`,403,{method:'POST',headers:{origin:'https://cross-site.invalid','content-type':'application/json'},body:'{}'});
+  await request('/api/staff-reviews',401,{method:'POST',headers:{'content-type':'application/json'},body:'{}'});
+  await request('/api/staff-reviews',403,{method:'POST',headers:{origin:'https://cross-site.invalid','content-type':'application/json'},body:'{}'});
+  await request('/api/staff-bargains',401);
+  for (const endpoint of ['/api/staff-bargains',`/api/staff-bargains/${enrollmentId}/manager-response`,`/api/staff-bargains/${enrollmentId}/staff-decision`,'/api/staff/resign','/api/staff/quit'])
+    await request(endpoint,404,{method:'POST',headers:{'content-type':'application/json'},body:'{}'});
   for (const endpoint of ['/api/meetings','/api/meetings/participants?hostelId='+enrollmentId]) await request(endpoint,401);
   await request('/api/meetings',401,{method:'POST',headers:{'content-type':'application/json'},body:'{}'});
   await request(`/api/meetings/${enrollmentId}`,401,{method:'PUT',headers:{'content-type':'application/json'},body:'{}'});
@@ -137,7 +139,7 @@ try {
   await request('/api/digital-market/products',403,{method:'POST',headers:{origin:'https://cross-site.invalid','content-type':'application/json'},body:'{}'});
   for (const action of ['inspect','signup','resend','verify']) await request(`/api/auth/staff-invitations/${action}`,404,{method:'POST',headers:{'content-type':'application/json'},body:'{}'});
   await request('/api/auth/staff-invitations/signup',403,{method:'POST',headers:{origin:'https://cross-site.invalid','content-type':'application/json'},body:'{}'});
-  for (const endpoint of ['/api/staff','/api/issue-reports','/api/staff-bargains','/api/board-requests','/api/activities']) await request(endpoint,401);
+  for (const endpoint of ['/api/staff','/api/issue-reports','/api/board-requests','/api/activities']) await request(endpoint,401);
   for (const endpoint of ['/api/hostels/register','/api/manager/secret-key/issue','/api/manager/secret-key/petition','/api/auth/register-manager','/api/auth/register-manager-account','/api/manager-verifications/submit']) await request(endpoint,401,{method:'POST',headers:{'content-type':'application/json'},body:'{}'});
   for (const endpoint of ['/api/admin/verification-inspections','/api/verification-inspections','/api/verification-team/my-inspections','/api/verification-teams','/api/verification-team/me','/api/manager-verifications','/api/manager-requests','/api/admin/hostels','/api/manager/residence-registration','/api/hostel-verifications','/api/manager/my-hostel','/api/room-keys','/api/manager/secret-key','/api/admin/manager-key-petitions','/api/admin/manager-request-keys']) await request(endpoint,401);
   for (const endpoint of ['/api/admin/dispatch-verification-team',`/api/verification-team/inspections/${enrollmentId}/submit-report`]) await request(endpoint,401,{method:'POST',headers:{'content-type':'application/json'},body:'{}'});

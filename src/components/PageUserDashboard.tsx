@@ -9,6 +9,7 @@ import AppearanceSettings from './AppearanceSettings';
 import AccountErasureSettings from './AccountErasureSettings';
 import PineVelaCompanion from './PineVelaCompanion';
 import { isMarketService } from '../../marketListingAvailability';
+import { CATALOG_SEARCH_LENGTH } from '../../catalogFilters';
 import { activateOnKeyboard } from '../lib/keyboardActivation';
 
 import { useQuery } from '@tanstack/react-query';
@@ -24,7 +25,6 @@ CheckCircle,
 CheckCircle2,
 ChevronRight,
 Clock,
-ClipboardList,
 Compass,
 Copy,
 Eye,
@@ -43,6 +43,7 @@ Package,
 Phone,
 Plus,
 RefreshCw,
+Search,
 Send,
 Settings,
 ShieldAlert,
@@ -89,6 +90,9 @@ import MarketItemCard,{ getServiceActionLabel, type MarketProductItem } from './
 import MarketPriceOptions from './MarketPriceOptions';
 import PurchaseCard from './PurchaseCard';
 import ResidentPinReset from './ResidentPinReset';
+import MarketCategoryRail from './MarketCategoryRail';
+import MarketOfferCarousel from './MarketOfferCarousel';
+import UserMarketServices, { serviceDirectoryUrl } from './UserMarketServices';
 import MarketplaceFilters from './MarketplaceFilters';
 import MarketplaceInbox from './MarketplaceInbox';
 import ReportButton from './ReportButton';
@@ -99,6 +103,7 @@ import NearbyServicesMap from './LazyNearbyServicesMap';
 import { readDashboardSnapshot, saveDashboardSnapshot } from '../lib/dashboardSnapshot';
 import { currentSessionGeneration } from '../lib/session';
 import { useDashboardScroll } from '../hooks/useDashboardScroll';
+import { useCatalogChromeInsets, usePinnedCatalogChrome } from '../hooks/useCatalogChromeInsets';
 import UserCatalogSwitcher from './UserCatalogSwitcher';
 import CustomerWishlist from './CustomerWishlist';
 import { isWishlistLink, validWishId, WISHLIST_NOTICE } from '../../marketWishlist';
@@ -116,6 +121,7 @@ import SupabaseResidentActivation from './SupabaseResidentActivation';
 import SupabaseSellerRegistration from './SupabaseSellerRegistration';
 import UserAvatarSelector,{ renderAvatarGraphic } from './UserAvatarSelector';
 import '../userDashboard.css';
+import '../userAccountApp.css';
 
 export interface PageUserDashboardProps {
   initialTab?: 'home' | 'notifications' | 'options' | 'overview' | 'issues' | 'announcements' | 'settings' | 'register-resident' | 'login-room' | 'digital-market';
@@ -159,6 +165,7 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
   const listingId = useMatch('/user/dashboard/items/:listingId')?.params.listingId;
   const storeId = useMatch('/user/dashboard/stores/:storeId')?.params.storeId;
   const merchantPage = Boolean(useMatch('/user/dashboard/merchant'));
+  const serviceDirectory = Boolean(useMatch('/user/dashboard/services'));
   const openListing = (product: { id: string }) => { setShowNearbyServices(false); navigate(listingPage(product.id, true)); };
   const openStore = (id: string, message = false) => { setShowNearbyServices(false); navigate(`${storePage(id, true)}${message ? '?message=1' : ''}`); };
   const goBackFromMarket = () => { if (Number(window.history.state?.idx) > 0) navigate(-1); else navigate('/user/dashboard', { replace: true }); };
@@ -170,7 +177,7 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
   const [dashboardTab, setActiveTab] = useState<'home' | 'notifications' | 'options' | 'overview' | 'issues' | 'announcements' | 'settings' | 'register-resident' | 'login-room' | 'digital-market'>(
     (queryTab || initialTab) === 'register-resident' ? 'home' : queryTab || initialTab || (isMerchantUser ? 'digital-market' : 'home')
   );
-  const activeTab = listingId ? 'listing' : storeId ? 'store' : merchantPage ? 'merchant' : dashboardTab;
+  const activeTab = listingId ? 'listing' : storeId ? 'store' : merchantPage ? 'merchant' : serviceDirectory ? 'services' : dashboardTab;
   const [homeFilterType, setHomeFilterType] = useState<'hostels' | 'market'>('market');
   const [showManagerCard, setShowManagerCard] = useState(false);
   const [purchasesVisitedFor, setPurchasesVisitedFor] = useState<string|undefined>();
@@ -331,6 +338,7 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
 
   // Catalog filtering, price range slider & Buying modal
   const [catalogSearch, setCatalogSearch] = useState<string>('');
+  const [residenceSearch, setResidenceSearch] = useState('');
   const [catalogCategory, setCatalogCategory] = useState<string>('All');
 
   const [minPriceFilter, setMinPriceFilter] = useState<number>(0);
@@ -442,7 +450,7 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
 
   useEffect(() => {
     setShowWelcomePopup(false);
-    if (user?.id && !listingId && !storeId && !merchantPage && !searchParams.has('residence') && !searchParams.has('marketItem') && !searchParams.has('marketStore')) {
+    if (user?.id && !listingId && !storeId && !merchantPage && !serviceDirectory && !searchParams.has('residence') && !searchParams.has('marketItem') && !searchParams.has('marketStore')) {
       return watchWelcomePopup(user.id, setShowWelcomePopup);
     }
   }, [user?.id]);
@@ -495,10 +503,18 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
 
   // Catalog selection for the home tab
   const [visitedCatalogs, setVisitedCatalogs] = useState({ market: true, hostels: false });
+  const marketHome = activeTab === 'home' && homeFilterType === 'market';
+  const selectCatalogCategory = (category: string) => {
+    if (category === 'Services') {
+      setShowPriceFilterPanel(false);
+      navigate(serviceDirectoryUrl(catalogSearch));
+    } else setCatalogCategory(category);
+  };
   const marketFeed = usePublicMarket({ search: catalogSearch, category: catalogCategory, sort: priceSortOption,
-    min: minPriceFilter, max: maxPriceFilter, available: true }, activeTab === 'home' && homeFilterType === 'market');
-  const residenceFeed = usePublicResidences('', undefined, activeTab === 'home' && homeFilterType === 'hostels');
+    min: minPriceFilter, max: maxPriceFilter, available: true }, marketHome);
+  const residenceFeed = usePublicResidences(residenceSearch, undefined, activeTab === 'home' && homeFilterType === 'hostels');
   const filteredProducts = marketFeed.items, filteredHostels = residenceFeed.items;
+  const itemCards = React.useMemo(() => filteredProducts.filter(item => !isMarketService(item)), [filteredProducts]);
   useMarketSearchCount(user?.role === 'user' ? user.id : undefined, catalogSearch, marketFeed.searchText,
     filteredProducts, activeTab === 'home' && homeFilterType === 'market' && marketFeed.query.isSuccess);
   useEffect(() => { setShowCustomerWishlist(false); }, [user?.id]);
@@ -533,7 +549,24 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
   }, [user?.id]);
 
   const mainScrollRef = React.useRef<HTMLDivElement>(null);
-  useDashboardScroll(mainScrollRef, user?.id, listingId ? `listing:${listingId}` : storeId ? `store:${storeId}` : activeTab === 'home' ? `home:${homeFilterType}` : activeTab, !loadingData);
+  const marketChromeRef = useRef<HTMLDivElement>(null);
+  const dashboardReady = activeTab === 'home' || !loadingData || issueReports.length > 0;
+  useDashboardScroll(mainScrollRef, user?.id, listingId ? `listing:${listingId}` : storeId ? `store:${storeId}` : activeTab === 'home' ? `home:${homeFilterType}` : activeTab, dashboardReady);
+  const pinnedCatalogChrome = usePinnedCatalogChrome() && activeTab === 'home';
+  useCatalogChromeInsets(mainScrollRef, marketChromeRef, activeTab === 'home', pinnedCatalogChrome);
+
+  const selectCategoryShortcut = (category: string) => {
+    if (category !== 'Services') {
+      selectCatalogCategory(category);
+      return;
+    }
+    const shelf = document.getElementById('user-market-services');
+    if (!shelf) return;
+    shelf.focus({ preventScroll: true });
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+      || document.documentElement.dataset.nativeMotion === 'reduced';
+    shelf.scrollIntoView({ block: 'start', inline: 'nearest', behavior: reduced ? 'instant' : 'smooth' });
+  };
 
   const scrollToSection = (id: string, sectionKey: string) => {
     if (sectionKey === 'market') setHomeFilterType('market');
@@ -572,7 +605,7 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
     const signal=anySignal([request.controller.signal,timeoutSignal(30000)]);
     setDashboardRefreshing(true);
     if(!isSilent){setLoadingData(!readDashboardSnapshot('primary',accountId));setDashboardLoadError('');}
-    const failedMessage='Some account information could not load. Your connection may be slow or temporarily unavailable. Retry to refresh it.';
+    const failedMessage = 'Some account details couldn’t load.';
     const read=async(url:string,save:(data:any)=>void,opensDashboard=false)=>{
       try{
         const data=await apiFetch(url,{signal});if(!current())return false;
@@ -1142,10 +1175,52 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
     }
   };
 
-  if (loadingData && issueReports.length === 0) return <RouteSkeleton />;
+  if (!dashboardReady) return <RouteSkeleton />;
+
+  const dashboardNotice = dashboardLoadError && (
+    <section className="user-dashboard-notice" aria-label="Account connection">
+      <p role="status"><AlertCircle size={16} aria-hidden="true" />{dashboardRefreshing ? 'Refreshing account details…' : dashboardLoadError}</p>
+      <button type="button" className="pv-secondary-action" disabled={dashboardRefreshing}
+        onClick={() => void loadStudentData(true)}>Retry</button>
+    </section>
+  );
+
+  const catalogChrome = (
+    <div className="user-market-chrome" data-catalog-chrome={homeFilterType} ref={marketChromeRef}>
+      <div className="user-market-controls">
+        <div className="user-home-toolbar">
+          <UserCatalogSwitcher value={homeFilterType} onChange={setHomeFilterType} />
+          {user?.role === 'user' && <button type="button" className="user-wishlist-button wishlist-action" aria-label="Customer wishlist" title="Customer wishlist" onClick={() => setShowCustomerWishlist(true)}>
+            <Heart size={18} aria-hidden="true" /><span>Wishlist</span>
+          </button>}
+        </div>
+        <div className="user-catalog-search">
+          <div className="user-market-search" hidden={homeFilterType !== 'market'}>
+            <MarketplaceFilters compactCatalog onNearbyServices={() => setShowNearbyServices(true)} catalogSearch={catalogSearch} setCatalogSearch={setCatalogSearch}
+              catalogCategory={catalogCategory} setCatalogCategory={selectCatalogCategory}
+              minPriceFilter={minPriceFilter} setMinPriceFilter={setMinPriceFilter}
+              maxPriceFilter={maxPriceFilter} setMaxPriceFilter={setMaxPriceFilter}
+              priceSortOption={priceSortOption} setPriceSortOption={setPriceSortOption}
+              showPriceFilterPanel={activeTab === 'home' && homeFilterType === 'market' && showPriceFilterPanel} setShowPriceFilterPanel={setShowPriceFilterPanel}
+              itemCount={itemCards.length} hasMore={marketFeed.query.hasNextPage} />
+          </div>
+          <div className="user-residence-search" hidden={homeFilterType !== 'hostels'}>
+            <label className="market-search-field relative block w-full">
+              <Search size={17} aria-hidden="true" />
+              <input type="search" aria-label="Search residences" placeholder="Search residences by name or area…" maxLength={CATALOG_SEARCH_LENGTH}
+                value={residenceSearch} onChange={event => setResidenceSearch(event.currentTarget.value)} />
+            </label>
+          </div>
+        </div>
+      </div>
+      <div className="user-market-category-tray" hidden={homeFilterType !== 'market'}>
+        <MarketCategoryRail value={catalogCategory} onChange={selectCategoryShortcut} />
+      </div>
+    </div>
+  );
 
   return (
-    <div data-dashboard-shell data-market-detail-route={Boolean(listingId) || undefined} data-navigation-layout={isSidebarCompact ? 'compact' : 'sidebar'} className="user-dashboard page-canvas min-h-screen h-screen flex flex-col lg:flex-row text-slate-800 overflow-hidden font-sans relative">
+    <div data-dashboard-shell data-pinned-catalog-chrome={pinnedCatalogChrome || undefined} data-user-catalog-home={activeTab === 'home' || undefined} data-market-detail-route={Boolean(listingId) || undefined} data-navigation-layout={isSidebarCompact ? 'compact' : 'sidebar'} className="user-dashboard page-canvas min-h-screen h-screen flex flex-col lg:flex-row text-slate-800 overflow-hidden font-sans relative">
       {/* Toast Notification */}
       <AnimatePresence>
         {toastMessage && (
@@ -1162,18 +1237,17 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
         )}
       </AnimatePresence>
 
-      <UserDashboardNavigation items={navItems} activeTab={activeTab} onSelect={handleNavClick}
+      <UserDashboardNavigation items={navItems} activeTab={serviceDirectory ? 'home' : activeTab} onSelect={handleNavClick}
         isSidebarCompact={isSidebarCompact} onLayoutChange={setIsSidebarCompact} profile={currentUser}
         hostelName={user?.hostelName} unreadCount={unreadNotificationsCount} badgeFor={tabUnreadCount}
         onSignOut={() => setShowSignoutConfirmModal(true)} />
 
+      {pinnedCatalogChrome && <><div className="user-catalog-safe-area" aria-hidden="true" />{catalogChrome}</>}
+
       {/* MAIN CONTENT AREA */}
       <main ref={mainScrollRef} data-dashboard-view={activeTab} className={`user-dashboard-content hide-scrollbar flex-1 p-6 pb-28 lg:px-10 lg:pb-10 space-y-8 overflow-y-auto h-full relative z-10 lg:pt-10`}>
 
-        {(dashboardLoadError)&&<section role="alert" className="space-y-3 rounded-2xl border border-blue-200 bg-[var(--pv-panel)] p-5 text-[var(--pv-text)]">
-          <h2 className="text-lg font-semibold">Could not refresh your dashboard</h2><p className="text-sm">{dashboardLoadError}</p>
-          <button type="button" disabled={dashboardRefreshing} onClick={()=>void loadStudentData(false)} className="min-h-11 rounded-xl bg-blue-700 px-5 font-semibold text-white disabled:opacity-60">{dashboardRefreshing?'Refreshing…':'Retry dashboard'}</button>
-        </section>}
+        {activeTab !== 'home' && dashboardNotice}
 
         {listingId && (listing.isPending ? <p role="status" className="p-8">Loading listing…</p>
           : listing.isError ? <section role="alert" className="market-page-section"><p>This listing could not load.</p><button type="button" className="market-text-button" onClick={() => void listing.refetch()}>Try again</button></section>
@@ -1196,6 +1270,14 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
           <MarketStorefront key={storeId} storeId={storeId} initialMessage={searchParams.get('message') === '1'} onInspect={openListing} />
         </section>}
 
+        {serviceDirectory && <UserMarketServices mode="directory" search={searchParams.get('q') ?? ''} onBack={goBackFromMarket}
+          onSearch={value => setSearchParams(previous => {
+            const next = new URLSearchParams(previous);
+            if (value) next.set('q', value); else next.delete('q');
+            return next;
+          }, { replace: true })}
+          wishlist={wishlist} onToggleFavorite={toggleFavorite} onInspect={openListing} />}
+
         {merchantPage && <section className="market-merchant-page" data-registration-status={merchantStatus} aria-label="Merchant account">
           <header className="market-page-heading"><button type="button" className="market-back-button" onClick={goBackFromMarket}><ArrowLeft size={20} />Back</button><span>PineVela Merchant</span></header>
           <div className="market-merchant-intro">
@@ -1211,51 +1293,42 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
         {/* Retain visited catalogue DOM so navigating back reuses decoded photos.
             Data still refreshes normally, including hidden panels and removals. */}
           <div key={user?.id} hidden={activeTab !== 'home'} data-home-catalog={homeFilterType} className="user-home-content space-y-8 relative z-10">
-            <div className="user-home-toolbar">
-              <UserCatalogSwitcher value={homeFilterType} onChange={setHomeFilterType} />
-              {user?.role === 'user' && <button type="button" className="user-wishlist-button wishlist-action" aria-label="Customer wishlist" title="Customer wishlist" onClick={() => setShowCustomerWishlist(true)}>
-                <ClipboardList size={18} aria-hidden="true" /><span>Wishlist</span>
-              </button>}
-            </div>
+            {!pinnedCatalogChrome && catalogChrome}
+            {activeTab === 'home' && dashboardNotice}
 
             {/* Pinevela Digital Marketplace Section */}
             {(visitedCatalogs.market || homeFilterType === 'market') && (
               <div key="market" hidden={homeFilterType !== 'market'} id="home-market-section" className="user-market-panel user-catalog-panel bg-transparent border-0 rounded-3xl p-0 shadow-none space-y-6">
-                  <MarketplaceFilters compactCatalog onNearbyServices={() => setShowNearbyServices(true)} catalogSearch={catalogSearch} setCatalogSearch={setCatalogSearch}
-                    catalogCategory={catalogCategory} setCatalogCategory={setCatalogCategory}
-                    minPriceFilter={minPriceFilter} setMinPriceFilter={setMinPriceFilter}
-                    maxPriceFilter={maxPriceFilter} setMaxPriceFilter={setMaxPriceFilter}
-                    priceSortOption={priceSortOption} setPriceSortOption={setPriceSortOption}
-                    showPriceFilterPanel={activeTab === 'home' && homeFilterType === 'market' && showPriceFilterPanel} setShowPriceFilterPanel={setShowPriceFilterPanel}
-                    itemCount={filteredProducts.length} hasMore={marketFeed.query.hasNextPage} />
+                  <UserMarketServices mode="shelf" enabled={marketHome} search={catalogSearch} sort={priceSortOption}
+                    min={minPriceFilter} max={maxPriceFilter} wishlist={wishlist} onToggleFavorite={toggleFavorite} onInspect={openListing} />
+                  <MarketOfferCarousel enabled={marketHome} />
 
                   {/* Main Marketplace Grid */}
-                  <div className="space-y-4">
+                  <div id="user-market-results" className="space-y-4">
+                    <h2 className="user-market-feed-heading">Items for sale</h2>
                     {marketFeed.query.isPending ? <p role="status" className="p-8 text-center text-sm text-slate-500">Loading PineMarket…</p>
                       : marketFeed.query.isError && !marketFeed.query.data ? <p role="alert">PineMarket could not load. <button type="button" className="market-text-button" onClick={() => void marketFeed.query.refetch()}>Try again</button></p>
-                      : filteredProducts.length === 0 ? (
+                      : itemCards.length === 0 ? (
                       <div className="p-8 text-center bg-slate-50/60 rounded-2xl border border-dashed border-slate-200 space-y-2">
                         <Store className="w-8 h-8 text-slate-300 mx-auto" />
-                        <div className="text-sm font-bold text-slate-700">No items match your criteria</div>
-                        <p className="text-xs text-slate-500 font-medium">Try checking another category or refining your search text.</p>
+                        <div className="text-sm font-bold text-slate-700">{marketFeed.query.hasNextPage ? 'No items in the loaded results' : 'No items match your criteria'}</div>
+                        <p className="text-xs text-slate-500 font-medium">{marketFeed.query.hasNextPage ? 'Load more to keep browsing.' : 'Try another category or search term.'}</p>
                       </div>
                     ) : (
-                      <div className="space-y-4">
-                        <div className="market-catalog-grid pb-2">
-                          {filteredProducts.map(product => (
+                        <div className="market-catalog-grid user-market-item-grid pb-2">
+                          {itemCards.map(product => (
                             <MarketItemCard
                               key={product.id}
                               product={product}
+                              unratedLabel="No reviews"
                               isFavorite={wishlist.includes(product.id)}
                               onToggleFavorite={toggleFavorite}
                               onInspect={openListing}
                             />
                           ))}
                         </div>
-
-                        <CatalogLoadMore label="Load more items" query={marketFeed.query} />
-                      </div>
                     )}
+                    <CatalogLoadMore label="Load more items" query={marketFeed.query} />
                   </div>
                 </div>
             )}
@@ -1263,11 +1336,11 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
             {/* Available Hostels Section */}
             {(visitedCatalogs.hostels || homeFilterType === 'hostels') && (
                 <div key="residences" hidden={homeFilterType !== 'hostels'} id="home-hostels-section" className="user-catalog-panel bg-transparent border-0 rounded-3xl p-0 shadow-none space-y-6">
-                  <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-4">
+                  <div className="user-app-section-header flex flex-wrap items-center justify-between gap-4">
                     <div>
                       <h3 className="user-section-title text-lg font-black text-slate-900 flex items-center gap-2">
-                        <Building2 className="w-5 h-5 text-blue-700" />
-                        Available Residences & Student Accommodations
+                        <span className="user-icon-tile" data-user-tint="mint"><Building2 size={20} aria-hidden="true" /></span>
+                        Residences
                       </h3>
                       <p className="text-xs text-slate-500 font-semibold mt-0.5">
                         Explore verified student residences and accommodations available across PineVela.
@@ -1276,9 +1349,9 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
                     <div className="flex flex-wrap items-center gap-3">
                     <RegistrationStatusButton kind="manager" status={managerStatus} loading={managerRegistration.isPending || checkingManager}
                       error={managerRegistration.isError} onClick={() => void openManagerRegistration()} />
-                    <span className="px-3 py-1 bg-blue-100/70 text-blue-900 border border-blue-200/70 font-black text-xs rounded-full animate-pulse-subtle">
+                    {residenceFeed.query.data && <span className="px-3 py-1 bg-blue-100/70 text-blue-900 border border-blue-200/70 font-black text-xs rounded-full animate-pulse-subtle">
                       {filteredHostels.length}{residenceFeed.query.hasNextPage ? '+' : ''} {filteredHostels.length === 1 && !residenceFeed.query.hasNextPage ? 'Residence' : 'Residences'} Found
-                    </span>
+                    </span>}
                     </div>
                   </div>
 
@@ -1288,7 +1361,7 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
                     <div className="p-8 text-center bg-slate-50/60 rounded-2xl border border-dashed border-slate-200 space-y-2">
                       <Building2 className="w-8 h-8 text-slate-400 mx-auto animate-bounce-subtle" />
                       <div className="text-sm font-bold text-slate-700">No matching residences found</div>
-                      <p className="text-xs text-slate-500 font-medium">Verified residences will appear here when available.</p>
+                      <p className="text-xs text-slate-500 font-medium">{residenceSearch.trim() ? 'Try another residence name or area.' : 'Verified residences will appear here when available.'}</p>
                     </div>
                   ) : (
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -1310,41 +1383,38 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
         {/* TAB 1: NOTIFICATIONS TAB */}
         {activeTab === 'notifications' && (
           <div className="space-y-6 animate-fadeIn relative z-10 max-w-4xl">
-            <div className="bg-white/90 border border-slate-200/80 rounded-3xl p-6 sm:p-8 shadow-xl space-y-6 backdrop-blur-md">
+            <div className="user-app-panel bg-white/90 border border-slate-200/80 rounded-3xl p-6 sm:p-8 shadow-xl space-y-6 backdrop-blur-md">
               <div className="flex items-center justify-between border-b border-slate-100 pb-4">
                 <div>
                   <h3 className="user-section-title text-lg font-black text-slate-900 flex items-center gap-2">
-                    <Bell className="w-5 h-5 text-blue-700" />
+                    <span className="user-icon-tile" data-user-tint="gold"><Bell size={20} aria-hidden="true" /></span>
                     Notifications & Bulletins
                   </h3>
                   <p className="user-section-description text-xs text-slate-500 font-semibold mt-0.5">
                     Official notices, digital room key clearances, and maintenance updates.
                   </p>
                 </div>
-                <span className="px-3 py-1 bg-blue-100/70 text-blue-900 border border-blue-200/70 font-black text-xs rounded-full">
-                  Live Feed
-                </span>
               </div>
 
               <div className="space-y-3">
                 <div className="p-4 bg-blue-50/70 border border-blue-200/80 rounded-2xl flex items-start gap-3.5">
-                  <div className="p-2.5 rounded-xl bg-blue-600 text-white shrink-0">
+                  <div className="user-icon-tile" data-user-tint="ocean">
+                    <Bell size={19} aria-hidden="true" />
                   </div>
                   <div className="space-y-1 w-full">
                     <div className="flex items-center justify-between">
                       <h4 className="text-xs font-black text-slate-900">Welcome to PineVela, {user?.name || 'Resident'}!</h4>
-                      <span className="text-[10px] text-slate-400">Account created</span>
                     </div>
                     <p className="text-xs text-slate-600 font-medium leading-relaxed">
-                      Your account is ready. You can now discover hostels, activate your room key, and access maintenance tools.
+                      Your account is ready. Explore the marketplace or activate your room key to access residence tools.
                     </p>
                   </div>
                 </div>
 
                 {notifications.map((notif, index) => (
                   <div key={`${notif.id}-${index}`} data-notification-id={notif.id} className={`p-4 ${notif.read ? 'bg-slate-50/70' : 'bg-white'} border ${notif.read ? 'border-slate-200/80' : 'border-blue-200/80 shadow-sm'} rounded-2xl flex items-start gap-3.5`}>
-                    <div className={`p-2.5 rounded-xl ${notif.type === 'success' ? 'bg-emerald-600' : notif.type === 'warning' ? 'bg-amber-600' : 'bg-slate-800'} text-white shrink-0`}>
-                      <Bell className="w-4 h-4" />
+                    <div className="user-icon-tile" data-user-tint={notif.type === 'success' ? 'mint' : notif.type === 'warning' ? 'gold' : 'ocean'}>
+                      <Bell size={19} aria-hidden="true" />
                     </div>
                     <div className="space-y-1 w-full">
                       <div className="flex items-center justify-between">
@@ -1373,10 +1443,10 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
         {activeTab === 'login-room' && (
           <div className="space-y-6 animate-fadeIn relative z-10 max-w-5xl">
             {/* TOP BAR / ACTION HEADER */}
-            <div className="bg-white/95 border border-slate-200/80 rounded-3xl p-6 shadow-xl backdrop-blur-md flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="user-app-panel bg-white/95 border border-slate-200/80 rounded-3xl p-6 shadow-xl backdrop-blur-md flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="flex min-w-0 items-center gap-4">
-                <div className="w-12 h-12 shrink-0 aspect-square rounded-full bg-blue-100 text-blue-900 flex items-center justify-center font-bold shadow-xs">
-                  <Key className="w-6 h-6 text-blue-700" />
+                <div className="user-icon-tile" data-user-tint="mint">
+                  <Key size={22} aria-hidden="true" />
                 </div>
                 <div className="min-w-0 flex-1">
                   <h3 className="user-section-title text-xl font-black text-slate-900 flex flex-wrap items-center gap-2">
@@ -1529,9 +1599,9 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
                 })}
               </div>
             ) : (
-              <div className="bg-white/95 border border-blue-200/80 rounded-3xl p-8 shadow-xl space-y-6 text-center backdrop-blur-md max-w-2xl mx-auto">
-                <div className="w-16 h-16 rounded-3xl bg-blue-100 text-blue-900 flex items-center justify-center font-bold mx-auto">
-                  <Key className="w-8 h-8 text-blue-700" />
+              <div className="user-app-panel p-6 sm:p-8 space-y-5 text-center max-w-2xl mx-auto">
+                <div className="user-icon-tile" data-user-tint="mint">
+                  <Key size={22} aria-hidden="true" />
                 </div>
                 <div className="space-y-2 max-w-md mx-auto">
                   <h3 className="text-xl font-black text-slate-900">
@@ -1566,7 +1636,7 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
         {(activeTab === 'digital-market' || purchasesVisitedFor === user?.id && Boolean(user?.id)) && (
           <div key={`purchases:${user?.id}`} hidden={activeTab !== 'digital-market'} inert={activeTab !== 'digital-market'} data-purchases-panel className="space-y-6 relative z-10 max-w-6xl">
             <div className="user-purchases-heading flex items-center gap-3 rounded-3xl border border-slate-200 bg-white/90 p-5 sm:p-6 shadow-xl">
-              <div className="rounded-2xl bg-blue-600 p-3 text-white"><Package className="h-6 w-6" /></div>
+              <div className="user-icon-tile" data-user-tint="violet"><Package size={22} aria-hidden="true" /></div>
               <div><h2 className="user-section-title text-xl font-black text-slate-900">Purchases & Tracking</h2>
                 <p className="user-section-description mt-1 text-xs font-medium text-slate-500">View your purchases, follow order updates, and track pickup or delivery.</p>
               </div>
@@ -2314,11 +2384,11 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
         {/* TAB 2: OPTIONS TAB */}
         {activeTab === 'options' && (
           <div className="space-y-6 animate-fadeIn relative z-10 max-w-[1400px]">
-            <section aria-label="My Saved Wishlist" className="user-options-card p-5 bg-gradient-to-br from-rose-50/70 to-amber-50/50 border border-rose-100 rounded-2xl space-y-4">
+            <section aria-label="My Saved Wishlist" className="user-app-panel user-options-card p-5 bg-gradient-to-br from-rose-50/70 to-amber-50/50 border border-rose-100 rounded-2xl space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-rose-100 pb-3">
                 <div className="flex min-w-0 flex-1 items-center gap-2.5">
-                  <div className="shrink-0 p-2 rounded-xl bg-rose-50 text-rose-600 shadow-md shadow-rose-500/20">
-                    <Heart data-semantic-icon="favorite" className="w-4 h-4" fill="currentColor" />
+                  <div className="user-icon-tile" data-user-tint="coral">
+                    <Heart size={20} aria-hidden="true" />
                   </div>
                   <div className="min-w-0">
                     <h4 className="text-xs font-black text-slate-900">My Saved Wishlist</h4>
@@ -2404,12 +2474,12 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
                 <CatalogLoadMore label="Load more saved items" query={savedListings.query} />
               </>}
             </section>
-            <AppearanceSettings />
-            <div className="user-options-card bg-white/90 border border-slate-200/80 rounded-3xl p-6 sm:p-8 shadow-xl space-y-6 backdrop-blur-md">
+            <div className="user-app-settings"><AppearanceSettings /></div>
+            <div className="user-app-panel user-options-card bg-white/90 border border-slate-200/80 rounded-3xl p-6 sm:p-8 shadow-xl space-y-6 backdrop-blur-md">
               <div className="flex items-center justify-between border-b border-slate-100 pb-4">
                 <div>
                   <h3 className="user-section-title text-lg font-black text-slate-900 flex items-center gap-2">
-                    <Settings className="w-5 h-5 text-slate-800" />
+                    <span className="user-icon-tile" data-user-tint="ocean"><Settings size={20} aria-hidden="true" /></span>
                     User Options & Account Preferences
                   </h3>
                   <p className="user-section-description text-xs text-slate-500 font-semibold mt-0.5">

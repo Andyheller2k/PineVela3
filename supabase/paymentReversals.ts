@@ -7,7 +7,7 @@ import {paystackConfig,paystackRequest} from '../paystackProvider.js';
 import {paymentReversalPolicy} from '../paymentReversalPolicy.js';
 import {requireAdministrator,type SettingsGrant} from './adminSettings.js';
 import {checkApprovalKey,deniedApprovalKey,requireApprovalGrant} from './adminGovernance.js';
-import {notify} from './notifications.js';
+import {notify, notifyAdministrators} from './notifications.js';
 import {AttemptBudgets} from '../resourceSecurity.js';
 
 const kinds=new Set(['refund.pending','refund.processing','refund.needs-attention','refund.failed','refund.processed','charge.dispute.create','charge.dispute.remind','charge.dispute.resolve']);
@@ -165,17 +165,19 @@ export async function reviewPaymentReversal(c:PoolClient,a:VerifiedActor,grant:S
  await notify(c,[p.actor_context_id],{category:'payment_review',title:'Payment access review completed',message:body.decision==='revoke'
   ?'An administrator ended paid access from the reviewed receipt. Your original receipt and order history remain saved.'
   :'An administrator completed the payment review. Confirmed full reversals still end paid access from the reversed receipt.'});
+ await notifyAdministrators(c,{category:'admin_settings',title:'Payment access decision recorded',sender:a.contextId,link:'admin-settings',
+  message:body.decision==='revoke'?'An administrator revoked access from the reviewed payment.':'An administrator recorded the decision to retain access from the reviewed payment.'});
  return {success:true};
 }
 export function installPaymentReversalRoutes(app:Express,auth:SupabaseAuth){
- app.get('/api/admin/payments/reversals',auth.require(['admin']),route(async(req,res)=>res.json(await auth.db.authorizedRead(req.actor,['admin'],c=>paymentReversalRows(c,req.actor)))));
- app.post('/api/admin/payments/:id/reversal-review',auth.require(['admin']),route(async(req,res)=>{
+ app.get('/api/admin/payments/reversals',auth.require(['admin'], 'finance'),route(async(req,res)=>res.json(await auth.db.authorizedRead(req.actor,['admin'],c=>paymentReversalRows(c,req.actor)))));
+ app.post('/api/admin/payments/:id/reversal-review',auth.require(['admin'], 'finance'),route(async(req,res)=>{
   if(!req.body||typeof req.body!=='object'||Array.isArray(req.body)||Object.keys(req.body).some(k=>!['privateKey','decision','reason','revision'].includes(k)))throw new ApiError(400,'Unsupported review fields.');
   budgets.reserve([{scope:'payment-reversal-review',identity:req.actor.contextId,maximum:20,windowMs:60000}]);
   const grant=await auth.db.authorizedSystem(req.actor,['admin'],c=>checkApprovalKey(c,req.actor,req.body.privateKey));deniedApprovalKey(grant);
   res.json(await auth.db.authorizedSystem(req.actor,['admin'],c=>reviewPaymentReversal(c,req.actor,grant,req.params.id,req.body)));
  }));
- app.post('/api/admin/payments/:id/reconcile',auth.require(['admin']),route(async(req,res)=>{
+ app.post('/api/admin/payments/:id/reconcile',auth.require(['admin'], 'finance'),route(async(req,res)=>{
   if(Object.keys(req.body||{}).length)throw new ApiError(400,'Payment selectors are not accepted.');
   budgets.reserve([{scope:'payment-reconciliation',identity:req.actor.contextId,maximum:10,windowMs:60000}]);
   await auth.db.authorizedSystem(req.actor,['admin'],async c=>{

@@ -10,7 +10,7 @@ const check=(condition,label)=>{assert.ok(condition,label);checks++;};
  const approved=JSON.parse(await fs.readFile(root+'development-manager-approval.json','utf8'));
  await withApprovedPineVelaBrowser(async({base,evaluate,navigate,waitFor,command,onEvent})=>{
   const writes=[],reads=[],pendingReads=new Map();
-  const dashboardPaths=new Set(['/api/hostels','/api/manager/my-hostel','/api/issue-reports','/api/staff','/api/staff/invitations','/api/staff-bargains','/api/board-requests','/api/activities','/api/room-keys']);
+  const dashboardPaths=new Set(['/api/hostels','/api/manager/my-hostel','/api/issue-reports','/api/staff','/api/staff/invitations','/api/board-requests','/api/activities','/api/room-keys']);
   onEvent(event=>{
    if(event.method==='Network.requestWillBeSent'){
     const r=event.params.request,u=new URL(r.url);if(u.origin===base&&!['GET','HEAD','OPTIONS'].includes(r.method)&&

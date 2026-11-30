@@ -127,7 +127,7 @@ export async function resetManagerKey(client:PoolClient,actor:VerifiedActor,mana
   return {success:true};
 }
 export function installManagerKeys(app:Express,auth:SupabaseAuth) {
-  app.post('/api/admin/managers/:id/reset-request-key',auth.require(['admin']),route(async(req,res)=>{
+  app.post('/api/admin/managers/:id/reset-request-key',auth.require(['admin'], 'housing'),route(async(req,res)=>{
     if(!req.body || Array.isArray(req.body) || Object.keys(req.body).some(k=>k!=='settingsKey'))throw new ApiError(400,'Only your settings key is accepted.');
     const grant=await auth.db.authorizedSystem(req.actor,['admin'],c=>checkAdministratorSettingsKey(c,req.actor,req.body.settingsKey));deniedKey(grant);
     return res.json(await auth.db.authorizedSystem(req.actor,['admin'],c=>resetManagerKey(c,req.actor,uuid(req.params.id),grant)));
@@ -142,11 +142,11 @@ export function installManagerKeys(app:Express,auth:SupabaseAuth) {
     try { return res.status(201).json(await auth.db.authorizedSystem(req.actor,['manager'],c => petitionManagerKey(c,req.actor,req.body?.reason))); }
     catch (error) { if ((error as any)?.code === '23505') throw new ApiError(409,'A key-reset petition is already pending.'); throw error; }
   }));
-  app.get('/api/admin/manager-key-petitions',auth.require(['admin']),route(async (req,res) => res.json(await auth.db.authorizedSystem(req.actor,['admin'],async c =>
+  app.get('/api/admin/manager-key-petitions',auth.require(['admin'], 'housing'),route(async (req,res) => res.json(await auth.db.authorizedSystem(req.actor,['admin'],async c =>
     (await c.query(`select k.id,k.manager_context_id as "managerId",p.display_name as "managerName",k.reason,initcap(k.status) as status,
       k.created_at as "createdAt",k.decided_at as "decidedAt" from private.manager_key_petitions k
       join public.account_contexts ac on ac.id = k.manager_context_id join public.profiles p on p.id = ac.auth_user_id order by k.created_at desc limit 500`)).rows))));
-  app.get('/api/admin/manager-request-keys',auth.require(['admin']),route(async (req,res) => res.json(await auth.db.authorizedSystem(req.actor,['admin'],async c =>
+  app.get('/api/admin/manager-request-keys',auth.require(['admin'], 'housing'),route(async (req,res) => res.json(await auth.db.authorizedSystem(req.actor,['admin'],async c =>
     (await c.query(`select c.id,p.display_name as name,(select h.name from public.manager_assignments a join public.residences h on h.id = a.residence_id
       where a.manager_context_id = c.id and a.ended_at is null order by a.assigned_at limit 1) as "hostelName"
       from public.account_contexts c join public.profiles p on p.id = c.auth_user_id where c.kind = 'manager' and c.status = 'active'`)).rows))));

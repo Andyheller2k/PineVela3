@@ -206,10 +206,10 @@ export function installResidenceChanges(app: Express, auth: SupabaseAuth) {
   const route = (work: (req: AuthRequest, res: any) => Promise<unknown>): RequestHandler => (req, res, next) => { work(req as AuthRequest, res).catch(next); };
   app.get('/api/manager/residence-requests', auth.require(['manager']), route(async (req, res) => res.json(await auth.db.authorizedSystem(req.actor, ['manager'], c => managerResidenceChanges(c, req.actor)))));
   app.post('/api/board-requests', auth.require(['manager']), route(async (req, res) => res.json(await auth.db.authorizedSystem(req.actor, ['manager'], c => submitResidenceChanges(c, req.actor, req.body)))));
-  app.get('/api/board-requests/:id/review', auth.require(['admin']), route(async (req, res) => res.json(await auth.db.authorizedSystem(req.actor, ['admin'], c => reviewResidenceChanges(c, req.actor, uuid(req.params.id))))));
-  app.post('/api/board-requests/:id/decision', auth.require(['admin']), route(async (req, res) => {
+  app.get('/api/board-requests/:id/review', auth.require(['admin'], 'housing'), route(async (req, res) => res.json(await auth.db.authorizedSystem(req.actor, ['admin'], c => reviewResidenceChanges(c, req.actor, uuid(req.params.id))))));
+  app.post('/api/board-requests/:id/decision', auth.require(['admin'], 'housing'), route(async (req, res) => {
     const grant = await auth.db.authorizedSystem(req.actor, ['admin'], c => checkApprovalKey(c, req.actor, req.body?.approvalKey)); deniedApprovalKey(grant);
     return res.json(await auth.db.authorizedSystem(req.actor, ['admin'], c => decideResidenceChanges(c, req.actor, grant, uuid(req.params.id), req.body)));
   }));
-  app.put('/api/board-requests/:id', auth.require(['admin']), (_req, res) => res.status(410).json({ error: 'General request editing is retired. View the residence diff and confirm with your approval key.' }));
+  app.put('/api/board-requests/:id', auth.require(['admin'], 'housing'), (_req, res) => res.status(410).json({ error: 'General request editing is retired. View the residence diff and confirm with your approval key.' }));
 }

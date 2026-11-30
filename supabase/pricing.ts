@@ -38,7 +38,7 @@ async function currentProposal(c:PoolClient,id:string):Promise<{error:ApiError}|
 }
 /** Key grants come from the separately committed guess check, never request data. */
 export async function proposePricing(c:PoolClient,a:VerifiedActor,grant:SettingsGrant,prices:PricingSettings,reason:string) {
-  await lockPricing(c); await requireSettingsGrant(c,a,grant); await expirePricing(c);
+  await lockPricing(c); await requireSettingsGrant(c,a,grant,'finance'); await expirePricing(c);
   const state=(await c.query('select roster_revision,pricing_revision from private.admin_pricing_state where singleton')).rows[0];
   const ready=(await c.query('select private.pricing_roster_ready() as ready')).rows[0].ready;
   if(!ready)throw new ApiError(409,'At least three active administrators with settings keys, including administrator #1, are required.');
@@ -105,10 +105,10 @@ export class SupabasePricing {
 }
 export function installPricing(app:Express,auth:SupabaseAuth){
   const pricing=new SupabasePricing(auth);
-  app.get('/api/admin/settings/pricing',auth.require(['admin']),route(async(req,res)=>res.json(await auth.db.authorizedSystem(req.actor,['admin'],async c=>{
+  app.get('/api/admin/settings/pricing',auth.require(['admin'], 'shared'),route(async(req,res)=>res.json(await auth.db.authorizedSystem(req.actor,['admin'],async c=>{
     await lockPricing(c);return {...await administratorSettingsStatus(c,req.actor),pricingProposals:await pricingProposals(c,req.actor)};
   }))));
-  app.post('/api/admin/governance/pricing',auth.require(['admin']),route(async(req,res)=>res.json(await pricing.propose(req.actor,req.body))));
-  app.post('/api/admin/governance/pricing/:id/vote',auth.require(['admin']),route(async(req,res)=>res.json(await pricing.vote(req.actor,req.params.id,req.body))));
+  app.post('/api/admin/governance/pricing',auth.require(['admin'], 'finance'),route(async(req,res)=>res.json(await pricing.propose(req.actor,req.body))));
+  app.post('/api/admin/governance/pricing/:id/vote',auth.require(['admin'], 'shared'),route(async(req,res)=>res.json(await pricing.vote(req.actor,req.params.id,req.body))));
   app.post('/api/admin/governance/pricing/:id/apply',auth.require(['admin']),route(async(req,res)=>res.json(await pricing.apply(req.actor,req.params.id,req.body))));
 }

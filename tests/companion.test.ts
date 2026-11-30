@@ -1,12 +1,19 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import express from 'express';
+import { once } from 'node:events';
+import { randomUUID } from 'node:crypto';
+import type { AddressInfo } from 'node:net';
 import { COMPANIONS, DEFAULT_COMPANION_PREFERENCES, validCompanionPreferences, safeCompanionHref, companionRetryAfter } from '../companionModel';
-import { companionGuide, companionInstructions, reserveCompanionRate } from '../supabase/companion';
+import { companionGuide, companionInstructions, installCompanion, reserveCompanionRate } from '../supabase/companion';
 import { AttemptBudgets, ResourceLimitError } from '../resourceSecurity';
 import { companionAddressLookup, companionConnectionFailure } from '../supabase/companionConnection';
 import { companionProviderDiagnostic } from '../supabase/companionProvider';
 import { companionAnswer, companionScopeReply } from '../supabase/companionScope';
 import { companionRecordedStatusAnswer, companionSubmissionResult, isCompanionSubmissionQuestion } from '../supabase/companionSubmissions';
+import { isCompanionNotificationQuestion } from '../supabase/companionNotifications';
+import type { AuthRequest, SupabaseAuth } from '../supabase/auth';
+import type { VerifiedActor } from '../supabase/db';
 
 test('four distinct voices preserve two female and two male companions', () => {
   assert.equal(COMPANIONS.length, 4);
@@ -33,7 +40,7 @@ test('preferences reject ownership spoofing, arbitrary system prompts and malfor
 test('companion links remain internal and app workflow guidance comes from the real FAQ', () => {
   for (const p of ['/faq?from=/user/dashboard', '/help?from=/user/dashboard', '/user/dashboard?tab=notifications']) assert.equal(safeCompanionHref(p), true);
   for (const p of ['https://outside.invalid/', '//outside.invalid/help', '/admin/dashboard', '/\\outside.invalid/help', '/api/auth/logout', '/help#x', '/help\n']) assert.equal(safeCompanionHref(p), false);
-  assert.ok(companionGuide('When should I share my delivery PIN?').includes('only at the agreed handover'));
+  assert.ok(companionGuide('When should I share my delivery PIN?').includes('at the agreed handover after checking what you receive and paying the seller'));
 });
 test('companion pauses honor numeric and HTTP-date Retry-After without invalid or unbounded waits', () => {
   const now = Date.UTC(2026, 9, 18, 12);
@@ -135,4 +142,100 @@ test('personal registration questions use live status while general onboarding a
     assert.equal(isCompanionSubmissionQuestion(text), true, text);
   for (const text of ['How do I register as a merchant?', 'How does buying work?', 'Tell me a fun fact', 'Let’s play a word game'])
     assert.equal(isCompanionSubmissionQuestion(text), false, text);
+});
+
+test('personal notification requests are recognized without intercepting guidance, actions or other accounts', () => {
+  for (const text of ['whats on my notifications ?', 'is there anything on notifications ?', 'Any unread alerts for me?',
+    'Can you check my latest notifications?', 'What’s new in my notifications?', 'do I have any new notifications today?'])
+    assert.equal(isCompanionNotificationQuestion(text), true, text);
+  for (const text of ['How do I enable notifications?', 'Mark all my notifications as read', 'Show my roommate’s notifications',
+    'Do I have any notifications for Emi?', 'Show my notifications and buy an item', 'Notifications are broken'])
+    assert.equal(isCompanionNotificationQuestion(text), false, text);
+});
+
+test('notification turns answer from the active account and never call the model', async t => {
+  // This HTTP test uses isolated account and database fixtures; no provider,
+  // hosted identity, or real notification title is contacted or loaded.
+  const providerEnv = { COMPANION_AI_PROVIDER: 'groq', GROQ_API_KEY: 'test-only-fake-provider-value' };
+  for (const [key, value] of Object.entries(providerEnv)) {
+    const previous = process.env[key];
+    process.env[key] = value;
+    t.after(() => { if (previous === undefined) delete process.env[key]; else process.env[key] = previous; });
+  }
+  const actor = () => ({ contextId: randomUUID(), authUserId: randomUUID(), sessionId: randomUUID(), kind: 'primary' } as VerifiedActor);
+  const first = actor(), second = actor();
+  const sessions = new Map([['first', first], ['second', second]]);
+  const notices = new Map([[first.contextId, [
+    { title: 'Your parcel arrived', created_at: new Date('2026-11-29T20:00:00Z'), read: false },
+    { title: 'Previously read notice', created_at: new Date('2026-11-28T20:00:00Z'), read: true },
+  ]], [second.contextId, []]]);
+  const reads: string[] = [], saved = new Map<string, unknown>();
+  const preferences = { companion: 'nova', response_style: 'brief', interests: '', reminders: true, ai_enabled: true, generation: 0 };
+  const windowStart = new Date('2026-11-29T20:00:00Z');
+  const auth = {
+    require: () => (req: AuthRequest, res: express.Response, next: express.NextFunction) => {
+      const current = sessions.get(req.get('x-fixture-session') || '');
+      if (!current) return res.sendStatus(401);
+      req.actor = current;
+      next();
+    },
+    db: {
+      readActor(current: VerifiedActor, work: (c: unknown) => unknown) {
+        assert.equal(current.kind, 'primary');
+        return work({ query(sql: string, values: unknown[]) {
+          assert.match(sql, /where r\.context_id=\$1 and r\.read_at is null/i);
+          assert.deepEqual(values, [current.contextId]);
+          reads.push(current.contextId);
+          const rows = notices.get(current.contextId)!.filter(row => !row.read);
+          return { rows: rows.map(row => ({ title: row.title, created_at: row.created_at, total: rows.length })) };
+        } });
+      },
+      authorizedSystem(current: VerifiedActor, kinds: string[], work: (c: unknown) => unknown) {
+        assert.deepEqual(kinds, ['primary']);
+        return work({ query(sql: string, values: any[] = []) {
+          if (sql.includes('allowance_clock')) return { rows: [{ window_start: windowStart, retry_after: 100 }] };
+          if (sql.includes('companion_usage_windows')) return { rowCount: 1 };
+          assert.equal(values[0], sql.includes('public.profiles') ? current.authUserId : current.contextId);
+          if (sql.startsWith('select * from private.companion_preferences')) return { rows: [preferences] };
+          if (sql.includes('insert into private.companion_turns')) {
+            const row = { request_id: values[1], companion: values[2], user_text: values[3], answer: values[4],
+              cards: JSON.parse(values[5]), created_at: windowStart };
+            saved.set(current.contextId, row);
+            return { rows: [row] };
+          }
+          return { rowCount: 1, rows: [] };
+        } });
+      },
+    },
+  } as unknown as SupabaseAuth;
+  const model = t.mock.fn(async () => { throw new Error('The notification request must not ask the model for a tool'); });
+  const app = express();
+  app.use(express.json());
+  installCompanion(app, auth, model);
+  app.use((error: any, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+    res.status(error.status || 500).json({ error: error.message });
+  });
+  const server = app.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(() => { server.closeAllConnections(); return new Promise<void>(resolve => server.close(() => resolve())); });
+  const send = (session: string, context: string, message: string, extra = {}) => fetch(
+    `http://127.0.0.1:${(server.address() as AddressInfo).port}/api/companion/turns`, {
+      method: 'POST', headers: { 'content-type': 'application/json', 'x-fixture-session': session, 'x-pinevela-profile-context': context },
+      body: JSON.stringify({ requestId: randomUUID(), message, ...extra }),
+    });
+  const own = await send('first', first.contextId, 'whats on my notifications ?');
+  assert.equal(own.status, 200);
+  const { turn: reply } = await own.json();
+  assert.equal(reply.answer, 'You have 1 unread notification.');
+  assert.deepEqual(reply.cards.map((card: { title: string; href: string }) => [card.title, card.href]),
+    [['Your parcel arrived', '/user/dashboard?tab=notifications']]);
+  const empty = await send('second', second.contextId, 'is there anything on notifications ?');
+  assert.equal(empty.status, 200);
+  assert.deepEqual(await empty.json().then(payload => [payload.turn.answer, payload.turn.cards]), ['You have no unread notifications right now.', []]);
+  assert.equal((await send('', first.contextId, 'Any notifications?')).status, 401);
+  assert.equal((await send('second', first.contextId, 'Any notifications?')).status, 409);
+  assert.equal((await send('second', second.contextId, 'Any notifications?', { userId: first.contextId })).status, 400);
+  assert.deepEqual(reads, [first.contextId, second.contextId]);
+  assert.equal(saved.size, 2);
+  assert.equal(model.mock.callCount(), 0);
 });

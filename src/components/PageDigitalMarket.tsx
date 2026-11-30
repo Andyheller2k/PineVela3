@@ -55,14 +55,16 @@ import React,{ memo,useCallback,useEffect,useRef,useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { internationalPhone,phoneDraft,type CountryCode } from '../../internationalPhone';
 import { isMarketService } from '../../marketListingAvailability';
-import type { MarketPlan } from '../../marketPlans';
-import { effectiveMarketPlan,PLAN_LIMITS } from '../../marketPlans';
+import { effectiveMarketPlan, marketCapacityLimit, marketCapacityMessage, PLAN_LIMITS,
+  type MarketPlan, type MarketUsage, type SellerPublishingCapacity } from '../../marketPlans';
+import { formatMarketOfferPrice, MAX_OPEN_MARKET_OFFERS } from '../../marketOffers';
 import { servicePoint } from '../../serviceLocation';
 import { STORE_DELIVERY_METHODS,storeDeliveryMode } from '../../storeDelivery';
 import { useAuth } from '../context/AuthContext';
 import { useNotifications } from '../context/NotificationContext';
 import { usePlatformSettings } from '../context/PlatformSettingsContext';
 import { AccountRefreshGate } from '../lib/accountRefresh';
+import { ApiRequestError } from '../lib/api';
 import { routePopupFeedback } from '../lib/feedback';
 import { optimizeImageDisplayUrl } from '../lib/imageOptimizer';
 import { marketNoticeKind } from '../lib/marketNotifications';
@@ -75,6 +77,7 @@ import DashboardOverlay from './DashboardOverlay';
 import InternationalPhoneInput from './InternationalPhoneInput';
 import ItemImageCropModal from './ItemImageCropModal';
 import ListingPlanBadge from './ListingPlanBadge';
+import ListingLocationField, { type ListingLocation } from './ListingLocationField';
 import MarketPhotoUpload from './MarketPhotoUpload';
 import MarketplaceInbox from './MarketplaceInbox';
 import MobileNavigation from './MobileNavigation';
@@ -88,6 +91,9 @@ import CompactCardDetails from './CompactCardDetails';
 import SellerSubscriptionPlans from './SellerSubscriptionPlans';
 import MerchantWishlist from './MerchantWishlist';
 import MarketInsightsPanel from './MarketInsightsPanel';
+import { MerchantOffers } from './MarketOfferManagement';
+import MarketOfferFields, { emptyMarketOffer, marketOfferPayload, offerFieldError, type MarketOfferDraft } from './MarketOfferFields';
+import { queryClient } from '../lib/queryClient';
 
 export const DIGITAL_MARKET_CATEGORIES = [
   "Services",
@@ -184,7 +190,7 @@ interface SellerInventoryCardProps {
   onDeleteProduct: (product: MarketProduct) => void;
 }
 
-type SellerTab = 'dashboard' | 'inventory' | 'services' | 'sales' | 'notifications' | 'profile' | 'upgrade' | 'messages' | 'wishlist' | 'insights';
+type SellerTab = 'dashboard' | 'inventory' | 'services' | 'sales' | 'notifications' | 'profile' | 'upgrade' | 'messages' | 'wishlist' | 'insights' | 'offers';
 
 const SellerInventoryCard: React.FC<SellerInventoryCardProps> = memo(
   ({ product, plan, onUpdateStock, onDeleteProduct }) => {
@@ -309,6 +315,11 @@ type SellerDashboardSnapshot = {
   application: any;
   products: MarketProduct[];
   orders: MarketOrder[];
+};
+type PublishingNotice = { title: string; message: string; plans?: boolean };
+const offerLimitNotice: PublishingNotice = {
+  title: 'Your offer slots are full',
+  message: `You can have up to ${MAX_OPEN_MARKET_OFFERS} open offers. Withdraw one or wait for an active offer to expire.`,
 };
 
 export default function PageDigitalMarket() {
@@ -438,7 +449,15 @@ export default function PageDigitalMarket() {
   const [prodCategory, setProdCategory] = useState('Electronics');
   const [prodCondition, setProdCondition] = useState('Like New');
   const [prodStock, setProdStock] = useState('1');
-  const [prodLocation, setProdLocation] = useState((''));
+  const [prodLocation, setProdLocation] = useState<ListingLocation | null>(null);
+  const [publishingNotice, setPublishingNotice] = useState<PublishingNotice | null>(null);
+  const [checkingCapacity, setCheckingCapacity] = useState(false);
+  const capacityRequest = useRef<{ account: string; promise: Promise<SellerPublishingCapacity> } | null>(null);
+  const [listingCapacity, setListingCapacity] = useState<SellerPublishingCapacity | null>(null);
+  const [listingOffer, setListingOffer] = useState<MarketOfferDraft | null>(null);
+  const listingOfferRequest = useRef<string | null>(null);
+  const [offerOptionId, setOfferOptionId] = useState('');
+  const stockUpdates = useRef(new Set<string>());
   const [prodImageUrl, setProdImageUrl] = useState('');
   const [prodAdditionalImages, setProdAdditionalImages] = useState<string[]>([]);
   const [mediaUploads, setMediaUploads] = useState(0);
@@ -467,10 +486,7 @@ export default function PageDigitalMarket() {
   const [servOpeningTime, setServOpeningTime] = useState('08:00 AM');
   const [servClosingTime, setServClosingTime] = useState('06:00 PM');
   const [servIsOpen247, setServIsOpen247] = useState(false);
-  const [servLat, setServLat] = useState(6.6745);
-  const [servLng, setServLng] = useState(-1.5716);
-  const [servLocationPinned, setServLocationPinned] = useState(false);
-  const [isMapLocationPickerOpen, setIsMapLocationPickerOpen] = useState(false);
+  const [serviceLocation, setServiceLocation] = useState<ListingLocation | null>(null);
   const [viewingServiceMap, setViewingServiceMap] = useState<any | null>(null);
   const [viewingServiceReviews, setViewingServiceReviews] = useState<any | null>(null);
   const [serviceReviewsList, setServiceReviewsList] = useState<any[]>([]);
@@ -564,7 +580,105 @@ export default function PageDigitalMarket() {
     } catch (err: any) { if(accountIsCurrent(accountId,generation))setPaymentError(err.message || 'Unable to open checkout.'); }
     finally { if(accountIsCurrent(accountId,generation))setIsPlanActivationLoading(false); }
   };
-  const selectSubscription = (plan: 'default' | 'star' | 'pro') => checkoutPayment('subscription', plan);
+  const showPlanBenefit = (title: string, benefit: string) => setPublishingNotice({
+    title, message: `${benefit} is included with Pine Star and Pine Pro.`, plans: true,
+  });
+
+  const showCapacityLimit = (status: SellerPublishingCapacity, increase: Partial<MarketUsage>) => {
+    const resource = marketCapacityLimit(status.plan, status.usage, increase);
+    if (!resource) return false;
+    setPublishingNotice({
+      title: resource === 'inventory' ? 'Inventory limit reached' : resource === 'items' ? 'Item limit reached' : 'Service limit reached',
+      message: marketCapacityMessage(status.plan, resource),
+      plans: status.plan !== 'pro',
+    });
+    return true;
+  };
+
+  const handlePublishingLimit = (error: unknown) => {
+    if (!(error instanceof ApiRequestError)) return false;
+    if (error.status === 402) {
+      setPublishingNotice({ title: 'Activate your store to publish', message: error.message, plans: true });
+    } else if (error.code === 'market_offer_capacity') {
+      setPublishingNotice(offerLimitNotice);
+    } else if (error.code === 'market_offer_listing_open') {
+      setPublishingNotice({ title: 'This listing already has an offer', message: error.message });
+    } else if (error.code?.startsWith('market_plan_')) {
+      setPublishingNotice({ title: 'Your plan limit was reached', message: error.message, plans: subscriptionPlan !== 'pro' });
+    } else {
+      return false;
+    }
+    return true;
+  };
+
+  const readPublishingCapacity = async (): Promise<SellerPublishingCapacity | null> => {
+    const account = user?.id;
+    const generation = accountGeneration.current;
+    if (!account) return null;
+    let request = capacityRequest.current;
+    if (request?.account !== account) {
+      request = { account, promise: apiFetch('/api/digital-market/publishing-capacity', {
+        signal: timeoutSignal(12000), headers: { 'X-PineVela-Profile-Context': account },
+      }) };
+      capacityRequest.current = request;
+    }
+    setCheckingCapacity(true);
+    try {
+      const capacity = await request.promise;
+      return accountIsCurrent(account, generation) ? capacity : null;
+    } catch (error) {
+      if (accountIsCurrent(account, generation)) setPublishingNotice({
+        title: 'Could not check your store limits', message: error instanceof Error ? error.message : 'Please try again.',
+      });
+      return null;
+    } finally {
+      if (capacityRequest.current === request) {
+        capacityRequest.current = null;
+        if (accountIsCurrent(account, generation)) setCheckingCapacity(false);
+      }
+    }
+  };
+
+  const checkPublishing = async (increase: Partial<MarketUsage>, withOffer = false) => {
+    const capacity = await readPublishingCapacity();
+    if (!capacity) return null;
+    if (!capacity.publishingActive) {
+      setPublishingNotice({
+        title: 'Activate your store to publish',
+        message: 'Complete store activation and check that your subscription and two-month fee are current.',
+        plans: true,
+      });
+      return null;
+    }
+    if (withOffer && capacity.activeOfferListings.length >= MAX_OPEN_MARKET_OFFERS) {
+      setPublishingNotice(offerLimitNotice);
+      return null;
+    }
+    return showCapacityLimit(capacity, increase) ? null : capacity;
+  };
+
+  const selectSubscription = async (plan: MarketPlan) => {
+    const capacity = await readPublishingCapacity();
+    if (!capacity) return;
+    const overLimit = marketCapacityLimit(plan, { items: 0, services: 0, inventory: 0 }, capacity.usage);
+    if (overLimit) {
+      setPublishingNotice({ title: 'Make room before switching plans',
+        message: `${marketCapacityMessage(plan, overLimit)} Reduce your listings or stock to fit this plan first.` });
+      return;
+    }
+    await checkoutPayment('subscription', plan);
+  };
+  const selectSellerTab = (tab: SellerTab) => {
+    if (tab === 'insights' && subscriptionPlan === 'default') {
+      showPlanBenefit('Unlock Market insights', 'Market insights');
+      return;
+    }
+    setActiveTab(tab);
+  };
+  useEffect(() => {
+    setPublishingNotice(null); setCheckingCapacity(false); setListingCapacity(null); setListingOffer(null);
+    capacityRequest.current = null;
+  }, [user?.id]);
   useEffect(()=>{checkoutRequest.current=null;setIsPlanActivationLoading(false);setPaymentError('');},[user?.id]);
 
   const loadDataRead = async (isBackground = false, cancellation?: AbortSignal) => {
@@ -677,9 +791,54 @@ export default function PageDigitalMarket() {
     return () => { clearInterval(interval); document.removeEventListener('visibilitychange', refreshVisible); dashboardReads.current.cancel(); };
   }, [user?.id, user?.email, user?.studentEmail]);
 
+  const resetItemDraft = () => {
+    setProdTitle(''); setProdPrice(''); setProdDesc(''); setProdStock('1');
+    setProdLocation(null); setProdImageUrl(''); setProdAdditionalImages([]);
+  };
+
+  const changeListingOffer = (changes: Partial<MarketOfferDraft>) =>
+    setListingOffer(current => current && { ...current, ...changes });
+
+  const beginPublishing = async (kind: 'item' | 'service', withOffer = false) => {
+    const capacity = await checkPublishing(kind === 'item' ? { items: 1, inventory: 1 } : { services: 1 }, withOffer);
+    if (!capacity) return false;
+    setShowPublishActions(false);
+    setListingCapacity(capacity);
+    if (withOffer || listingOffer) resetItemDraft();
+    setListingOffer(withOffer ? emptyMarketOffer : null);
+    listingOfferRequest.current = withOffer ? crypto.randomUUID() : null;
+    setOfferOptionId('');
+    if (kind === 'service') openServiceDraft();
+    else setShowAddModal(true);
+    return true;
+  };
+
+  const saveListingWithOffer = (payload: object, optionIndex: number | null) =>
+    apiFetch('/api/digital-market/my-offers', {
+      method: 'POST', headers: { 'X-PineVela-Profile-Context': user!.id },
+      body: JSON.stringify({ ...marketOfferPayload(listingOffer!), newListing: payload, optionIndex, requestId: listingOfferRequest.current }),
+    });
+
+  const listingOfferSaved = () => {
+    setListingOffer(null); listingOfferRequest.current = null;
+    setActiveTab('offers');
+    void queryClient.invalidateQueries({ queryKey: ['seller-offers', user?.id] });
+    void queryClient.invalidateQueries({ queryKey: ['market-offers'] });
+    triggerToast('Listing published. Your offer was submitted for review.', 'success');
+  };
+
+  const selectStockQuantity = (value: string) => {
+    setProdStock(value);
+    const stock = Number(value);
+    if (listingCapacity && Number.isSafeInteger(stock) && stock > 0) {
+      showCapacityLimit(listingCapacity, { items: 1, inventory: stock });
+    }
+  };
+
   // Handle Add Product (MANDATORY Description and Image)
   const handleCreateProduct = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmittingProduct) return;
     clearFormFeedback(productForm.current);
     if (mediaUploads) { productError('Product photograph', 'Wait for your photographs to finish uploading.'); return; }
     
@@ -704,32 +863,35 @@ export default function PageDigitalMarket() {
       productError('Product Description * (Mandatory)', 'It is mandatory to provide a detailed product description.');
       return;
     }
+    if (!prodLocation) {
+      productError('Safe Campus Meetup Location', 'Select the meetup location on the map.');
+      return;
+    }
+    if (listingOffer) {
+      const invalid = offerFieldError(listingOffer, Number(prodPrice));
+      if (invalid) { productError(invalid.label, invalid.message); return; }
+    }
 
     setIsSubmittingProduct(true);
-    const accountId=user?.id;accountEpoch.current++;
+    const accountId=user?.id, generation=accountGeneration.current;
     try {
-      const email = user?.studentEmail || user?.email || '';
-      const storeId = storeData?.id || ((undefined));
-
-      const res = await apiFetch('/api/digital-market/products', {
-        method: 'POST',
-        body: JSON.stringify({
-          ...(({isService:false})),
-          title: prodTitle.trim(),
-          description: prodDesc.trim(),
-          price: parseFloat(prodPrice),
-          category: prodCategory,
-          stockQuantity: stock,
-          imageUrl: prodImageUrl.trim(),
-          additionalImages: prodAdditionalImages,
-          condition: prodCondition,
-          meetingLocation: prodLocation
-        })
-      });
-      if(!accountIsCurrent(accountId))return;
+      if (!listingOffer && !await checkPublishing({ items: 1, inventory: stock })) return;
       accountEpoch.current++;
-      if (res?.success || res?.product) {
-        triggerToast(`"${prodTitle}" successfully published to the Global Market!`, "success");
+      const payload = {
+        isService: false, title: prodTitle.trim(), description: prodDesc.trim(), price: Number(prodPrice),
+        category: prodCategory, stockQuantity: stock, imageUrl: prodImageUrl.trim(), additionalImages: prodAdditionalImages,
+        condition: prodCondition, meetingLocation: prodLocation.locationName, lat: prodLocation.latitude, lng: prodLocation.longitude,
+      };
+      const res = listingOffer ? await saveListingWithOffer(payload, null)
+        : await apiFetch('/api/digital-market/products', { method: 'POST', body: JSON.stringify(payload) });
+      if(!accountIsCurrent(accountId,generation))return;
+      accountEpoch.current++;
+      if (res?.success || res?.product || (listingOffer && res?.listingId)) {
+        if (listingOffer) listingOfferSaved();
+        else {
+          triggerToast(`"${prodTitle}" published to PineMarket.`, "success");
+          setActiveTab('inventory');
+        }
         if (res.product) {
           setProducts(prev => [res.product, ...prev.filter(p => p.id !== res.product.id)]);
         }
@@ -739,32 +901,33 @@ export default function PageDigitalMarket() {
         setSearchQuery('');
         setMinPriceFilter(0);
         setMaxPriceFilter(5000);
-        setActiveTab('inventory');
-        // Reset form
-        setProdTitle('');
-        setProdPrice('');
-        setProdDesc('');
-        setProdStock('1');
-        setProdImageUrl('');
-        setProdAdditionalImages([]);
+        resetItemDraft();
         await loadData();
       } else {
         productError(null, res?.error || "Failed to publish product.");
       }
     } catch (err: any) {
-      if(accountIsCurrent(accountId))reportFormFieldError(productForm.current, feedbackField(productForm.current!, err?.message || "")?.getAttribute("aria-label") || null, err?.message || "Failed to publish product.");
+      if(accountIsCurrent(accountId,generation) && !handlePublishingLimit(err)) {
+        const message = err?.message || 'Failed to publish item.';
+        productError(err?.code === 'market_listing_pin' ? 'Safe Campus Meetup Location' :
+          feedbackField(productForm.current, message)?.getAttribute('aria-label') || null, message);
+      }
     } finally {
-      if(accountIsCurrent(accountId))setIsSubmittingProduct(false);
+      if(accountIsCurrent(accountId,generation))setIsSubmittingProduct(false);
     }
   };
 
   // Adjust stock inline (+ / -)
-  const handleUpdateStock = useCallback(async (product: MarketProduct, delta: number) => {
-    const accountId=user?.id;accountEpoch.current++;
+  const handleUpdateStock = async (product: MarketProduct, delta: number) => {
+    const accountId=user?.id, generation=accountGeneration.current;
     if (typeof product.stockQuantity !== 'number') return;
     const newStock = product.stockQuantity + delta;
-    if (!Number.isSafeInteger(newStock) || newStock < 1) return;
+    const updateKey = `${accountId}:${product.id}`;
+    if (!Number.isSafeInteger(newStock) || newStock < 1 || stockUpdates.current.has(updateKey)) return;
+    stockUpdates.current.add(updateKey);
     try {
+      if (delta > 0 && !await checkPublishing({ inventory: delta })) return;
+      accountEpoch.current++;
       await apiFetch(`/api/digital-market/products/${product.id}`, {
         method: 'PUT',
         body: JSON.stringify({
@@ -772,14 +935,18 @@ export default function PageDigitalMarket() {
           isAvailable: newStock > 0
         })
       });
-      if(!accountIsCurrent(accountId))return;
+      if(!accountIsCurrent(accountId,generation))return;
       accountEpoch.current++;
       setProducts(prev => prev.map(p => p.id === product.id ? { ...p, stockQuantity: newStock, isAvailable: newStock > 0 } : p));
       triggerToast(`Successfully adjusted stock for "${product.title}" to ${newStock} units.`, "success");
     } catch (err) {
-      if(accountIsCurrent(accountId))triggerToast("Failed to adjust stock level.", "error");
+      if(accountIsCurrent(accountId,generation) && !handlePublishingLimit(err)) {
+        triggerToast(err instanceof Error ? err.message : 'Failed to adjust stock level.', 'error');
+      }
+    } finally {
+      stockUpdates.current.delete(updateKey);
     }
-  }, [apiFetch,user?.id]);
+  };
 
   // Delete product from store
   const handleDeleteProduct = useCallback(async (product: MarketProduct) => {
@@ -949,7 +1116,7 @@ export default function PageDigitalMarket() {
     })
     .sort((a, b) => (b.id || '').localeCompare(a.id || ''));
 
-  const handleOpenAddService = () => {
+  const openServiceDraft = () => {
     setEditingServiceId(null);
     setServTitle('');
     setServSubCategory('Phone & Device Repairs');
@@ -965,13 +1132,12 @@ export default function PageDigitalMarket() {
     setServOpeningTime('08:00 AM');
     setServClosingTime('06:00 PM');
     setServIsOpen247(false);
-    setServLat(6.6745);
-    setServLng(-1.5716);
-    setServLocationPinned(false);
+    setServiceLocation(null);
     setShowServiceModal(true);
   };
 
   const handleOpenEditService = (service: MarketProduct) => {
+    setListingOffer(null);
     setEditingServiceId(service.id);
     setServTitle(service.title || '');
     setServSubCategory((service as any).serviceCategory || 'Phone & Device Repairs');
@@ -997,9 +1163,8 @@ export default function PageDigitalMarket() {
     setServClosingTime((service as any).closingTime || '06:00 PM');
     setServIsOpen247(Boolean((service as any).isOpen247));
     const existingPin = servicePoint((service as any).lat, (service as any).lng);
-    setServLat(existingPin?.lat ?? 6.6745);
-    setServLng(existingPin?.lng ?? -1.5716);
-    setServLocationPinned(Boolean(existingPin));
+    setServiceLocation(existingPin ? { latitude: existingPin.lat, longitude: existingPin.lng,
+      locationName: service.location || service.meetingLocation || storeData?.location || "Service location" } : null);
     setShowServiceModal(true);
   };
 
@@ -1024,6 +1189,7 @@ export default function PageDigitalMarket() {
 
   const handleSaveService = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmittingService) return;
     clearFormFeedback(serviceForm.current);
     if (mediaUploads) { serviceError('Service photograph', 'Wait for your photographs to finish uploading.'); return; }
     if (!servTitle.trim()) {
@@ -1038,12 +1204,8 @@ export default function PageDigitalMarket() {
       serviceError('Detailed Description of What You Offer', 'Please provide a detailed description of what you offer.');
       return;
     }
-    if ((servLocationMode === 'fixed' || servLocationMode === 'hybrid') && !servLocation.trim()) {
-      serviceError('Campus Location / Service Base', 'Please specify or select your campus location on the map.');
-      return;
-    }
-    if ((servLocationMode === 'fixed' || servLocationMode === 'hybrid') && !servLocationPinned) {
-      serviceError('Campus Location / Service Base', 'Fixed and Hybrid services require a location pin selected on the map.');
+    if (servLocationMode !== 'flexible' && !serviceLocation) {
+      serviceError('Campus Location / Service Base', 'Select the service location on the map.');
       return;
     }
     if (!servCallLine.trim()) {
@@ -1057,11 +1219,8 @@ export default function PageDigitalMarket() {
     }
 
     setIsSubmittingService(true);
-    const accountId=user?.id;accountEpoch.current++;
+    const accountId=user?.id, generation=accountGeneration.current;
     try {
-      const email = user?.studentEmail || user?.email || '';
-      const storeId = storeData?.id || ((undefined));
-
       if (servPriceCategories.length > 4) { serviceError(null, 'Use a maximum of four price options.'); return; }
       const invalidOption=servPriceCategories.findIndex(c=>!c.name.trim()||c.price===''||!Number.isFinite(Number(c.price))||Number(c.price)<0);
       if(invalidOption>=0){
@@ -1072,8 +1231,21 @@ export default function PageDigitalMarket() {
         ...((/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(c.id)) ? {id:c.id} : {}), name: c.name.trim(), price: Number(c.price), ...(c.imageUrl ? { imageUrl: c.imageUrl } : {})
       }));
 
+      const optionIndex = servPriceCategories.findIndex(option => option.id === offerOptionId);
+      if (listingOffer) {
+        if (servPriceCategories.length && optionIndex < 0) {
+          serviceError('Service price option', 'Choose the option this offer covers.');
+          return;
+        }
+        const invalid = offerFieldError(listingOffer, validPriceCategories[optionIndex]?.price ?? Number(servPrice));
+        if (invalid) { serviceError(invalid.label, invalid.message); return; }
+      } else if (!editingServiceId && !await checkPublishing({ services: 1 })) {
+        return;
+      }
+      accountEpoch.current++;
+      const base = servLocationMode === 'flexible' ? null : serviceLocation;
+      const locationName = base?.locationName ?? servLocation.trim();
       const payload = {
-        ...(({})),
         title: servTitle.trim(),
         description: servDesc.trim(),
         price: parseFloat(servPrice),
@@ -1083,16 +1255,16 @@ export default function PageDigitalMarket() {
         isService: true,
         serviceLocationMode: servLocationMode,
         imageUrl: servImageUrl.trim(),
-        meetingLocation: servLocation.trim(),
-        location: servLocation.trim(),
+        meetingLocation: locationName,
+        location: locationName,
         callLine: servCallLine.trim(),
         workingDays: servWorkingDays,
         openingTime: servOpeningTime,
         closingTime: servClosingTime,
         isOpen247: servIsOpen247,
-        lat: (servLocationMode==='flexible') ? null : servLat,
-        lng: (servLocationMode==='flexible') ? null : servLng,
-        isAvailable: servIsAvailable
+        lat: base?.latitude ?? null,
+        lng: base?.longitude ?? null,
+        isAvailable: Boolean(listingOffer) || servIsAvailable
       };
 
       let res: any;
@@ -1101,6 +1273,8 @@ export default function PageDigitalMarket() {
           method: 'PUT',
           body: JSON.stringify(payload)
         });
+      } else if (listingOffer) {
+        res = await saveListingWithOffer(payload, optionIndex < 0 ? null : optionIndex);
       } else {
         res = await apiFetch('/api/digital-market/products', {
           method: 'POST',
@@ -1108,25 +1282,29 @@ export default function PageDigitalMarket() {
         });
       }
 
-      if(!accountIsCurrent(accountId))return;
+      if(!accountIsCurrent(accountId,generation))return;
       accountEpoch.current++;
-      if (res?.success || res?.product) {
-        triggerToast(
+      if (res?.success || res?.product || (listingOffer && res?.listingId)) {
+        if (listingOffer) listingOfferSaved();
+        else triggerToast(
           editingServiceId 
             ? `Service "${servTitle}" updated successfully!` 
             : `Service "${servTitle}" successfully published under Services!`, 
           "success"
         );
         setShowServiceModal(false);
-        setActiveTab('services');
+        if (!listingOffer) setActiveTab('services');
         await loadData();
       } else {
         serviceError(null, res?.error || "Failed to save service.");
       }
     } catch (err: any) {
-      if(accountIsCurrent(accountId))reportFormFieldError(serviceForm.current, feedbackField(serviceForm.current!, err?.message || "")?.getAttribute("aria-label") || null, err?.message || "Failed to save service.");
+      if(accountIsCurrent(accountId,generation) && !handlePublishingLimit(err)) {
+        const message = err?.message || 'Failed to save service.';
+        serviceError(feedbackField(serviceForm.current, message)?.getAttribute('aria-label') || null, message);
+      }
     } finally {
-      if(accountIsCurrent(accountId))setIsSubmittingService(false);
+      if(accountIsCurrent(accountId,generation))setIsSubmittingService(false);
     }
   };
 
@@ -1227,6 +1405,7 @@ export default function PageDigitalMarket() {
     { id: 'notifications', label: 'Notifications', icon: Bell, unread: unreadNotifCount },
     { id: 'messages', label: 'Messages', icon: MessageSquare, unread: sellerMessageUnreadCount },
     { id: 'wishlist', label: 'Users’ wishlist', icon: ClipboardList },
+    { id: 'offers', label: 'Offers', icon: Tag },
     { id: 'insights', label: 'Market insights', icon: TrendingUp },
     { id: 'upgrade', label: 'Subscription', icon: CreditCard },
     { id: 'profile', label: 'Store Profile', icon: ShieldCheck },
@@ -1270,7 +1449,8 @@ export default function PageDigitalMarket() {
           <div className="seller-header-actions flex shrink-0 items-center gap-1.5 sm:gap-2">
             <button
               type="button"
-              onClick={activeTab === 'services' ? handleOpenAddService : () => setShowAddModal(true)}
+              disabled={checkingCapacity}
+              onClick={() => void beginPublishing(activeTab === 'services' ? 'service' : 'item')}
               className="pv-primary-action hidden sm:inline-flex items-center gap-1.5 rounded-xl px-4 text-xs font-black whitespace-nowrap cursor-pointer"
             >
               <Plus size={16} aria-hidden="true" />
@@ -1329,7 +1509,7 @@ export default function PageDigitalMarket() {
           <nav aria-label="Seller sections" className="seller-sections mx-auto flex max-w-[86rem] flex-wrap items-center gap-1 px-6 py-2 lg:px-8">
             {sellerSections.map(({ id, label, icon: Icon, unread = 0 }) => (
               <button key={id} type="button" data-page-tabs data-navigation-id={id}
-                aria-current={activeTab === id ? 'page' : undefined} onClick={() => setActiveTab(id)}
+                aria-current={activeTab === id ? 'page' : undefined} onClick={() => selectSellerTab(id)}
                 className="seller-section-button inline-flex shrink-0 items-center gap-1.5 rounded-xl px-2 text-xs font-black whitespace-nowrap cursor-pointer">
                 <Icon size={16} aria-hidden="true" />
                 <span>{label}</span>
@@ -1340,7 +1520,7 @@ export default function PageDigitalMarket() {
         </div>
       </header>
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-8">
+      <main data-mobile-product-icons className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-8">
         {(loadError) && <div role="alert" className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-900 dark:border-rose-900 dark:bg-rose-950 dark:text-rose-100"><p>{loadError}</p><button type="button" disabled={refreshing} onClick={() => void loadData(false)} className="mt-2 min-h-11 font-semibold underline disabled:opacity-50">Retry seller account</button></div>}
         
         {/* TAB 1: DASHBOARD / MINI POS HOME */}
@@ -1735,7 +1915,7 @@ export default function PageDigitalMarket() {
                 {!searchQuery && (
                   <button
                     type="button"
-                    onClick={() => setShowAddModal(true)}
+                    onClick={() => void beginPublishing('item')}
                     className="px-5 py-2.5 bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold rounded-xl transition-all inline-flex items-center gap-1.5 cursor-pointer shadow-md"
                   >
                     <Plus className="w-4 h-4" />
@@ -1765,7 +1945,7 @@ export default function PageDigitalMarket() {
 
                 <button
                   type="button"
-                  onClick={handleOpenAddService}
+                  onClick={() => void beginPublishing('service')}
                   className="px-5 py-3 bg-blue-900 hover:bg-blue-800 text-white font-black text-xs rounded-2xl shadow-lg shadow-blue-900/20 transition-all flex items-center gap-2 cursor-pointer shrink-0 active:scale-95"
                 >
                   <Plus className="w-4 h-4" />
@@ -1973,7 +2153,7 @@ export default function PageDigitalMarket() {
                 </div>
                 <button
                   type="button"
-                  onClick={handleOpenAddService}
+                  onClick={() => void beginPublishing('service')}
                   className="px-5 py-2.5 bg-blue-900 hover:bg-blue-800 text-white text-xs font-black rounded-xl transition-all inline-flex items-center gap-1.5 cursor-pointer shadow-md"
                 >
                   <Plus className="w-4 h-4" />
@@ -2269,6 +2449,14 @@ export default function PageDigitalMarket() {
 
         {activeTab === 'messages' && <MarketplaceInbox />}
         {activeTab === 'wishlist' && user?.id && <MerchantWishlist key={user.id} account={user.id} />}
+        {activeTab === 'offers' && user?.id && <MerchantOffers key={user.id} account={user.id} listings={products} checking={checkingCapacity}
+          onCheckCapacity={() => checkPublishing({}, true)} onNewListing={kind => beginPublishing(kind, true)}
+          onUpgrade={() => showPlanBenefit('Unlock premium spotlights', 'Premium spotlight placement')} onLimitError={handlePublishingLimit}
+          onPriceSaved={(listingId, optionId, price) => setProducts(current => current.map(listing => {
+            if (listing.id !== listingId) return listing;
+            if (!optionId) return { ...listing, price };
+            return { ...listing, priceCategories: listing.priceCategories?.map(option => option.id === optionId ? { ...option, price } : option) };
+          }))} />}
         {activeTab === 'insights' && user?.id && <MarketInsightsPanel key={user.id} account={user.id} eligible={subscriptionPlan !== 'default'} onPlans={() => setActiveTab('upgrade')} />}
 
         {activeTab === "upgrade" && (
@@ -2305,7 +2493,8 @@ export default function PageDigitalMarket() {
                 </div>
 
                 <form onSubmit={handleUpdateProfile} className="space-y-4">
-                  <StoreBrandingEditor customBranding={subscriptionPlan !== 'default'} logo={editProfilePicture} cover={editCoverPicture} onLogo={setEditProfilePicture} onCover={setEditCoverPicture} onBusy={onProfileMediaBusy} />
+                  <StoreBrandingEditor customBranding={subscriptionPlan !== 'default'} logo={editProfilePicture} cover={editCoverPicture} onLogo={setEditProfilePicture} onCover={setEditCoverPicture} onBusy={onProfileMediaBusy}
+                    onUpgrade={() => showPlanBenefit("Customize your storefront", "Custom store branding")} />
                   <InternationalPhoneInput label="Store Primary Contact Number" value={editPhone} country={editPhoneCountry} onChange={(value, country) => { setEditPhone(value); setEditPhoneCountry(country); }} />
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div id="prof-group-name">
@@ -2450,7 +2639,7 @@ export default function PageDigitalMarket() {
                   <Plus className="w-5 h-5 text-blue-600" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-black text-slate-900">Publish Item to Global Market</h3>
+                  <h3 className="text-sm font-black text-slate-900">{listingOffer ? 'Publish item with an offer' : 'Publish Item to Global Market'}</h3>
                   <p className="text-[11px] text-slate-400">List products where active PineVela campus buyers can view and purchase instantly.</p>
                 </div>
               </div>
@@ -2533,22 +2722,13 @@ export default function PageDigitalMarket() {
                     step="1"
                     required
                     value={prodStock}
-                    onChange={(e) => setProdStock(e.target.value)}
+                    onChange={(e) => selectStockQuantity(e.target.value)}
                     className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:outline-hidden focus:ring-2 focus:ring-blue-600"
                   />
                 </div>
               </div>
 
-              <div id="add-group-location">
-                <label className="block text-xs font-black text-slate-800 mb-1">Safe Campus Meetup Location</label>
-                <input aria-label="Safe Campus Meetup Location"
-                  type="text"
-                  placeholder="e.g. KNUST Main Library Gate or Queens Hall Car Park"
-                  value={prodLocation}
-                  onChange={(e) => setProdLocation(e.target.value)}
-                  className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:outline-hidden focus:ring-2 focus:ring-blue-600"
-                />
-              </div>
+              <ListingLocationField label="Safe Campus Meetup Location" value={prodLocation} campus={storeData?.university} onChange={setProdLocation} />
 
               {/* MANDATORY IMAGE INPUT (FROM SELLERS DEVICE ONLY WITH CROPPER) */}
               <div id="add-group-image" data-feedback-field="Product photograph">
@@ -2671,6 +2851,14 @@ export default function PageDigitalMarket() {
                 />
               </div>
 
+              {listingOffer && <div className="market-offer-form">
+                <fieldset disabled={isSubmittingProduct}>
+                  <legend className="text-sm font-bold">Offer details</legend>
+                  <MarketOfferFields draft={listingOffer} onChange={changeListingOffer} price={prodPrice ? Number(prodPrice) : undefined}
+                    premium={listingCapacity?.plan !== 'default'} onUpgrade={() => showPlanBenefit('Unlock premium spotlights', 'Premium spotlight placement')}
+                    onBusy={mediaBusyChange} newListing />
+                </fieldset>
+              </div>}
               {/* Footer: Fixed inside form element bottom */}
               <div className="pt-4 flex items-center justify-end gap-3 border-t border-slate-100 shrink-0">
                 <button
@@ -2685,7 +2873,7 @@ export default function PageDigitalMarket() {
                   disabled={isSubmittingProduct || mediaUploads > 0}
                   className="px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-black shadow-lg shadow-blue-600/20 transition-all cursor-pointer disabled:opacity-50 flex items-center gap-1.5"
                 >
-                  {isSubmittingProduct ? "Publishing..." : "Publish to Campus Market"}
+                  {isSubmittingProduct ? 'Publishing…' : listingOffer ? 'Publish & submit offer' : 'Publish to Campus Market'}
                 </button>
               </div>
             </form>
@@ -2703,7 +2891,7 @@ export default function PageDigitalMarket() {
               
                 <div>
                   <h3 className="text-sm font-black text-slate-900">
-                    {editingServiceId ? 'Edit Campus Service' : 'Offer a Service on Digital Market'}
+                    {editingServiceId ? 'Edit Campus Service' : listingOffer ? 'Publish service with an offer' : 'Offer a Service on Digital Market'}
                   </h3>
                   <p className="text-[11px] text-slate-400">
                     List Phone repairs, food services, barbering, tutoring, etc., with full description, location, and call line.
@@ -2900,49 +3088,12 @@ export default function PageDigitalMarket() {
               </fieldset>
 
               {servLocationMode === 'flexible' ? (
-                <div className="rounded-2xl border border-dashed border-blue-200 bg-sky-50/70 p-3 text-xs text-blue-950">
-                  <strong>Flexible location:</strong> no seller map pin is required. Each buyer must choose their preferred meetup or delivery location when placing a booking.
-                </div>
+                <p className="rounded-xl border border-dashed border-blue-200 p-3 text-xs text-slate-600">
+                  Buyers choose their meetup or delivery location when booking.
+                </p>
               ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="space-y-1">
-                  <div className="flex items-center justify-between">
-                    <label className="text-xs font-black text-slate-800 flex items-center gap-1">
-                      <MapPin className="w-3.5 h-3.5 text-blue-600" />
-                      <span>Campus Location / Service Base</span> <span className="text-red-500">*</span>
-                    </label>
-                    <button
-                      type="button"
-                      onClick={() => setIsMapLocationPickerOpen(true)}
-                      className="text-[10px] text-blue-700 font-extrabold hover:underline flex items-center gap-0.5 cursor-pointer"
-                    >
-                      <Compass className="w-3 h-3 text-blue-600" />
-                      <span>Select on Map</span>
-                    </button>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <input aria-label="Campus Location / Service Base"
-                      type="text"
-                      required
-                      placeholder="Search or pick on map e.g. Unity Hall Block B, Room 14"
-                      value={servLocation}
-                      onChange={(e) => setServLocation(e.target.value)}
-                      className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setIsMapLocationPickerOpen(true)}
-                      className="px-3 py-2.5 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded-xl text-xs font-black shrink-0 transition-colors cursor-pointer flex items-center gap-1"
-                      title="Open Interactive Map Location Selector"
-                    >
-                      <MapPin className="w-3.5 h-3.5 text-blue-600" />
-                      <span className="hidden sm:inline">Map</span>
-                    </button>
-                  </div>
-                  <p className={`text-[10px] font-bold ${servLocationPinned ? 'text-emerald-700' : 'text-slate-500'}`}>
-                    {servLocationPinned ? '✓ Map pin attached to this service location.' : 'Select on Map is required for this location policy.'}
-                  </p>
-                </div>
+                <ListingLocationField label="Campus Location / Service Base" value={serviceLocation} campus={storeData?.university} onChange={setServiceLocation} />
+              )}
 
                 <div className="space-y-1">
                   <label className="text-xs font-black text-slate-800 flex items-center gap-1">
@@ -2958,8 +3109,6 @@ export default function PageDigitalMarket() {
                     className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white font-mono"
                   />
                 </div>
-              </div>
-              )}
 
               {/* Working Days & Opening/Closing Hours */}
               <div className="p-3.5 bg-slate-50 border border-slate-200/80 rounded-2xl space-y-3">
@@ -3141,7 +3290,7 @@ export default function PageDigitalMarket() {
               </div>
 
               {/* Availability Toggle */}
-              <label className="flex items-center justify-between gap-3 cursor-pointer p-3 bg-slate-50 border border-slate-200 rounded-xl">
+              {!listingOffer && <label className="flex items-center justify-between gap-3 cursor-pointer p-3 bg-slate-50 border border-slate-200 rounded-xl">
                 <div>
                   <div className="text-xs font-black text-slate-800">Currently Open & Accepting Bookings</div>
                   <div className="text-[10px] text-slate-500">When enabled, students can see your service and call or book.</div>
@@ -3152,7 +3301,25 @@ export default function PageDigitalMarket() {
                   onChange={(e) => setServIsAvailable(e.target.checked)}
                   className="w-4 h-4 accent-blue-600 cursor-pointer"
                 />
-              </label>
+              </label>}
+
+              {listingOffer && <div className="market-offer-form">
+                <fieldset disabled={isSubmittingService}>
+                  <legend className="text-sm font-bold">Offer details</legend>
+                  {servPriceCategories.length > 0 && <label>Service price option
+                    <select aria-label="Service price option" required value={offerOptionId} onChange={event => setOfferOptionId(event.target.value)}>
+                      <option value="">Choose the option this offer covers</option>
+                      {servPriceCategories.map((option, index) => <option key={option.id} value={option.id}>
+                        {option.name || `Option ${index + 1}`}{option.price !== '' && ` · ${formatMarketOfferPrice(Number(option.price), 'GHS')}`}
+                      </option>)}
+                    </select>
+                  </label>}
+                  <MarketOfferFields draft={listingOffer} onChange={changeListingOffer}
+                    price={servPriceCategories.length ? Number(servPriceCategories.find(option => option.id === offerOptionId)?.price ?? NaN) : Number(servPrice)}
+                    premium={listingCapacity?.plan !== 'default'} onUpgrade={() => showPlanBenefit('Unlock premium spotlights', 'Premium spotlight placement')}
+                    onBusy={mediaBusyChange} newListing />
+                </fieldset>
+              </div>}
 
               {/* Submit Buttons */}
               <div className="pt-2 flex items-center justify-end gap-2 shrink-0">
@@ -3169,7 +3336,7 @@ export default function PageDigitalMarket() {
                   className="px-5 py-2.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white text-xs font-black rounded-xl shadow-md transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                 >
                   {isSubmittingService && <RefreshCw className="w-3.5 h-3.5 animate-spin" />}
-                  <span>{editingServiceId ? 'Save Service Changes' : 'Publish Service to Digital Market'}</span>
+                  <span>{editingServiceId ? 'Save Service Changes' : listingOffer ? 'Publish & submit offer' : 'Publish Service to Digital Market'}</span>
                 </button>
               </div>
             </form>
@@ -3288,13 +3455,28 @@ export default function PageDigitalMarket() {
         <section data-popup-card className="max-h-[85dvh] w-full max-w-lg space-y-3 overflow-y-auto rounded-3xl border border-blue-200 bg-white p-5 text-slate-900 shadow-xl">
           <div className="flex items-center justify-between gap-3"><h2 className="text-lg font-bold">Publish to your store</h2><button type="button" aria-label="Close publish actions" onClick={() => setShowPublishActions(false)} className="rounded-xl p-2 text-slate-600"><X size={20} aria-hidden="true" /></button></div>
           <p className="text-sm text-slate-500">What would you like to offer?</p>
-          <button type="button" aria-label="Publish an item" onClick={() => { setShowPublishActions(false); setShowAddModal(true); }} className="flex min-h-14 w-full items-center gap-3 rounded-2xl border border-blue-200 bg-blue-50 p-4 text-left text-blue-900"><Package size={22} aria-hidden="true" /><span className="flex-1"><strong className="block text-sm">Publish an item</strong><span className="text-xs">Add a product to your stock.</span></span><ArrowRight size={18} aria-hidden="true" /></button>
-          <button type="button" aria-label="Offer a service" onClick={() => { setShowPublishActions(false); handleOpenAddService(); }} className="flex min-h-14 w-full items-center gap-3 rounded-2xl border border-blue-200 bg-blue-50 p-4 text-left text-blue-900"><Wrench size={22} aria-hidden="true" /><span className="flex-1"><strong className="block text-sm">Offer a service</strong><span className="text-xs">Create a bookable service.</span></span><ArrowRight size={18} aria-hidden="true" /></button>
+          <button type="button" aria-label="Publish an item" disabled={checkingCapacity} onClick={() => void beginPublishing('item')} className="flex min-h-14 w-full items-center gap-3 rounded-2xl border border-blue-200 bg-blue-50 p-4 text-left text-blue-900"><Package size={22} aria-hidden="true" /><span className="flex-1"><strong className="block text-sm">Publish an item</strong><span className="text-xs">Add a product to your stock.</span></span><ArrowRight size={18} aria-hidden="true" /></button>
+          <button type="button" aria-label="Offer a service" disabled={checkingCapacity} onClick={() => void beginPublishing('service')} className="flex min-h-14 w-full items-center gap-3 rounded-2xl border border-blue-200 bg-blue-50 p-4 text-left text-blue-900"><Wrench size={22} aria-hidden="true" /><span className="flex-1"><strong className="block text-sm">Offer a service</strong><span className="text-xs">Create a bookable service.</span></span><ArrowRight size={18} aria-hidden="true" /></button>
+        </section>
+      </DashboardOverlay>}
+
+      {publishingNotice && <DashboardOverlay layer={350} data-market-dialog aria-label={publishingNotice.title} onClose={() => setPublishingNotice(null)}
+        className="fixed inset-0 flex items-center justify-center bg-slate-950/45 p-4 backdrop-blur-sm">
+        <section data-popup-card className="w-full max-w-sm space-y-3 rounded-3xl border border-[var(--pv-edge)] bg-[var(--pv-panel)] p-5 text-[var(--pv-text)] shadow-xl">
+          <h2 className="text-lg font-bold">{publishingNotice.title}</h2>
+          <p className="text-sm text-[var(--pv-muted)]">{publishingNotice.message}</p>
+          <div className="flex flex-wrap justify-end gap-2">
+            <button type="button" className="pv-secondary-action min-h-11 rounded-xl px-3 text-sm font-bold" onClick={() => setPublishingNotice(null)}>Close</button>
+            {publishingNotice.plans && <button type="button" className="pv-primary-action min-h-11 rounded-xl px-3 text-sm font-bold" onClick={() => {
+              setPublishingNotice(null); setShowPublishActions(false); setShowAddModal(false); setShowServiceModal(false);
+              setActiveTab('upgrade');
+            }}>View seller plans</button>}
+          </div>
         </section>
       </DashboardOverlay>}
 
       {/* MOBILE BOTTOM NAVIGATION */}
-      <MobileNavigation dialogTheme="market" label="Seller navigation" visibility="sm:hidden" activeTab={activeTab} onSelect={id => { setActiveTab(id as SellerTab); window.scrollTo({ top: 0, behavior: 'smooth' }); }} primaryIds={['dashboard','inventory','sales']} centralAction={{ label: 'Publish', icon: Plus, onClick: () => setShowPublishActions(true) }} items={[
+      <MobileNavigation dialogTheme="market" label="Seller navigation" visibility="sm:hidden" activeTab={activeTab} onSelect={id => { selectSellerTab(id as SellerTab); window.scrollTo({ top: 0, behavior: 'smooth' }); }} primaryIds={['dashboard','inventory','sales']} centralAction={{ label: 'Publish', icon: Plus, onClick: () => setShowPublishActions(true) }} items={[
         { id: 'dashboard', label: 'Home', icon: TrendingUp },
         { id: 'inventory', label: 'Stock', icon: Package },
         { id: 'services', label: 'Services', icon: Wrench },
@@ -3302,34 +3484,11 @@ export default function PageDigitalMarket() {
         { id: 'notifications', label: 'Alerts', icon: Bell, badge: unreadNotifCount, group: 'Activity' },
         { id: 'messages', label: 'Messages', icon: MessageSquare, badge: sellerMessageUnreadCount, group: 'Activity' },
         { id: 'wishlist', label: 'Users’ wishlist', icon: ClipboardList, group: 'Activity' },
+        { id: 'offers', label: 'Market offers', icon: Tag, group: 'Activity' },
         { id: 'insights', label: 'Market insights', icon: TrendingUp, group: 'Activity' },
         { id: 'upgrade', label: 'Subscription', icon: CreditCard, group: 'Account' },
         { id: 'profile', label: 'Store Profile', icon: Store, group: 'Account' }
       ]} />
-
-      {/* SELECT SERVICE LOCATION ON MAP MODAL */}
-      {isMapLocationPickerOpen && (
-        <DashboardOverlay data-market-dialog aria-label="Choose service location" onClose={() => setIsMapLocationPickerOpen(false)} className="fixed inset-0 z-[200] bg-slate-950/75 backdrop-blur-xl flex items-center justify-center p-3 sm:p-6 animate-fadeIn">
-          <div className="max-w-[calc(100vw-1rem)] sm:max-w-2xl w-full">
-            <CampusMeetupMapPicker
-              latitude={servLat}
-              longitude={servLng}
-              initialLocationName={servLocation}
-              readOnly={false}
-              preferredUniversity={storeData?.university || 'KNUST'}
-              onLocationSelect={({ locationName, latitude, longitude }) => {
-                setServLocation(locationName);
-                setServLat(latitude);
-                setServLng(longitude);
-                setServLocationPinned(true);
-                setIsMapLocationPickerOpen(false);
-                triggerToast(`Location pin set to "${locationName}"`, "success");
-              }}
-              onClose={() => setIsMapLocationPickerOpen(false)}
-            />
-          </div>
-        </DashboardOverlay>
-      )}
 
       {/* VIEW EXACT SERVICE LOCATION PIN MODAL */}
       {viewingServiceMap && (

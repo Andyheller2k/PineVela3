@@ -8,6 +8,9 @@ import { AttemptBudgets } from '../resourceSecurity.js';
 import { notify } from './notifications.js';
 
 export type PublicSettingsChanges = { contactDetails?: ContactDetails; announcement?: string; maintenanceMode?: boolean; maintenanceRecoveryMessage?: string };
+function settingsScope(update: PublicSettingsChanges) {
+  return update.contactDetails !== undefined ? 'founder' : 'platform';
+}
 function changes(body: unknown): PublicSettingsChanges {
   bodyFields(body, ['settingsKey','contactDetails','announcement','maintenanceMode','maintenanceRecoveryMessage']);
   const input = body as Record<string,unknown>, result: PublicSettingsChanges = {};
@@ -38,9 +41,9 @@ function changes(body: unknown): PublicSettingsChanges {
  * callers hold the exclusive platform-maintenance lease before actor/credential locks. */
 export async function savePublicSettings(c: PoolClient, a: VerifiedActor, grant: SettingsGrant, update: PublicSettingsChanges) {
   await c.query("select pg_advisory_xact_lock(hashtextextended('platform-settings',0))");
-  await requireSettingsGrant(c,a,grant);
   // Validate again at the transaction boundary, without accepting identity/key fields.
   const reviewed = changes(update);
+  await requireSettingsGrant(c, a, grant, settingsScope(reviewed));
   await c.query("insert into private.platform_settings(key,value) values('platform','{}') on conflict do nothing");
   const raw = (await c.query("select value from private.platform_settings where key='platform' for update")).rows[0].value;
   const {maintenanceRecoveryMessage,...stored}=reviewed;
@@ -70,10 +73,11 @@ export class SupabasePublicSettings {
   constructor(readonly auth: SupabaseAuth) {}
   async update(a: VerifiedActor, body: unknown) {
     const reviewed = changes(body);
+    const actor = { ...a, administratorScope: settingsScope(reviewed) } as const;
     this.budgets.reserve([{scope:'administrator-public-settings',identity:a.contextId,maximum:30,windowMs:60000}]);
-    const grant = await this.auth.db.authorizedSystem(a,['admin'],c=>checkAdministratorSettingsKey(c,a,(body as any).settingsKey));
+    const grant = await this.auth.db.authorizedSystem(actor,['admin'],c=>checkAdministratorSettingsKey(c,actor,(body as any).settingsKey));
     deniedKey(grant);
-    return this.auth.db.authorizedSystem(a,['admin'],c=>savePublicSettings(c,a,grant,reviewed),reviewed.maintenanceMode!==undefined);
+    return this.auth.db.authorizedSystem(actor,['admin'],c=>savePublicSettings(c,actor,grant,reviewed),reviewed.maintenanceMode!==undefined);
   }
 }
 export function installPublicSettings(app: Express, auth: SupabaseAuth) {
@@ -81,5 +85,5 @@ export function installPublicSettings(app: Express, auth: SupabaseAuth) {
   const route: RequestHandler = (req,res,next) => {
     service.update((req as AuthRequest).actor,req.body).then(value=>res.json(value)).catch(next);
   };
-  app.post('/api/settings',auth.require(['admin']),route);
+  app.post('/api/settings',auth.require(['admin'], 'platform'),route);
 }

@@ -31,7 +31,7 @@ export function installLandingPartners(app: Express, auth: SupabaseAuth) {
   const { db } = auth;
   const attempts = new AttemptBudgets();
   const json = express.json({ limit: '7mb', inflate: false });
-  const admin = auth.require(['admin']);
+  const admin = auth.require(['admin'], 'marketplace');
 
   app.get('/api/public/partners', (_req, res, next) => {
     db.publicRows<{ id: string; name: string; version: string; uploaded: boolean }>(

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { CircleHelp, Copy, Plus, RefreshCw } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useNotifications } from '../context/NotificationContext';
 import { isPublicAppearance } from '../lib/publicAppearance';
 import { privateSupportCode, supportApi } from '../lib/supportApi';
 import { SUPPORT_CATEGORIES, SUPPORT_STATUSES, SUPPORT_TYPES, type SupportTicket } from '../../supportModel';
@@ -21,6 +22,7 @@ export default function PageHelp() {
 }
 function HelpContent() {
   const { user } = useAuth(), location = useLocation(), [params, setParams] = useSearchParams();
+  const { notifications } = useNotifications();
   const source = params.get('from') || '/', accountId = user?.id;
   const publicPage = isPublicAppearance('/help', location.search, !!user);
   const [tickets, setTickets] = useState<SupportTicket[]>([]), [ticket, setTicket] = useState<SupportTicket | null>(null);
@@ -32,19 +34,24 @@ function HelpContent() {
   const requestKey = useRef(crypto.randomUUID()), accessCode = useRef(privateSupportCode()), mounted = useRef(true), submitting = useRef(false), selection = useRef(0);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; selection.current++; }; }, []);
   const selected = params.get('ticket');
+  const newestCaseAlert = accountId ? notifications.find(n => n.category === 'support' && n.link?.startsWith('/help?ticket='))?.id : undefined;
+  const newestThreadAlert = accountId && selected ? notifications.find(n => n.category === 'support' && n.link === `/help?ticket=${selected}`)?.id : undefined;
   useEffect(() => {
     if (!accountId) return;
     const controller = new AbortController();
     supportApi('/api/support/tickets', accountId, undefined, 'GET', controller.signal).then(items => { if (!controller.signal.aborted) setTickets(items); }).catch(e => { if (!controller.signal.aborted) setError(e.message); });
     return () => controller.abort();
-  }, [accountId, refresh]);
+  }, [accountId, refresh, newestCaseAlert]);
   useEffect(() => {
     if (!accountId || !selected) return;
     const controller = new AbortController(), revision = ++selection.current;
     setTicket(current => current?.id === selected ? current : null); setCompose(false); setLoading(true); setError('');
-    supportApi(`/api/support/tickets/${encodeURIComponent(selected)}`, accountId, undefined, 'GET', controller.signal).then(item => { if (!controller.signal.aborted && selection.current === revision) setTicket(item); }).catch(e => { if (!controller.signal.aborted) setError(e.message); }).finally(() => { if (!controller.signal.aborted) setLoading(false); });
+    supportApi(`/api/support/tickets/${encodeURIComponent(selected)}`, accountId, undefined, 'GET', controller.signal).then(item => {
+      if (!controller.signal.aborted && selection.current === revision)
+        setTicket(current => current?.id === item.id && current.version > item.version ? current : item);
+    }).catch(e => { if (!controller.signal.aborted) setError(e.message); }).finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, [selected, accountId, refresh]);
+  }, [selected, accountId, refresh, newestThreadAlert]);
   function updated(item: SupportTicket) { if (!mounted.current) return; setTicket(item); setTickets(items => [item, ...items.filter(t => t.id !== item.id)]); }
   async function submit(e: React.FormEvent) {
     e.preventDefault(); if (submitting.current) return; submitting.current = true; setBusy(true); setError('');

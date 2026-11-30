@@ -5,7 +5,7 @@ import type {SupabaseAuth,AuthRequest} from './auth.js';
 import {sellerStore,storePlan} from './storeSetup.js';
 import {ownedMedia} from './media.js';
 import {notify} from './notifications.js';
-import {PLAN_LIMITS,marketPlanBenefits} from '../marketPlans.js';
+import {marketCapacityLimit,marketCapacityMessage,marketPlanBenefits,type MarketUsage} from '../marketPlans.js';
 import {internationalPhone} from '../internationalPhone.js';
 import {servicePoint} from '../serviceLocation.js';
 import { moderateContent,requireContentApproval } from './contentSafety.js';
@@ -38,7 +38,16 @@ async function detail(c:PoolClient,s:any,id?:string){const plan=await storePlan(
     workingDays:displayDays(r.working_days),openingTime:r.opening_time,closingTime:r.closing_time,isOpen247:r.is_open_247,
     rating:Number(r.rating),reviewCount:Number(r.review_count),createdAt:r.created_at,updatedAt:r.updated_at}));}
 export async function sellerInventory(c:PoolClient,a:VerifiedActor){return detail(c,await sellerStore(c,a));}
-async function paid(c:PoolClient,s:any){if(!(await c.query('select private.store_is_public($1) as paid',[s.id])).rows[0].paid)throw new ApiError(402,'Complete verified store activation and renew your subscription before publishing or editing listings.');}
+export async function marketUsage(c:PoolClient,storeId:string):Promise<MarketUsage>{
+  return (await c.query<MarketUsage>(`select count(*) filter(where kind='product')::integer as items,
+    count(*) filter(where kind='service')::integer as services,
+    coalesce(sum(stock_quantity) filter(where kind='product'),0)::integer as inventory
+    from public.listings where store_id=$1 and retired_at is null`,[storeId])).rows[0];
+}
+export async function storePublishingActive(c:PoolClient,storeId:string){
+  return (await c.query<{paid:boolean}>('select private.store_is_public($1) as paid',[storeId])).rows[0].paid;
+}
+async function paid(c:PoolClient,s:any){if(!await storePublishingActive(c,s.id))throw new ApiError(402,'Complete verified store activation and renew your subscription before publishing or editing listings.');}
 async function audit(c:PoolClient,a:VerifiedActor,id:string,event:string){await c.query("insert into private.audit_events(actor_context_id,event_type,resource_type,resource_id) values($1,$2,'listing',$3)",[a.contextId,event,id]);}
 export async function saveListing(c:PoolClient,a:VerifiedActor,body:any,id?:string){fields(body);const s=await sellerStore(c,a,true);await paid(c,s);
   const old=id?(await c.query('select * from public.listings where id=$1 and store_id=$2 and retired_at is null for update',[uuid(id),s.id])).rows[0]:null;
@@ -53,6 +62,11 @@ export async function saveListing(c:PoolClient,a:VerifiedActor,body:any,id?:stri
   if(!service){if(!Number.isSafeInteger(input.stockQuantity) || input.stockQuantity< (body.stockQuantity!==undefined || !old?1:0))throw new ApiError(400,'Stock quantity must be a whole number of at least 1.');row.stock_quantity=input.stockQuantity;
     if(!['Brand New','Like New','Fairly Used','Refurbished'].includes(input.condition))throw new ApiError(400,'Choose the actual item condition.');row.condition=input.condition;
     if(body.priceCategories?.length || body.serviceLocationMode!==undefined || body.serviceCategory!==undefined)throw new ApiError(400,'Product listings cannot contain service options.');
+    if(input.lat!=null || input.lng!=null){
+      const point=servicePoint(input.lat,input.lng);
+      if(!point || !row.meeting_location)throw new ApiError(400,'Select the item meetup location on the map.','market_listing_pin');
+      row.latitude=point.lat;row.longitude=point.lng;
+    }
   }else{
     if(body.stockQuantity!==undefined && body.stockQuantity!==null)throw new ApiError(400,'Services do not have an inventory quantity.');
     if(!['flexible','fixed','hybrid'].includes(input.serviceLocationMode))throw new ApiError(400,'Choose a valid service location mode.');row.service_location_mode=input.serviceLocationMode;
@@ -65,6 +79,11 @@ export async function saveListing(c:PoolClient,a:VerifiedActor,body:any,id?:stri
   }
   if(body.isAvailable!==undefined && typeof body.isAvailable!=='boolean')throw new ApiError(400,'Choose valid listing availability.');
   const publish=body.isAvailable ?? old?.is_published ?? true;
+  const plan=await storePlan(c,s.id);
+  const limit=marketCapacityLimit(plan,await marketUsage(c,s.id),{
+    items:Number(!old && !service),services:Number(!old && service),inventory:(row.stock_quantity ?? 0)-(old?.stock_quantity ?? 0),
+  });
+  if(limit)throw new ApiError(403,marketCapacityMessage(plan,limit),`market_plan_${limit}`);
   if(!Array.isArray(input.additionalImages ?? []))throw new ApiError(400,'Choose valid listing photographs.');
   const images=[input.imageUrl,...(input.additionalImages ?? [])];
   if(images.length>4 || new Set(images).size!==images.length)throw new ApiError(400,'Use a cover and at most three distinct additional photographs.');
@@ -76,10 +95,6 @@ export async function saveListing(c:PoolClient,a:VerifiedActor,body:any,id?:stri
   if(new Set(validated.map(o=>o.label.toLowerCase())).size!==validated.length || new Set(validated.filter(o=>o.id).map(o=>o.id)).size!==validated.filter(o=>o.id).length)throw new ApiError(400,'Use distinct service price options.');
   await requireContentApproval(c,a,'listing_text',listingSafetyText({title:row.title,description:row.description,category:row.category,
     serviceCategory:row.service_category,location:row.meeting_location,priceCategories:validated.map(option=>({name:option.label}))}));
-  const plan=await storePlan(c,s.id),limits=PLAN_LIMITS[plan];
-  const capacity=(await c.query(`select count(*) filter(where kind='product')::integer as items,count(*) filter(where kind='service')::integer as services,
-    coalesce(sum(stock_quantity) filter(where kind='product'),0)::integer as units from public.listings where store_id=$1 and retired_at is null and ($2::uuid is null or id<>$2)`,[s.id,id || null])).rows[0];
-  if(capacity.items+Number(!service)>limits.items || capacity.services+Number(service)>limits.services || capacity.units+(row.stock_quantity ?? 0)>limits.inventory)throw new ApiError(403,'Your active subscription inventory limit has been reached.');
   const reserved=old?(await c.query("select coalesce(sum(quantity),0)::integer as reserved from public.market_orders where listing_id=$1 and status in ('awaiting_seller','pending_meetup') and reserved_until>now()",[old.id])).rows[0].reserved:0;
   if(!service && row.stock_quantity<reserved)throw new ApiError(409,'Stock cannot be reduced below existing reservations.');
   const keys=Object.keys(row),values=Object.values(row);
@@ -95,17 +110,18 @@ export async function saveListing(c:PoolClient,a:VerifiedActor,body:any,id?:stri
 export async function removeListing(c:PoolClient,a:VerifiedActor,id:string){const s=await sellerStore(c,a,true),listing=(await c.query('select * from public.listings where id=$1 and store_id=$2 for update',[uuid(id),s.id])).rows[0];if(!listing)throw new ApiError(404,'Listing not found in your store.');if(listing.retired_at)return {success:true,idempotent:true};
   if((await c.query("select id from public.market_orders where listing_id=$1 and status in ('awaiting_seller','pending_meetup') and reserved_until>now() limit 1",[id])).rowCount)throw new ApiError(409,'Resolve active orders before removing this listing.');
   await c.query('update public.listings set retired_at=now(),is_published=false where id=$1',[id]);await audit(c,a,id,'listing_removed');await notify(c,[a.contextId],{category:'market',title:'Listing Removed',message:`${listing.title} was removed from your inventory.`,sender:a.contextId});return {success:true,idempotent:false};}
+export async function listingModerationText(c:PoolClient,actor:VerifiedActor,body:any,id?:string){
+  fields(body);const store=await sellerStore(c,actor);await paid(c,store);
+  const source:any=id?(await detail(c,store,id))[0]:{};if(id&&!source)throw new ApiError(404,'Listing not found in your store.');
+  const input={...source,...body,location:body.location??body.meetingLocation??source.location??''};
+  const service=id?source.isService:body.isService===true;
+  return listingSafetyText({...input,serviceCategory:service?input.serviceCategory:undefined});
+}
 export function installInventory(app:Express,auth:SupabaseAuth){app.get('/api/digital-market/inventory',auth.require(['seller']),route(async(req,res)=>res.json(await auth.db.authorizedSystem(req.actor,['seller'],c=>sellerInventory(c,req.actor)))));
   const save=(update:boolean)=>route(async(req,res)=>{
     checkProfileContext(req.actor,req.headers['x-pinevela-profile-context']);
     const id=update?uuid(req.params.id):undefined;
-    const content=await auth.db.authorizedSystem(req.actor,['seller'],async c=>{
-      fields(req.body);const store=await sellerStore(c,req.actor);await paid(c,store);
-      const source:any=id?(await detail(c,store,id))[0]:{};if(id&&!source)throw new ApiError(404,'Listing not found in your store.');
-      const input={...source,...req.body,location:req.body.location??req.body.meetingLocation??source.location??''};
-      const service=id?source.isService:req.body.isService===true;
-      return listingSafetyText({...input,serviceCategory:service?input.serviceCategory:undefined});
-    });
+    const content=await auth.db.authorizedRead(req.actor,['seller'],c=>listingModerationText(c,req.actor,req.body,id));
     await moderateContent(auth,req.actor,'listing_text',content);
     const result=await auth.db.authorizedSystem(req.actor,['seller'],c=>saveListing(c,req.actor,req.body,id));
     res.status(update?200:201).json(result);

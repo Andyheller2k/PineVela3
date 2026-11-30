@@ -13,7 +13,11 @@ import { requireSettingsGrant } from './adminSettings.js';
 import {managerRegistrationRestricted} from './registrationRestrictions.js';
 import { moderateContent } from './contentSafety.js';
 import { termsRequired } from './legal.js';
+import { canAdminister, type AdministratorScope } from '../administratorWorkspace.js';
 export type Purpose = 'hostel'|'market'|'inspection'|'maintenance'|'repair'|'avatar';
+const mediaScopes: Partial<Record<Purpose, AdministratorScope>> = {
+  hostel: 'housing', market: 'marketplace', inspection: 'housing', avatar: 'housing',
+};
 type HousingScope = {residenceId?:string;allocationId?:string;issueId?:string};
 const route = (work:(req:AuthRequest,res:any)=>Promise<unknown>):RequestHandler => (req,res,next) => {work(req as AuthRequest,res).catch(next);};
 export const mediaUrl = (id:string) => `/api/media/${id}`;
@@ -43,7 +47,7 @@ export async function canUploadMedia(client:PoolClient,actor:VerifiedActor,purpo
       and v.status in ('inspection_pending','under_review','more_info_required') for share of i,v`,[inspectionId,actor.contextId]);
     if (!inspection.rowCount) throw new ApiError(404,'An open assigned inspection is required.');
   } else if (purpose === 'maintenance') {
-    if (!['resident','manager','admin'].includes(actor.kind)) throw new ApiError(403,'Housing reporter access required.');
+    if (!['resident','manager'].includes(actor.kind)) throw new ApiError(403,'Housing reporter access required.');
     const room = actor.kind === 'resident' ? await residentRoom(client,actor) : null;
     const residenceId = room?.residence_id || housing.residenceId;
     if (room && housing.residenceId && housing.residenceId !== room.residence_id) throw new ApiError(403,'Photograph belongs to another residence.');
@@ -199,14 +203,14 @@ export function installMedia(app:Express,auth:SupabaseAuth,storage = new Supabas
       }
     } finally {(req as any).releaseUpload?.();}
   });
-  app.post('/api/storage/upload-hostel-image',auth.require(['manager','admin']),admission,parse,upload('hostel'));
-  app.post('/api/storage/upload-market-image',auth.require(['seller','admin']),admission,parse,upload('market'));
+  app.post('/api/storage/upload-hostel-image',auth.require(['manager','admin'], 'housing'),admission,parse,upload('hostel'));
+  app.post('/api/storage/upload-market-image',auth.require(['seller','admin'], 'marketplace'),admission,parse,upload('market'));
   app.post('/api/storage/upload-inspection-image',auth.require(['officer']),admission,parse,upload('inspection'));
-  app.post('/api/storage/upload-maintenance-image',auth.require(['resident','manager','admin']),admission,parse,upload('maintenance'));
+  app.post('/api/storage/upload-maintenance-image',auth.require(['resident','manager']),admission,parse,upload('maintenance'));
   app.post('/api/storage/upload-repair-image',auth.require(['staff']),admission,parse,upload('repair'));
   const parseAvatar=express.json({limit:'7mb',inflate:false});
   app.post('/api/storage/upload-profile-image',auth.require(),admission,parseAvatar,upload('avatar'));
-  app.post('/api/storage/upload-admin-profile',auth.require(['admin']),admission,parseAvatar,upload('avatar'));
+  app.post('/api/storage/upload-admin-profile',auth.require(['admin'], 'shared'),admission,parseAvatar,upload('avatar'));
   // Errors before the handler (parser rejection/disconnect) release admission.
   app.use((error:any,req:any,_res:any,next:any) => {req.releaseUpload?.();next(error);});
   app.get('/api/media/:id',route(async (req,res) => {
@@ -227,7 +231,14 @@ export function installMedia(app:Express,auth:SupabaseAuth,storage = new Supabas
         if (error instanceof ApiError && error.status === 401) throw new ApiError(404,'Photograph not found.');throw error;
       }
       if(!actor.termsAccepted)throw termsRequired();
-      asset = await auth.db.actor(actor,async client => (await client.query("select * from public.media_assets where id = $1 and state = 'ready'",[id])).rows[0]);
+      asset = await auth.db.readActor(actor, async client => {
+        const record = (await client.query("select * from public.media_assets where id = $1 and state = 'ready'", [id])).rows[0];
+        if (actor.kind === 'admin' && (record?.purpose === 'maintenance' || record?.purpose === 'repair')) return undefined;
+        if (!record || actor.kind !== 'admin' || record.owner_context_id === actor.contextId
+          || (record.purpose === 'avatar' && record.owner_auth_user_id === actor.authUserId)) return record;
+        const scope = mediaScopes[record.purpose as Purpose] ?? 'founder';
+        return canAdminister(actor.administratorSlot, scope) ? record : undefined;
+      });
     }
     if (!asset) throw new ApiError(404,'Photograph not found.');
     if(size&&!['market','hostel'].includes(asset.purpose))throw new ApiError(400,'Display sizes are available for catalogue photographs.');

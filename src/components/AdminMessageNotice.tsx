@@ -31,5 +31,22 @@ function MessageNotice({ accountId }: { accountId: string }) {
   };
   const denied = ['error', 'danger', 'denied'].includes(notice.type || '');
   const Icon = notice.type === 'success' ? CheckCircle2 : denied ? XCircle : Info;
-  return <DashboardOverlay aria-label="Message from PineVela administrators" onClose={close} className="flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm"><div className="w-full max-w-lg space-y-4 rounded-3xl border border-blue-200 bg-white p-6 text-slate-900 shadow-2xl"><div className="flex items-start gap-3"><Icon className={notice.type === 'success' ? 'text-emerald-600' : denied ? 'text-red-600' : 'text-blue-600'} /><h3 className="flex-1 text-lg font-bold">{notice.title}</h3><button disabled={busy} aria-label="Close admin message" onClick={close}><X size={20} /></button></div><p className="whitespace-pre-wrap text-sm text-slate-700">{notice.message}</p><p className="text-xs text-slate-500">This message remains in your Notifications tab.</p>{error && <p role="alert" className="text-sm text-red-700">{error}</p>}<button disabled={busy} onClick={close} className="rounded-xl bg-blue-600 px-4 py-2 font-bold text-white">{busy ? 'Saving…' : 'Got it'}</button></div></DashboardOverlay>;
+  return (
+    <DashboardOverlay aria-label="Message from PineVela Team" onClose={close} className="flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm">
+      <div className="w-full max-w-lg space-y-4 rounded-3xl border border-blue-200 bg-white p-6 text-slate-900 shadow-2xl">
+        <div className="flex items-start gap-3">
+          <Icon className={notice.type === 'success' ? 'text-emerald-600' : denied ? 'text-red-600' : 'text-blue-600'} />
+          <div className="min-w-0 flex-1">
+            <p className="text-xs font-semibold">PineVela Team</p>
+            <h3 className="break-words text-lg font-bold">{notice.title}</h3>
+          </div>
+          <button disabled={busy} aria-label="Close message" onClick={close}><X size={20} /></button>
+        </div>
+        <p className="whitespace-pre-wrap text-sm text-slate-700">{notice.message}</p>
+        <p className="text-xs text-slate-500">This message remains in your Notifications tab.</p>
+        {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+        <button disabled={busy} onClick={close} className="rounded-xl bg-blue-600 px-4 py-2 font-bold text-white">{busy ? 'Saving…' : 'Got it'}</button>
+      </div>
+    </DashboardOverlay>
+  );
 }

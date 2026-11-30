@@ -71,6 +71,6 @@ export function installAdminStoreOverview(app:Express,auth:SupabaseAuth) {
     // The verified binding and active membership are rechecked inside this transaction.
     res.json(await auth.db.authorizedRead(req.actor,['admin'],c=>work(c,req.actor)));
   });
-  app.get('/api/admin/digital-market/stores',auth.require(['admin']),read(administratorStores));
-  app.get('/api/admin/manager-restrictions',auth.require(['admin']),read(administratorManagerRestrictions));
+  app.get('/api/admin/digital-market/stores',auth.require(['admin'], 'marketplace'),read(administratorStores));
+  app.get('/api/admin/manager-restrictions',auth.require(['admin'], 'housing'),read(administratorManagerRestrictions));
 }

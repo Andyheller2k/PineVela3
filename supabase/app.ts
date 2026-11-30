@@ -28,7 +28,7 @@ import { installHousing } from './housing.js';
 import { installResidenceRegistration } from './residenceRegistration.js';
 import { installResidenceStructure } from './residenceStructure.js';
 import { installStaff } from './staff.js';
-import { installStaffRetention } from './staffRetention.js';
+import { installStaffReviews } from './staffReviews.js';
 import { installMeetings } from './meetings.js';
 import { installSellerRegistration } from './sellerRegistration.js';
 import { installStoreSetup } from './storeSetup.js';
@@ -72,6 +72,7 @@ import { installLegal } from './legal.js';
 import { createMobileAuth } from './mobileAuth.js';
 import { createNativeGoogleAuth } from './nativeGoogleAuth.js';
 import { installNativeCaptcha } from './nativeCaptcha.js';
+import { installMarketOfferReviews, installPublicMarketOffers } from './marketOffers.js';
 
 /** Replacement backend is tested independently until all active routes are ported.
  * It never imports localDb, persistentDb, JSON credentials, or legacy bootstrap. */
@@ -110,6 +111,7 @@ export function createSupabaseApp(db: SupabaseDatabase) {
   // Every catalog read takes the maintenance lock and checks availability in
   // publicRows before entering its restricted catalog role.
   installCatalog(app,db);
+  installPublicMarketOffers(app,db);
   app.use('/api', maintenanceBoundary(auth));
   installMedia(app,auth);
   installLandingPartners(app,auth);
@@ -154,12 +156,13 @@ export function createSupabaseApp(db: SupabaseDatabase) {
   installDashboardReads(app,auth);
   installMaintenance(app,auth);
   installStaff(app,auth);
-  installStaffRetention(app,auth);
+  installStaffReviews(app,auth);
   installMeetings(app,auth);
   installSellerRegistration(app,auth);
   installStoreSetup(app,auth);
   installLocationSuggestions(app,auth);
   installInventory(app,auth);
+  installMarketOfferReviews(app,auth);
   installOrders(app,auth);
   installMarketConversation(app,auth);
   installMarketWishlist(app,auth);
@@ -180,7 +183,7 @@ export function createSupabaseApp(db: SupabaseDatabase) {
   installRecoveryNotice(app,auth);
   installManagerKeys(app,auth);
   app.locals.closeRealtime = installRealtime(app, auth);
-  app.get('/api/database/status', auth.require(['admin']), (req, res, next) => {
+  app.get('/api/database/status', auth.require(['admin'], 'platform'), (req, res, next) => {
     db.actor((req as AuthRequest).actor, async client => (await client.query('select now() as checked_at')).rows[0])
       .then(result => res.json({ persistence: 'supabase', connected: true, ...result })).catch(next);
   });

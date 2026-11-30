@@ -1,13 +1,14 @@
 import crypto from 'node:crypto';
 import type { Express, RequestHandler } from 'express';
 import type { PoolClient } from 'pg';
+import { canAdminister } from '../administratorWorkspace.js';
 import { ApiError, uuid, type VerifiedActor } from './db.js';
 import type { AuthRequest, SupabaseAuth } from './auth.js';
 import { bodyFields, requireAdministrator, type SettingsGrant } from './adminSettings.js';
 import { checkApprovalKey, deniedApprovalKey, requireApprovalGrant } from './adminGovernance.js';
 import { checkProfileContext } from './profiles.js';
 import { createSupportTicket, readSupportTicket, supportOperator } from './support.js';
-import { notify } from './notifications.js';
+import { notify, notifyAdministrators } from './notifications.js';
 import { AttemptBudgets } from '../resourceSecurity.js';
 import { decryptReportedMessage } from '../marketEncryptionProtocol.js';
 
@@ -23,9 +24,6 @@ function text(value: unknown, min: number, max: number) {
 async function audit(c: PoolClient, a: VerifiedActor, id: string, event: string, details = {}) {
   await c.query('insert into private.content_report_events(ticket_id,actor_context_id,event_type,details) values($1,$2,$3,$4)', [id, a.contextId, event, JSON.stringify(details)]);
   await c.query("insert into private.audit_events(actor_context_id,event_type,resource_type,resource_id)values($1,$2,'content_report',$3)", [a.contextId, event, id]);
-}
-async function adminRecipients(c: PoolClient) {
-  return (await c.query(`select m.context_id from public.admin_memberships m join public.account_contexts x on x.id=m.context_id where m.status='active' and x.status='active'`)).rows.map(r => r.context_id);
 }
 async function message(c: PoolClient, actor: VerifiedActor, id: string) {
   const row = (await c.query(`select m.*,s.seller_context_id,p.display_name as sender_name,
@@ -67,20 +65,18 @@ async function target(c: PoolClient, a: VerifiedActor, type: string, id: string)
 }
 const reportSelect = `r.ticket_id as "ticketId",t.reference,r.target_type as "targetType",r.target_id as "targetId",r.target_context_id as "targetContextId",r.target_kind as "targetKind",
  r.target_name as "targetName",r.reason,r.details,r.status,r.version,r.created_at as "createdAt",r.updated_at as "updatedAt"`;
-async function reportQueue(c: PoolClient, page = 0, status = '') {
-  await supportOperator(c);
+async function reportQueue(c: PoolClient, page = 0, status = '', marketplaceOnly = false) {
   const rows = (await c.query(`select ${reportSelect},
    (select jsonb_build_object('messageId',e.message_id,'encodedText',encode(e.plaintext,'base64'),'encrypted',e.encrypted,'senderName',e.sender_name,'createdAt',e.created_at,'consentAt',e.consent_at) from private.content_report_evidence e where e.ticket_id=r.ticket_id) as evidence,
    (select jsonb_build_object('id',n.id,'action',n.action,'reason',n.reason,'by',n.author_context_id,'createdAt',n.created_at) from private.content_report_recommendations n where n.ticket_id=r.ticket_id) as recommendation,
    (select jsonb_build_object('decision',d.decision,'reason',d.reason,'by',d.administrator_context_id,'proposalId',d.proposal_id,'createdAt',d.created_at) from private.content_report_decisions d where d.ticket_id=r.ticket_id) as decision
    from private.content_reports r join private.support_tickets t on t.id=r.ticket_id
-   where ($2='' or r.status=$2)
-   order by case when r.status='recommended' then 0 when r.status='submitted' then 1 else 2 end,r.updated_at desc,r.ticket_id limit 26 offset $1`, [page * 25, status])).rows;
+   where ($2='' or r.status=$2) and (not $3::boolean or r.target_type in ('store','listing'))
+   order by case when r.status='recommended' then 0 when r.status='submitted' then 1 else 2 end,r.updated_at desc,r.ticket_id limit 26 offset $1`, [page * 25, status, marketplaceOnly])).rows;
   for (const row of rows) if (row.evidence) { row.evidence.text = Buffer.from(row.evidence.encodedText, 'base64').toString('utf8'); delete row.evidence.encodedText; }
   return { reports: rows.slice(0, 25), hasMore: rows.length > 25 };
 }
-export async function readContentReport(c: PoolClient, a: VerifiedActor, id: string, operator = false) {
-  if (operator) await supportOperator(c);
+async function readContentReport(c: PoolClient, a: VerifiedActor, id: string, operator = false) {
   const r = (await c.query(`select ${reportSelect} from private.content_reports r join private.support_tickets t on t.id=r.ticket_id where r.ticket_id=$1 and ($2 or r.reporter_context_id=$3)`, [uuid(id), operator, a.contextId])).rows[0];
   if (!r) return null;
   if (operator) {
@@ -152,16 +148,18 @@ export async function recommendContentReport(c: PoolClient, a: VerifiedActor, id
   await c.query(`insert into private.content_report_recommendations(ticket_id,action,reason,author_context_id,request_key)values($1,$2,$3,$4,$5)`, [id, body.action, reason, a.contextId, key]);
   await c.query("update private.content_reports set status='recommended',version=version+1,updated_at=clock_timestamp() where ticket_id=$1", [id]);
   await audit(c, a, id, 'content_report_recommended', { action: body.action });
-  await notify(c, await adminRecipients(c), { category: 'support', title: 'Content report requires administrator review', message: 'Customer service submitted a recommendation. No account or item has been changed.', sender: a.contextId, link: `/customer-service?ticket=${id}` });
+  await notifyAdministrators(c, { category: 'support', title: 'Content report requires administrator review', message: 'Customer service submitted a recommendation. No account or item has been changed.', sender: a.contextId, link: `/customer-service?ticket=${id}` });
   return { report: await readContentReport(c, a, id, true) };
 }
 export async function decideContentReport(c: PoolClient, a: VerifiedActor, grant: SettingsGrant, id: string, body: any) {
-  await requireAdministrator(c, a); await requireApprovalGrant(c, a, grant);
+  const slot = await requireAdministrator(c, a, 'marketplace');
+  await requireApprovalGrant(c, a, grant);
   bodyFields(body, ['decision', 'reason', 'version', 'privateKey', 'proposalId']);
   if (!['dismiss', 'escalate'].includes(body.decision)) throw new ApiError(400, 'Choose dismiss or escalate for governed review.');
   const reason = text(body.reason, 10, 2000), proposalId = body.proposalId === undefined ? null : uuid(body.proposalId);
   const item = (await c.query('select * from private.content_reports where ticket_id=$1 for update', [uuid(id)])).rows[0];
-  if (!item) throw new ApiError(404, 'Content report not found.');
+  if (!item || (!canAdminister(slot, 'founder') && !['store','listing'].includes(item.target_type)))
+    throw new ApiError(404, 'Content report not found.');
   const old = (await c.query('select * from private.content_report_decisions where ticket_id=$1', [id])).rows[0];
   if (old) {
     if (old.administrator_context_id !== a.contextId || old.decision !== body.decision || old.reason !== reason || old.proposal_id !== proposalId) throw new ApiError(409, 'An administrator already reviewed this report.');
@@ -177,6 +175,11 @@ export async function decideContentReport(c: PoolClient, a: VerifiedActor, grant
   await c.query('update private.content_reports set status=$2,version=version+1,updated_at=clock_timestamp() where ticket_id=$1', [id, body.decision === 'dismiss' ? 'dismissed' : 'escalated']);
   await audit(c, a, id, 'content_report_administrator_review', { decision: body.decision, proposalId });
   await notify(c, [item.reporter_context_id], { category: 'support', title: 'Your content report was reviewed', message: body.decision === 'dismiss' ? 'An administrator reviewed the report. Customer service can explain the outcome in your support case.' : 'Your report was escalated for the appropriate governed review. Escalation does not mean a sanction has been applied.', sender: a.contextId, link: `/help?ticket=${id}` });
+  await notifyAdministrators(c, { category: 'support', sender: a.contextId, link: `/customer-service?ticket=${id}`,
+    title: body.decision === 'dismiss' ? 'Content report dismissed' : 'Content report escalated',
+    message: body.decision === 'dismiss' ? 'An administrator completed the review and dismissed the report.'
+      : 'An administrator sent the report to governed review.',
+  });
   return { report: await readContentReport(c, a, id, true) };
 }
 export function installModeration(app: Express, auth: SupabaseAuth) {
@@ -192,14 +195,25 @@ export function installModeration(app: Express, auth: SupabaseAuth) {
   const budget = (a: VerifiedActor, scope: string, max = 30) => budgets.reserve([{ scope, identity: a.contextId, maximum: max, windowMs: 600000 }]);
   app.post('/api/reports', auth.require(), checked, route(async (req, res) => { budget(req.actor, 'content-report-create'); res.status(201).json(await db.authorizedSystem(req.actor, [req.actor.kind], c => createContentReport(c, req.actor, req.body))); }));
   app.get('/api/reports', auth.require(), checked, route(async (req, res) => res.json(await db.readActor(req.actor, async c => ({ reports: (await c.query(`select ${reportSelect} from private.content_reports r join private.support_tickets t on t.id=r.ticket_id where r.reporter_context_id=$1 order by r.created_at desc,r.ticket_id limit 100`, [req.actor.contextId])).rows })))));
-  app.get('/api/customer-service/reports/:id', auth.require(['primary', 'admin']), checked, route(async (req, res) => res.json(await db.authorizedRead(req.actor, ['primary', 'admin'], async c => ({ report: await readContentReport(c, req.actor, req.params.id, true) })))));
-  app.get('/api/customer-service/reports', auth.require(['primary', 'admin']), checked, route(async (req, res) => { const number = page(req.query.page), state = status(req.query.status); res.json(await db.authorizedRead(req.actor, ['primary', 'admin'], c => reportQueue(c, number, state))); }));
-  app.post('/api/customer-service/reports/:id/recommend', auth.require(['primary', 'admin']), checked, route(async (req, res) => { budget(req.actor, 'content-report-review'); res.json(await db.authorizedSystem(req.actor, ['primary', 'admin'], c => recommendContentReport(c, req.actor, req.params.id, req.body))); }));
-  app.get('/api/admin/reports', auth.require(['admin']), checked, route(async (req, res) => { const number = page(req.query.page), state = status(req.query.status); res.json(await db.authorizedRead(req.actor, ['admin'], async c => {
-    await requireAdministrator(c, req.actor);
-    return reportQueue(c, number, state);
+  app.get('/api/customer-service/reports/:id', auth.require(['primary', 'admin'], 'support'), checked, route(async (req, res) => {
+    res.json(await db.authorizedRead(req.actor, ['primary', 'admin'], async c => {
+      await supportOperator(c);
+      return { report: await readContentReport(c, req.actor, req.params.id, true) };
+    }));
+  }));
+  app.get('/api/customer-service/reports', auth.require(['primary', 'admin'], 'support'), checked, route(async (req, res) => {
+    const number = page(req.query.page), state = status(req.query.status);
+    res.json(await db.authorizedRead(req.actor, ['primary', 'admin'], async c => {
+      await supportOperator(c);
+      return reportQueue(c, number, state);
+    }));
+  }));
+  app.post('/api/customer-service/reports/:id/recommend', auth.require(['primary', 'admin'], 'support'), checked, route(async (req, res) => { budget(req.actor, 'content-report-review'); res.json(await db.authorizedSystem(req.actor, ['primary', 'admin'], c => recommendContentReport(c, req.actor, req.params.id, req.body))); }));
+  app.get('/api/admin/reports', auth.require(['admin'], 'marketplace'), checked, route(async (req, res) => { const number = page(req.query.page), state = status(req.query.status); res.json(await db.authorizedRead(req.actor, ['admin'], async c => {
+    const slot = await requireAdministrator(c, req.actor, 'marketplace');
+    return reportQueue(c, number, state, !canAdminister(slot, 'founder'));
   })); }));
-  app.post('/api/admin/reports/:id/decision', auth.require(['admin']), checked, route(async (req, res) => {
+  app.post('/api/admin/reports/:id/decision', auth.require(['admin'], 'marketplace'), checked, route(async (req, res) => {
     bodyFields(req.body, ['decision', 'reason', 'version', 'privateKey', 'proposalId']); budget(req.actor, 'content-report-admin-key', 20);
     const grant = await db.authorizedSystem(req.actor, ['admin'], c => checkApprovalKey(c, req.actor, req.body.privateKey)); deniedApprovalKey(grant);
     res.json(await db.authorizedSystem(req.actor, ['admin'], c => decideContentReport(c, req.actor, grant, req.params.id, req.body)));

@@ -5,7 +5,6 @@ import HelpLink from './HelpLink';
 import AppearanceSettings from './AppearanceSettings';
 
 import {
-AlertCircle,
 Bell,
 Camera,Check,
 CheckCircle2,
@@ -13,7 +12,6 @@ Clock,
 Loader2,
 LogOut as LogOutIcon,
 RefreshCw,
-Scale,
 Settings,
 Wrench,
 X,
@@ -38,40 +36,13 @@ import DesktopSidebarNavigation from './DesktopSidebarNavigation';
 import PineLogo, { PineWordmark } from './PineLogo';
 import TopNavBadge from './TopNavBadge';
 
-interface StaffBargain {
-  id: string;
-  staffId: string;
-  staffName: string;
-  staffEmail: string;
-  hostelId: string;
-  hostelName: string;
-  managerId?: string;
-  role: string;
-  currentShift?: string;
-  currentBlock?: string;
-  reasonToQuit: string;
-  isBargain: boolean;
-  bargainProposal?: {
-    type: string;
-    title: string;
-    proposedTerms: string;
-    notes?: string;
-  };
-  status: 'pending' | 'accepted' | 'rejected' | 'quit_confirmed' | 'stay_confirmed' | string;
-  managerResponseNote?: string;
-  createdAt: string;
-  resolvedAt?: string;
-}
-
-
-
 export default function PageStaffDashboard() {
   const { user, logout, updateUser } = useAuth();
   const account = React.useRef(user?.id); account.current = user?.id;
   const mounted = React.useRef(true);
   const profileReadVersion = React.useRef(0);
-  const issueReads = React.useRef(new AccountRefreshGate()), bargainReads = React.useRef(new AccountRefreshGate());
-  useEffect(() => { mounted.current = true; return () => { mounted.current = false; issueReads.current.cancel(); bargainReads.current.cancel(); }; }, []);
+  const issueReads = React.useRef(new AccountRefreshGate());
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false; issueReads.current.cancel(); }; }, []);
   const navigate = useNavigate();
   const [isSidebarCompact, setIsSidebarCompact] = useSidebarLayout('staff-dashboard-sidebar');
 
@@ -124,24 +95,12 @@ export default function PageStaffDashboard() {
     setToastMessage({ text, type });
     setTimeout(() => setToastMessage(null), 1500);
   };
-  const fetchStaffBargains = (fresh = false) => {
-    if (fresh) bargainReads.current.cancel();
-    const accountId = user?.id;
-    return bargainReads.current.run(accountId || '', 0, async cancellation => {
-      const rows = await apiFetch('/api/staff-bargains', {
-        signal: anySignal([cancellation, timeoutSignal(30000)]),
-        headers: { 'X-PineVela-Profile-Context': accountId! },
-      });
-      if (mounted.current && !cancellation.aborted && account.current === accountId && Array.isArray(rows)) setStaffBargains(rows);
-    });
-  };
   const loadData = async () => {
     const accountId = user?.id, version = ++profileReadVersion.current;
     const current = () => mounted.current && account.current === accountId && profileReadVersion.current === version;
     setLoading(true);
     try {
-      const [allStaff] = await Promise.all([apiFetch('/api/staff'),
-        (fetchStaffBargains(true))]);
+      const allStaff = await apiFetch('/api/staff');
       if (!current()) return;
       setStaffRecord(Array.isArray(allStaff) ? allStaff.find(s => (s.userId || s.id) === user?.id) || null : null);
 
@@ -329,104 +288,11 @@ export default function PageStaffDashboard() {
     const refresh = () => {
       if ((document.hidden)) return;
       void fetchAssignedIssues();
-      void fetchStaffBargains().catch(() => {});
     };
     const interval = setInterval(refresh, 8000);
     document.addEventListener('visibilitychange', refresh);
     return () => { clearInterval(interval); document.removeEventListener('visibilitychange', refresh); };
   }, [user?.id, user?.email]);
-
-  // Staff Bargains & Resignation State
-  const [staffBargains, setStaffBargains] = useState<StaffBargain[]>([]);
-  const [showResignModal, setShowResignModal] = useState(false);
-  const [quitReason, setQuitReason] = useState('');
-  const [quitMode, setQuitMode] = useState<'bargain' | 'direct'>('bargain');
-  const [bargainType, setBargainType] = useState<string>('salary');
-  const [bargainTerms, setBargainTerms] = useState('');
-  const [bargainNotes, setBargainNotes] = useState('');
-  const [submittingQuitOrBargain, setSubmittingQuitOrBargain] = useState(false);
-  const [retentionChoice, setRetentionChoice] = useState<{proposal: StaffBargain; decision: 'stay' | 'quit'} | null>(null);
-  const [savingRetentionChoice, setSavingRetentionChoice] = useState(false);
-  const handleRetentionChoice = async () => {
-    if (!retentionChoice || savingRetentionChoice) return;
-    setSavingRetentionChoice(true);
-    try {
-      const result = await apiFetch(`/api/staff-bargains/${retentionChoice.proposal.id}/staff-decision`, {
-        method:'POST',body:JSON.stringify({decision:retentionChoice.decision})
-      });
-      if (!result.success) throw new Error(result.error || 'Could not save your choice.');
-      setRetentionChoice(null);
-      if (result.quit) { await logout(); navigate('/login', {replace:true}); return; }
-      triggerToast('Your choice to stay has been sent to your manager.', 'success');
-      await loadData();
-    } catch (error:any) { triggerToast(error.message || 'Could not save your choice.', 'error'); }
-    finally { setSavingRetentionChoice(false); }
-  };
-
-  // Staff voluntary quit / bargain proposal submit handler
-  const handleSubmitQuitOrBargain = async (e?: React.FormEvent) => {
-    if (e) e.preventDefault();
-    if (!quitReason.trim() || quitReason.trim().length < 5) {
-      triggerToast('A mandatory reason for wanting to quit is required (minimum 5 characters).', 'error');
-      return;
-    }
-
-    if (quitMode === 'bargain' && (!bargainTerms.trim() || bargainTerms.trim().length < 3)) {
-      triggerToast('Please provide your proposed deal or terms that would convince you to stay.', 'error');
-      return;
-    }
-
-    setSubmittingQuitOrBargain(true);
-    try {
-      const payload: any = {
-        reasonToQuit: quitReason.trim(),
-        isBargain: quitMode === 'bargain'
-      };
-
-      if (quitMode === 'bargain') {
-        payload.bargainProposal = {
-          type: bargainType,
-          title: bargainType === 'salary' ? 'Salary & Wage Adjustment' :
-                 bargainType === 'shift' ? 'Shift Schedule Modification' :
-                 bargainType === 'wing' ? 'Block & Wing Reassignment' :
-                 bargainType === 'workload' ? 'Workload & Scope Balancing' : 'Custom Deal Terms',
-          proposedTerms: bargainTerms.trim(),
-          notes: bargainNotes.trim()
-        };
-      }
-
-      const directResignation = (quitMode !== 'bargain');
-      const res = await apiFetch(directResignation ? '/api/staff/resign' : '/api/staff-bargains', {
-        method: 'POST',
-        body: JSON.stringify(directResignation ? {reason:quitReason.trim()} : payload)
-      });
-
-      if (res.success) {
-        if (directResignation) {
-          setShowResignModal(false);
-          await logout();
-          navigate('/login', {replace:true});
-          return;
-        }
-        if (res.directQuit) {
-          triggerToast('Your resignation has been submitted to your residence manager.', 'success');
-        } else {
-          triggerToast('Retention proposal sent to manager! Awaiting their response.', 'success');
-        }
-        setShowResignModal(false);
-        setQuitReason('');
-        setBargainTerms('');
-        setBargainNotes('');
-        await loadData();
-      } else {
-        triggerToast(res.error || 'Failed to submit proposal', 'error');
-      }
-    } catch (err: any) {
-      triggerToast(err.message || 'Failed to submit proposal', 'error');
-    } finally {
-      setSubmittingQuitOrBargain(false);
-    }
-  };
 
   const handleProfilePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -562,7 +428,7 @@ export default function PageStaffDashboard() {
       />
 
       {/* MAIN WORKSPACE CONTENT */}
-      <main className={`dashboard-centered-content min-w-0 flex-1 m-4 mb-24 lg:mb-6 lg:my-6 lg:mr-6 h-auto lg:h-[calc(100vh-3rem)] overflow-y-auto pb-24 lg:pb-8 bg-gradient-to-br from-sky-100/65 via-blue-100/45 to-indigo-100/35 backdrop-blur-2xl border border-white/70 shadow-2xl shadow-blue-950/10 rounded-3xl p-6 md:p-8 space-y-8 relative z-10`}>
+      <main data-mobile-product-icons className={`dashboard-centered-content min-w-0 flex-1 m-4 mb-24 lg:mb-6 lg:my-6 lg:mr-6 h-auto lg:h-[calc(100vh-3rem)] overflow-y-auto pb-24 lg:pb-8 bg-gradient-to-br from-sky-100/65 via-blue-100/45 to-indigo-100/35 backdrop-blur-2xl border border-white/70 shadow-2xl shadow-blue-950/10 rounded-3xl p-6 md:p-8 space-y-8 relative z-10`}>
         {/* TOP STATUS BAR */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-200/60">
           <div>
@@ -605,37 +471,12 @@ export default function PageStaffDashboard() {
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="text-lg font-black text-slate-900">Notifications & Decisions</h3>
-                <p className="text-xs text-slate-500 font-medium">Updates from your residence manager about maintenance assignments and employment requests.</p>
+                <p className="text-xs text-slate-500 font-medium">Updates from your residence manager about maintenance and staff assignments.</p>
               </div>
               <span className="text-xs font-bold text-slate-600 bg-slate-100 px-3 py-1 rounded-full">
                 {notifications.length} Total Notices
               </span>
             </div>
-
-            {(staffBargains.length > 0) && (
-              <section aria-label="Your retention proposals" className="space-y-4">
-                <h3 className="text-lg font-black text-slate-900">Your Retention Proposals</h3>
-                {staffBargains.map(proposal => (
-                  <article key={proposal.id} className="rounded-2xl border border-slate-200 bg-white/75 p-4 space-y-3">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <h4 className="font-bold text-slate-900">{proposal.bargainProposal?.title}</h4>
-                      <span className="text-xs font-semibold text-blue-800">{proposal.status.replace(/_/g, ' ')}</span>
-                    </div>
-                    <p className="text-sm text-slate-700 whitespace-pre-wrap">{proposal.bargainProposal?.proposedTerms}</p>
-                    {proposal.managerResponseNote && <p className="text-sm text-slate-600 whitespace-pre-wrap">Manager response: {proposal.managerResponseNote}</p>}
-                    {proposal.status === 'rejected' && (
-                      <div className="space-y-3">
-                        <p className="text-sm text-slate-700">Your manager declined this proposal. Choose whether to stay on current terms or resign.</p>
-                        <div className="flex flex-wrap gap-3">
-                          <button type="button" onClick={() => setRetentionChoice({proposal,decision:'stay'})} className="rounded-xl bg-blue-700 text-white font-bold px-4 py-3">Stay on current terms</button>
-                          <button type="button" onClick={() => setRetentionChoice({proposal,decision:'quit'})} className="rounded-xl border border-red-300 text-red-700 font-bold px-4 py-3">Resign</button>
-                        </div>
-                      </div>
-                    )}
-                  </article>
-                ))}
-              </section>
-            )}
 
             {notifications.length === 0 ? (
               <div className="p-12 text-center bg-sky-50/55 backdrop-blur-xl border border-white/80 rounded-3xl space-y-3">
@@ -1273,251 +1114,6 @@ export default function PageStaffDashboard() {
           </DashboardOverlay>
         )}
       </AnimatePresence>
-
-      {retentionChoice && (
-        <DashboardOverlay aria-label="Confirm retention choice" onClose={() => {if (!savingRetentionChoice) setRetentionChoice(null);}} className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
-          <div data-popup-card className="w-full max-w-md rounded-3xl bg-white p-6 space-y-4 shadow-xl">
-            <div className="flex items-center justify-between gap-3">
-              <h3 className="font-bold text-lg">{retentionChoice.decision === 'quit' ? 'Confirm resignation' : 'Confirm staying'}</h3>
-              <button type="button" aria-label="Close dialog" disabled={savingRetentionChoice} onClick={() => setRetentionChoice(null)} className="p-3"><X className="w-5 h-5" /></button>
-            </div>
-            <p className="text-sm text-slate-700">{retentionChoice.decision === 'quit' ? 'This ends your staff employment and signs you out. Your manager receives your previously submitted resignation reason.' : 'You will continue working on current terms. Your manager receives your choice.'}</p>
-            {retentionChoice.decision === 'quit' && <p className="text-sm text-slate-700 whitespace-pre-wrap">Reason: {retentionChoice.proposal.reasonToQuit}</p>}
-            <div className="flex flex-wrap justify-end gap-3">
-              <button type="button" disabled={savingRetentionChoice} onClick={() => setRetentionChoice(null)} className="rounded-xl border px-4 py-3">Cancel</button>
-              <button type="button" disabled={savingRetentionChoice} onClick={handleRetentionChoice} className={`rounded-xl px-4 py-3 text-white font-bold disabled:opacity-60 ${retentionChoice.decision === 'quit' ? 'bg-red-700' : 'bg-blue-700'}`}>{savingRetentionChoice ? 'Saving…' : 'Confirm'}</button>
-            </div>
-          </div>
-        </DashboardOverlay>
-      )}
-
-      {/* QUIT / RESIGN FROM JOB & BARGAIN MODAL — CRYSTAL FROSTY BLUE PINEVELA THEME */}
-      {showResignModal && employment && (
-        <DashboardOverlay aria-label="Hostel Job Resignation & Bargaining" onClose={() => setShowResignModal(false)} className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-md flex items-center justify-center p-4">
-          <div data-popup-card className="bg-white/90 backdrop-blur-2xl rounded-3xl max-w-xl w-full p-6 sm:p-7 shadow-2xl shadow-blue-950/25 border border-blue-200/80 space-y-5 animate-in fade-in zoom-in duration-150 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-start justify-between gap-3.5 pb-3 border-b border-blue-100/70">
-              <div className="flex items-start gap-3.5">
-                <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-blue-600 via-indigo-600 to-sky-500 text-white flex items-center justify-center shrink-0 shadow-lg shadow-blue-600/30 ring-4 ring-blue-100/80">
-                  <Scale className="w-6 h-6" />
-                </div>
-                <div>
-                  <div className="flex items-center gap-2">
-                    <h3 className="text-xl font-black text-slate-900 tracking-tight">Hostel Job Resignation & Bargaining</h3>
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-blue-100 text-blue-800 border border-blue-200">
-                      PineVela HR
-                    </span>
-                  </div>
-                  <p className="text-xs text-slate-500 font-medium mt-0.5">
-                    Position: <strong className="text-blue-900">{employment.role}</strong> at <strong className="text-blue-900">{employment.hostelName}</strong>
-                  </p>
-                </div>
-              </div>
-              <button aria-label="Close dialog"
-                type="button"
-                onClick={() => setShowResignModal(false)}
-                className="text-slate-400 hover:text-slate-700 p-1.5 rounded-xl hover:bg-blue-50 transition-colors"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            {/* Mandatory Reason for Quitting Section */}
-            <div className="space-y-2.5 p-4.5 bg-gradient-to-br from-blue-50/80 via-sky-50/50 to-white border border-blue-200/80 rounded-2xl shadow-xs">
-              <div className="flex items-center justify-between">
-                <label className="text-xs font-black text-blue-950 flex items-center gap-1.5">
-                  <AlertCircle className="w-4 h-4 text-blue-600" />
-                  <span>Reason why you want to quit <span className="text-rose-600">*</span></span>
-                </label>
-                <span className="text-[10px] font-bold text-blue-700 bg-blue-100/80 px-2 py-0.5 rounded-md border border-blue-200 uppercase tracking-wider">
-                  Mandatory for Manager
-                </span>
-              </div>
-              <p className="text-[11px] text-slate-600 leading-relaxed">
-                Staff regulations require submitting a clear explanation to management when considering leaving your position.
-              </p>
-
-              {/* Quick Suggestion Chips */}
-              <div className="flex flex-wrap gap-1.5 pt-1">
-                {[
-                  'Salary / compensation is inadequate',
-                  'Shift schedule conflicts with classes/routine',
-                  'Excessive workload in assigned block',
-                  'Personal commitments & relocation',
-                  'Seeking different role / opportunities'
-                ].map((chip) => (
-                  <button
-                    key={chip}
-                    type="button"
-                    onClick={() => setQuitReason(chip)}
-                    className={`px-2.5 py-1 rounded-lg text-[10px] font-bold transition-all cursor-pointer border ${
-                      quitReason === chip
-                        ? 'bg-blue-600 text-white border-blue-600 shadow-sm shadow-blue-500/30'
-                        : 'bg-white/80 text-blue-900 border-blue-200/80 hover:bg-blue-50 hover:border-blue-300'
-                    }`}
-                  >
-                    {chip}
-                  </button>
-                ))}
-              </div>
-
-              <textarea aria-label="Reason why you want to quit"
-                value={quitReason}
-                onChange={(e) => setQuitReason(e.target.value)}
-                placeholder="Type or select a reason why you are seeking to quit (minimum 5 characters)..."
-                rows={2}
-                className="w-full px-3.5 py-2.5 bg-white border border-blue-200 rounded-xl text-xs font-medium text-slate-900 focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-400/20 resize-none mt-1 shadow-xs"
-              />
-            </div>
-
-            {/* Mode Selection Tabs: Bargain to Stay VS Direct Quit */}
-            <div className="space-y-2">
-              <label className="text-xs font-black text-slate-800 block">Choose Your Action:</label>
-              <div className="grid grid-cols-2 gap-3">
-                <button
-                  type="button"
-                  onClick={() => setQuitMode('bargain')}
-                  className={`p-3.5 rounded-2xl border text-left transition-all cursor-pointer space-y-1.5 ${
-                    quitMode === 'bargain'
-                      ? 'bg-gradient-to-br from-blue-50/90 to-sky-50/90 border-blue-400 ring-2 ring-blue-400/40 text-blue-950 shadow-sm shadow-blue-500/10'
-                      : 'bg-white/70 border-slate-200 hover:border-blue-300 text-slate-600'
-                  }`}
-                >
-                  <div className="flex items-center gap-2 font-black text-xs text-blue-900">
-                    <span>Bargain to Stay</span>
-                  </div>
-                  <p className="text-[11px] text-slate-500 font-medium leading-tight">
-                    Propose terms (e.g. salary, shift, wing) to manager. If accepted, you're good! If declined, you can decide to quit or stay.
-                  </p>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setQuitMode('direct')}
-                  className={`p-3.5 rounded-2xl border text-left transition-all cursor-pointer space-y-1.5 ${
-                    quitMode === 'direct'
-                      ? 'bg-gradient-to-br from-indigo-50/90 to-blue-50/90 border-indigo-400 ring-2 ring-indigo-400/40 text-indigo-950 shadow-sm shadow-indigo-500/10'
-                      : 'bg-white/70 border-slate-200 hover:border-blue-300 text-slate-600'
-                  }`}
-                >
-                  <div className="flex items-center gap-2 font-black text-xs text-indigo-900">
-                    <LogOutIcon className="w-4 h-4 text-indigo-600" />
-                    <span>Direct Resignation</span>
-                  </div>
-                  <p className="text-[11px] text-slate-500 font-medium leading-tight">
-                    Submit your reason and officially terminate employment immediately. Staff account access will end.
-                  </p>
-                </button>
-              </div>
-            </div>
-
-            {/* Conditional Fields: If Bargaining */}
-            {quitMode === 'bargain' ? (
-              <div className="space-y-3 p-4 bg-gradient-to-br from-blue-50/80 via-indigo-50/40 to-white border border-blue-200 rounded-2xl shadow-xs">
-                <div className="space-y-1.5">
-                  <label className="text-xs font-black text-blue-950 block">1. What area would you like to negotiate?</label>
-                  <div className="flex flex-wrap gap-1.5">
-                    {[
-                      { id: 'salary', label: 'Salary / Wage Increase' },
-                      { id: 'shift', label: 'Shift Adjustment' },
-                      { id: 'wing', label: 'Block / Wing Reassignment' },
-                      { id: 'workload', label: 'Workload & Responsibilities' },
-                      { id: 'custom', label: 'Other Terms' }
-                    ].map((c) => (
-                      <button
-                        key={c.id}
-                        type="button"
-                        onClick={() => setBargainType(c.id)}
-                        className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer border ${
-                          bargainType === c.id
-                            ? 'bg-blue-600 text-white border-blue-600 shadow-sm shadow-blue-500/25'
-                            : 'bg-white text-blue-900 border-blue-200 hover:bg-blue-100'
-                        }`}
-                      >
-                        {c.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="space-y-1">
-                  <label className="text-xs font-black text-blue-950 block">
-                    2. What deal / terms are you asking for to stay? <span className="text-rose-600">*</span>
-                  </label>
-                  <input aria-label="2. What deal / terms are you asking for to stay?"
-                    type="text"
-                    value={bargainTerms}
-                    onChange={(e) => setBargainTerms(e.target.value)}
-                    placeholder={
-                      bargainType === 'salary' ? 'e.g., Requesting wage increase to 1,200 GHS/month' :
-                      bargainType === 'shift' ? 'e.g., Requesting transfer from Night shift to Morning/Day shift' :
-                      bargainType === 'wing' ? 'e.g., Requesting reassignment to Annex Wing or Block A' :
-                      'e.g., State your specific required deal terms...'
-                    }
-                    className="w-full px-3.5 py-2.5 bg-white border border-blue-200 rounded-xl text-xs font-medium text-slate-900 focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-400/20 shadow-xs"
-                  />
-                </div>
-
-                <div className="space-y-1">
-                  <label className="text-xs font-bold text-blue-900 block">3. Note for Manager (Optional)</label>
-                  <input aria-label="3. Note for Manager (Optional)"
-                    type="text"
-                    value={bargainNotes}
-                    onChange={(e) => setBargainNotes(e.target.value)}
-                    placeholder="e.g., If these terms can be met, I will gladly continue my dedicated service."
-                    className="w-full px-3.5 py-2 bg-white border border-blue-200 rounded-xl text-xs font-medium text-slate-900 focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-400/20 shadow-xs"
-                  />
-                </div>
-              </div>
-            ) : (
-              <div className="p-4 bg-gradient-to-br from-indigo-50/80 via-blue-50/50 to-white border border-indigo-200/80 rounded-2xl space-y-2 text-xs text-indigo-950 shadow-xs">
-                <div className="font-bold flex items-center gap-1.5 text-indigo-900">
-                  <AlertCircle className="w-4 h-4 text-indigo-600" />
-                  <span>Direct resignation details:</span>
-                </div>
-                <ul className="list-disc pl-5 space-y-1 text-slate-700 font-medium text-[11px]">
-                  <li>Your official employment at <strong className="text-blue-900">{employment.hostelName}</strong> ends immediately.</li>
-                  <li>Your manager is notified of your resignation and submitted reason.</li>
-                  <li><strong className="text-blue-900">Your staff account access will end</strong>. A residence manager must create any future staff account.</li>
-                </ul>
-              </div>
-            )}
-
-            {/* Buttons */}
-            <div className="flex items-center justify-end gap-3 pt-3 border-t border-blue-100/80">
-              <button
-                type="button"
-                onClick={() => setShowResignModal(false)}
-                disabled={submittingQuitOrBargain}
-                className="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 font-bold text-xs hover:bg-slate-50 transition-all cursor-pointer"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={handleSubmitQuitOrBargain}
-                disabled={submittingQuitOrBargain || !quitReason.trim() || quitReason.trim().length < 5 || (quitMode === 'bargain' && !bargainTerms.trim())}
-                className="px-5 py-2.5 rounded-xl text-white font-black text-xs transition-all shadow-md shadow-blue-900/25 flex items-center gap-2 cursor-pointer disabled:opacity-50 bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 hover:from-blue-700 hover:to-indigo-800"
-              >
-                {submittingQuitOrBargain ? (
-                  <>
-                    <RefreshCw className="w-4 h-4 animate-spin" />
-                    <span>Submitting...</span>
-                  </>
-                ) : quitMode === 'bargain' ? (
-                  <>
-                    <span>Send Bargain Deal to Manager</span>
-                  </>
-                ) : (
-                  <>
-                    <LogOutIcon className="w-4 h-4" />
-                    <span>Confirm & Quit Job</span>
-                  </>
-                )}
-              </button>
-            </div>
-          </div>
-        </DashboardOverlay>
-      )}
 
       {/* MODAL: DECLINE JOB OFFER */}
 

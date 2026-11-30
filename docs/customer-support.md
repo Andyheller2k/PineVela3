@@ -23,7 +23,7 @@ reports should still be submitted in the activated resident maintenance page.
 
 ## Customer-service invitations
 
-An administrator opens **Settings → Customer-service team**, enrolls their
+The CEO opens **Settings → Customer-service team**, enrolls their
 existing separate approval key if necessary, and supplies the recipient's name
 and separate email. The current approval key authorizes issuing or cancelling an
 invitation and suspending/restoring a team member. The complete invitation link
@@ -48,7 +48,7 @@ awaiting-requester, resolved and closed states. Requesters can reopen their own
 resolved/closed requests. Version checks reject conflicting changes. Submission
 and reply keys prevent duplicate writes when the exact operation is retried.
 
-Only active invited customer-service members and active administrators can read
+Only active invited customer-service members, the CTO and the CEO can read
 the queue or manage other people's cases. Every operation rechecks the genuine
 native Auth session, current context and current membership. Requester responses
 never include internal notes or email-outbox details. Direct browser table writes
@@ -57,6 +57,14 @@ boundary. Support membership creation has a database trigger that checks the
 live, verified invitation, current subject and email. Lifecycle entries are
 recorded in the private case event history; privileged invitation/access changes
 are recorded in the existing private audit history.
+
+The CTO and CEO open **Support & feedback** from their dashboard. They can reply
+in existing cases, review customer feedback and make safety-report recommendations.
+**New conversation** starts a private case for the primary account with an exact,
+verified email address. The case records the message and who sent it. The user
+receives an in-app notification and can reply in Help. Email uses the existing
+support delivery queue. Team invitations stay in the CEO’s settings. Moderation
+decisions continue through their existing authorized workflows.
 
 ## Reply notifications and email
 

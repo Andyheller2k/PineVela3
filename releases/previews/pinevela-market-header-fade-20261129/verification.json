@@ -1,0 +1,58 @@
+{
+  "passed": true,
+  "productionConnected": false,
+  "reports": [
+    {
+      "fadeBothDirections": true,
+      "clearHeader": true,
+      "reducedMotion": true,
+      "width": 393,
+      "theme": "light",
+      "stickyControls": true,
+      "glass": true,
+      "scrollDirection": true,
+      "stableHeight": true,
+      "filters": true,
+      "wishlist": true
+    },
+    {
+      "fadeBothDirections": true,
+      "clearHeader": true,
+      "reducedMotion": true,
+      "width": 393,
+      "theme": "dark",
+      "stickyControls": true,
+      "glass": true,
+      "scrollDirection": true,
+      "stableHeight": true,
+      "filters": true,
+      "wishlist": true
+    },
+    {
+      "fadeBothDirections": true,
+      "clearHeader": false,
+      "reducedMotion": true,
+      "width": 1366,
+      "theme": "light",
+      "stickyControls": true,
+      "glass": true,
+      "scrollDirection": true,
+      "stableHeight": true,
+      "filters": true,
+      "wishlist": true
+    },
+    {
+      "fadeBothDirections": true,
+      "clearHeader": true,
+      "reducedMotion": true,
+      "width": 320,
+      "theme": "dark",
+      "stickyControls": true,
+      "glass": true,
+      "scrollDirection": true,
+      "stableHeight": true,
+      "filters": true,
+      "wishlist": true
+    }
+  ]
+}

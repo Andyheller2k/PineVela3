@@ -1,0 +1,5 @@
+.market-rail-dots { display: flex; align-items: center; justify-content: center; }
+.market-rail-dots button { display: grid; width: 40px; min-width: 40px; height: 26px; min-height: 26px; place-items: center; border-radius: 50%; cursor: pointer; }
+.market-rail-dots button::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--pv-field-edge); }
+.market-rail-dots button[aria-current="true"]::before { width: 9px; height: 9px; background: var(--pv-selection); }
+.market-rail-dots button:focus-visible { outline: 2px solid var(--pv-selection); outline-offset: -2px; }

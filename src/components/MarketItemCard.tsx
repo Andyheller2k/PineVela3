@@ -76,6 +76,7 @@ export const getServiceActionLabel = (item: {
 interface MarketItemCardProps {
   product: MarketProductItem;
   transparent?: boolean;
+  unratedLabel?: string;
   isFavorite: boolean;
   onToggleFavorite: (id: string) => void;
   onInspect: (product: MarketProductItem) => void;
@@ -86,7 +87,7 @@ interface MarketItemCardProps {
  * Compact catalog preview with native buttons and scroll-safe touch activation.
  */
 export const MarketItemCard: React.FC<MarketItemCardProps> = memo(
-  ({ product, transparent = false, isFavorite, onToggleFavorite, onInspect }) => {
+  ({ product, transparent = false, unratedLabel, isFavorite, onToggleFavorite, onInspect }) => {
     const handleFavoriteClick = (e: React.MouseEvent) => {
       e.stopPropagation();
       onToggleFavorite(product.id);
@@ -203,13 +204,15 @@ export const MarketItemCard: React.FC<MarketItemCardProps> = memo(
                 {product.storeName}
               </div>
               {/* Star Rating Display beside profile icon */}
-              <div className="flex items-center gap-0.5 text-[8px] sm:text-[9px] font-black text-amber-500 leading-none">
+              {unratedLabel && !product.ratingCount
+                ? <span className="text-[9px] text-slate-500">{unratedLabel}</span>
+                : <div className="flex items-center gap-0.5 text-[8px] sm:text-[9px] font-black text-amber-500 leading-none">
                 <Star className="w-2.5 h-2.5 sm:w-3 sm:h-3 fill-amber-400 text-amber-500 shrink-0" />
                 <span>{product.storeRating !== undefined && product.storeRating !== null ? Number(product.storeRating).toFixed(1) : '5.0'}</span>
                 {Boolean(product.ratingCount) && (
                   <span className="text-[7.5px] sm:text-[8px] text-slate-400 font-semibold">({product.ratingCount})</span>
                 )}
-              </div>
+                </div>}
             </div>
           </div>
           <button

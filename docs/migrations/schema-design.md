@@ -104,12 +104,9 @@ manager. `verification_cases` represents manager/residence registration reviews;
 submitted reports, and permits only one live dispatch per dossier. Reinspection creates a
 new assignment. Approval requires a submitted physical report; server decisions activate
 the exact saved manager/residence relationship and notify the primary owner transactionally. `residence_change_requests`
-stores immutable reviewed before/after fields and a baseline digest. `meetings` and
-`staff_bargains` remain separate workflows because their permissions and lifecycle
-differ. Staff retention has one unresolved proposal per employment, immutable original
-terms and actual manager decisions. A decline leaves the staff member to confirm staying
-or resigning. Accepted shift/block changes use saved employment; no separate payroll or
-counteroffer engine is introduced. Ending employment cancels unresolved proposals.
+stores immutable reviewed before/after fields and a baseline digest. `meetings`
+tracks appointments independently. `staff_bargains` preserves historical proposals
+for approved recovery after the staff resignation and negotiation workflow was retired.
 `staff_reviews` requires the reviewer’s active allocation and active staff in that same
 residence. It is immutable private housing evidence; no maintenance cross-link or public
 staff rating model remains.
@@ -227,8 +224,8 @@ mailbox ownership; manager-set credentials and email-based account adoption are 
 Role/shift are employment fields, not portal privileges. Ended employment is immutable,
 keeps repair references and cannot revive staff sessions. Current roster reads omit ended
 assignments. Rehiring closed identities and avatar media remain gates. Migration 20 adds
-private retention proposals and resident staff reviews to the existing entities; repair
-ratings remain separate.
+resident staff reviews and the historical proposal records now retained for recovery.
+Repair ratings remain separate.
 
 Meeting appointments reuse `meetings` (migration 21), with immutable participant/contact
 snapshots and original allocation or employment foreign keys. Saved managers decide;

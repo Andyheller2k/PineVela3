@@ -85,11 +85,11 @@ export async function resetAcademicRoomKeys(c:PoolClient,a:VerifiedActor,id:stri
 function checked(req:AuthRequest){const context=req.headers['x-pinevela-account-context'];if(context!==undefined&&context!==req.actor.contextId)throw new ApiError(409,'Your active account changed. Refresh the preview.');}
 const route=(work:(req:AuthRequest,res:any)=>Promise<unknown>):RequestHandler=>(req,res,next)=>{work(req as AuthRequest,res).catch(next);};
 export function installAcademicRoomKeys(app:Express,auth:SupabaseAuth){
- app.get('/api/hostels/:id/room-key-reset-preview',auth.require(['manager','admin']),route(async(req,res)=>{
+ app.get('/api/hostels/:id/room-key-reset-preview',auth.require(['manager','admin'], 'housing'),route(async(req,res)=>{
   checked(req);if(Object.keys(req.query).some(k=>k!=='academicYear'))throw new ApiError(400,'Only the academic year may be selected.');
   res.json(await auth.db.authorizedSystem(req.actor,['manager','admin'],c=>academicResetPreview(c,req.actor,uuid(req.params.id),req.query.academicYear)));
  }));
- app.post('/api/hostels/:id/reshuffle-room-keys',auth.require(['manager','admin']),route(async(req,res)=>{
+ app.post('/api/hostels/:id/reshuffle-room-keys',auth.require(['manager','admin'], 'housing'),route(async(req,res)=>{
   checked(req);if(Object.keys(req.query).length)throw new ApiError(400,'Identity selectors are not accepted.');
   bodyFields(req.body,['academicYear','confirm','fingerprint',...(req.actor.kind==='admin'?['approvalKey']:[])]);
   let grant:SettingsGrant|undefined;

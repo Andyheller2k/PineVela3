@@ -1,7 +1,43 @@
 # Administrator approvals and wipe recovery
 
-Default startup still uses the single-writer JSON backend. The setup and wipe sections
-below describe that transitional implementation. No accounts, keys or proposals are seeded.
+## Administrator workspaces
+
+PineVela derives the workspace from the administrator slot attached to the active
+Supabase session. An accepted invitation activates the workspace for its reserved slot.
+The slot is checked again in the transaction that reads or changes protected data.
+
+| Slot | Workspace | Operational controls |
+|---|---|---|
+| 1 | CEO | All workspaces, account directory, administrator membership, Message Gateway, general support, public announcements and payment receiving account |
+| 2 | COO | Residences, manager and officer reviews, and property requests |
+| 3 | Marketplace and Growth | Seller applications, stores, reports about listings and stores, and landing page partners |
+| 4 | CTO | Service health, platform maintenance and global announcements, and customer support and feedback |
+| 5 | Finance and Administration | Payment ledger, reversal reviews, reconciliation and pricing proposals |
+
+Every active administrator can use their own profile and keys, read their alerts,
+and participate in eligible shared reviews. The founder initiates a system wipe,
+applies approved pricing, and performs the existing founder-only final decisions.
+Each workflow still verifies its own key, quorum and decision requirements.
+
+The full directory endpoint is CEO-only. The workspace endpoint selects its response
+from the verified slot and only queries that area's data. Every active administrator
+can read the same Overview at `GET /api/admin/overview`. It returns account and
+housing counts, recent net fee totals, the number of active stores, and five activity
+labels with their timestamps. The shared response contains only those fields.
+Operational actions still use the corresponding workspace permissions. Browser
+Supabase sessions cannot assume the administrator database context. The server uses
+its existing application database connection, authorization and row-level security.
+
+CTO and CEO can publish a global announcement with their own settings key. Changed
+announcements create a notification for active non-admin accounts. The current text
+also appears on the maintenance screen until access is restored. The restoration
+notice still has its own message. Public contact settings remain CEO-only.
+
+Deploy the workspace frontend and backend together with migrations
+`20261128172900_backend_administrator_context.sql` and
+`20261128191500_cto_customer_support.sql` plus the hostel maintenance privacy
+migration `20261129002000_hostel_maintenance_portal_boundary.sql`. To verify access on a disposable
+local checkpoint, run `node --import tsx scripts/verify-supabase-admin-workspaces.ts <checkpoint-uuid>`.
 
 ## Supabase replacement checkpoint
 

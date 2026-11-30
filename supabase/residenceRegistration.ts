@@ -240,10 +240,10 @@ export function installResidenceRegistration(app:Express,auth:SupabaseAuth) {
         : await auth.db.authorizedSystem(req.actor,['admin'],command);
       return res.json({success:true,...result,record:{id:result.id,status:result.status},verification:{id:result.id,status:result.status}});
   });
-  app.put('/api/hostel-verifications/:id/approve',auth.require(['admin']),review('approved'));
-  app.put('/api/hostel-verifications/:id/reject',auth.require(['admin']),review('rejected'));
-  app.put('/api/hostel-verifications/:id/request-info',auth.require(['admin']),review('more_info_required'));
-  app.put('/api/hostels/:id/verify',auth.require(['admin']),route(async (req,res) => {
+  app.put('/api/hostel-verifications/:id/approve',auth.require(['admin'], 'housing'),review('approved'));
+  app.put('/api/hostel-verifications/:id/reject',auth.require(['admin'], 'housing'),review('rejected'));
+  app.put('/api/hostel-verifications/:id/request-info',auth.require(['admin'], 'housing'),review('more_info_required'));
+  app.put('/api/hostels/:id/verify',auth.require(['admin'], 'housing'),route(async (req,res) => {
     const values = [req.body?.status,req.body?.approvalStatus].filter(v => v !== undefined).map(v => typeof v === 'string' ? v.toLowerCase() : 'invalid');
     if (req.body?.isApproved !== undefined) values.push(req.body.isApproved === true ? 'approved' : req.body.isApproved === false ? 'rejected' : 'invalid');
     if (!values.length || new Set(values).size !== 1 || !['approved','rejected'].includes(values[0])) throw new ApiError(400,'Choose a consistent approved or rejected residence decision.');
@@ -257,8 +257,8 @@ export function installResidenceRegistration(app:Express,auth:SupabaseAuth) {
       : await auth.db.authorizedSystem(req.actor,['admin'],command);
     return res.json({success:true,...result});
   }));
-  app.get('/api/admin/hostels',auth.require(['admin']),route(async (req,res) => res.json(await auth.db.authorizedRead(req.actor,['admin'],c => adminResidenceRows(c,req.actor)))));
-  app.get('/api/hostel-verifications',auth.require(['admin','manager']),route(async (req,res) => res.json(await auth.db.actor(req.actor,async c =>
+  app.get('/api/admin/hostels',auth.require(['admin'], 'housing'),route(async (req,res) => res.json(await auth.db.authorizedRead(req.actor,['admin'],c => adminResidenceRows(c,req.actor)))));
+  app.get('/api/hostel-verifications',auth.require(['admin','manager'], 'housing'),route(async (req,res) => res.json(await auth.db.actor(req.actor,async c =>
     (await c.query(`select v.id,v.residence_id as "hostelId",r.name as "hostelName",r.location,v.status,v.submitted_at as "submittedAt",
       v.reviewed_at as "reviewedAt",v.review_notes as "adminNotes",v.submitted_data as registration,
       r.cover_path as "imageUrl",

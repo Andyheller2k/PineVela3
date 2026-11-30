@@ -82,9 +82,9 @@ export default function MerchantAccountPanel({ digitalMarketApp, digitalMarketSt
                       </dl>
                       <h2>What you’ll need</h2>
                       <ul className="merchant-registration-requirements" role="list">
-                        <li><School size={18} aria-hidden="true" /><span>Enrollment at an accredited Ghanaian university</span></li>
-                        <li><Mail size={18} aria-hidden="true" /><span>A valid university student email</span></li>
-                        <li><BadgeCheck size={18} aria-hidden="true" /><span>A Ghana Card or student ID number</span></li>
+                        <li><span className="user-icon-tile" data-user-tint="ocean"><School size={16} aria-hidden="true" /></span><span>Enrollment at an accredited Ghanaian university</span></li>
+                        <li><span className="user-icon-tile" data-user-tint="violet"><Mail size={16} aria-hidden="true" /></span><span>A valid university student email</span></li>
+                        <li><span className="user-icon-tile" data-user-tint="mint"><BadgeCheck size={16} aria-hidden="true" /></span><span>A Ghana Card or student ID number</span></li>
                       </ul>
                       <p className="merchant-registration-review">Once submitted, your application is reviewed by PineVela for quick approval.</p>
                     </div>

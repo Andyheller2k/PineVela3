@@ -1,7 +1,33 @@
 export const MARKET_PLANS = ['default', 'star', 'pro'] as const;
 export type MarketPlan = typeof MARKET_PLANS[number];
 export const PLAN_LIMITS = { default: { items: 20, services: 1, inventory: 200 }, star: { items: 100, services: 5, inventory: 600 }, pro: { items: 200, services: 10, inventory: 900 } };
+export const MARKET_PLAN_NAMES = { default: 'Pine Default', star: 'Pine Star', pro: 'Pine Pro' };
 export const DEFAULT_SUBSCRIPTION_PRICES = { default: 0, star: 90, pro: 150 };
+
+export type MarketUsage = { items: number; services: number; inventory: number };
+export type MarketCapacityLimit = keyof MarketUsage;
+export type SellerPublishingCapacity = {
+  plan: MarketPlan;
+  usage: MarketUsage;
+  publishingActive: boolean;
+  activeOfferListings: string[];
+};
+
+/** An edit that uses no extra capacity can still fix or reduce existing stock. */
+export function marketCapacityLimit(plan: MarketPlan, usage: MarketUsage, increase: Partial<MarketUsage>): MarketCapacityLimit | null {
+  for (const resource of ['items', 'services', 'inventory'] as const) {
+    const added = increase[resource] ?? 0;
+    if (added > 0 && usage[resource] + added > PLAN_LIMITS[plan][resource]) return resource;
+  }
+  return null;
+}
+
+export function marketCapacityMessage(plan: MarketPlan, resource: MarketCapacityLimit) {
+  const limit = PLAN_LIMITS[plan][resource];
+  const label = resource === 'inventory' ? 'inventory units' : resource === 'services'
+    ? limit === 1 ? 'service listing' : 'service listings' : 'item listings';
+  return `${MARKET_PLAN_NAMES[plan]} includes up to ${limit} ${label}.`;
+}
 export function validPlan(value: unknown): value is MarketPlan { return MARKET_PLANS.includes(value as MarketPlan); }
 export function effectiveMarketPlan(seller: any, now = Date.now(), production = false): MarketPlan {
   if (!validPlan(seller?.subscriptionPlan) || !['active', 'test_active', 'free'].includes(seller?.subscriptionStatus) || production && seller.subscriptionStatus === 'test_active') return 'default';

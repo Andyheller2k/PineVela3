@@ -38,7 +38,7 @@ const fixtureScript = (role, theme) => `(() => {
       '/api/companion':{preferences:{companion:'nova',responseStyle:'balanced',interests:'',reminders:true,aiEnabled:false},firstName:'Fixture',turns:[],available:false},
     };
     if(Object.hasOwn(values,route))return json(values[route]);
-    const lists=['/api/notifications','/api/auth/enrollments','/api/hostels','/api/digital-market/products','/api/digital-market/inventory','/api/admin-messages/pending','/api/issue-reports','/api/staff/invitations','/api/staff-bargains','/api/board-requests','/api/activities','/api/room-keys','/api/manager-verifications','/api/admin/verification-inspections','/api/verification-teams','/api/verification-team/my-inspections','/api/digital-market/conversations'];
+    const lists=['/api/notifications','/api/auth/enrollments','/api/hostels','/api/digital-market/products','/api/digital-market/inventory','/api/admin-messages/pending','/api/issue-reports','/api/staff/invitations','/api/board-requests','/api/activities','/api/room-keys','/api/manager-verifications','/api/admin/verification-inspections','/api/verification-teams','/api/verification-team/my-inspections','/api/digital-market/conversations'];
     return lists.includes(route)?json([]):json({},404);
   };
   const hooked=new WeakSet();let capacitor=window.Capacitor;

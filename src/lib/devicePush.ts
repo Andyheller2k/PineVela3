@@ -78,7 +78,7 @@ export async function initializeNativePush(){
       const destination=safePushPath(event.notification.data?.path);
       if(destination)location.hash='#'+destination;
     }));
-    handles.push(await native.addListener('pushNotificationReceived',()=>window.dispatchEvent(new Event('pinevela-data-changed'))));
+    handles.push(await native.addListener('pushNotificationReceived',()=>window.dispatchEvent(new Event('pinevela-data-change'))));
     if(ios())await readIosInstallation(false);
   })().catch(async error=>{await Promise.allSettled(handles.splice(0).map(handle=>handle.remove()));native=undefined;initializing=undefined;throw error;});
   return initializing;

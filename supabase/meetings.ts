@@ -144,7 +144,7 @@ export async function updateMeeting(c:PoolClient,a:VerifiedActor,id:unknown,body
   return detail(c,m.id);
 }
 export function installMeetings(app:Express,auth:SupabaseAuth) {
-  app.get('/api/meetings',auth.require(['manager','resident','staff','admin']),route(async(req,res)=>res.json(await auth.db.readActor(req.actor,c=>meetingRows(c)))));
+  app.get('/api/meetings',auth.require(['manager','resident','staff','admin'], 'housing'),route(async(req,res)=>res.json(await auth.db.readActor(req.actor,c=>meetingRows(c)))));
   app.get('/api/meetings/participants',auth.require(['manager']),route(async(req,res)=>res.json(await auth.db.actor(req.actor,c=>meetingParticipants(c,req.query.hostelId)))));
   app.post('/api/meetings',auth.require(['manager','resident','staff']),route(async(req,res)=>res.status(201).json(await auth.db.authorizedSystem(req.actor,['manager','resident','staff'],c=>createMeeting(c,req.actor,req.body)))));
   app.put('/api/meetings/:id',auth.require(['manager','resident','staff']),route(async(req,res)=>res.json(await auth.db.authorizedSystem(req.actor,['manager','resident','staff'],c=>updateMeeting(c,req.actor,req.params.id,req.body)))));

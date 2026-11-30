@@ -101,8 +101,6 @@ try {
   await denied("insert into public.listings(store_id,kind,title,price,service_location_mode) values ($1,'service','Boundary verification',1,'fixed')", [store1], '23514', 'Fixed service requires an actual map pin');
   const staffAssignment = (await client.query('insert into public.staff_assignments(staff_context_id,residence_id,created_by_manager_id,assigned_block_id) values ($1,$2,$3,$4) returning id', [staff2,residence2,manager2,room2.block])).rows[0].id;
   const maintenance = (await client.query('insert into public.maintenance_issues(residence_id,room_id,reporter_context_id,title,allocation_id) values ($1,$2,$3,$4,(select id from public.allocations where resident_context_id = $3 and ended_at is null)) returning id',[residence1,room1.roomId,resident1,'Housing boundary verification'])).rows[0].id;
-  const bargain = (await client.query(`insert into public.staff_bargains(staff_assignment_id,manager_context_id,proposed_terms,reason_to_quit,original_role,original_shift,original_block_id)
-    values ($1,$2,$3,'Housing boundary verification','','',$4) returning id`,[staffAssignment,manager2,JSON.stringify({type:'custom',title:'Housing boundary verification',proposedTerms:'Review saved employment terms',notes:''}),room2.block])).rows[0].id;
   await client.query('insert into private.account_sessions(session_id,auth_user_id,active_context_id) values ($1,$2,$3),($4,$5,$6)', [first.session_id,first.id,manager1,second.session_id,second.id,manager2]);
   await denied('update private.account_sessions set active_context_id = $1 where session_id = $2', [primary1,first.session_id], '23503', 'Sub-account session cannot impersonate primary owner');
   const notification = (await client.query("insert into public.notifications(category,title,message) values ('verification','Boundary verification','Boundary verification') returning id")).rows[0].id;
@@ -115,7 +113,6 @@ try {
   await asActor(first, async () => {
     check((await housingDashboardRows(client,'staff')).length === 0,'Manager cannot see another hostel staff directory');
     check((await housingDashboardRows(client,'issues')).some(i => i.id === maintenance),'Assigned manager can read own residence maintenance');
-    check((await housingDashboardRows(client,'bargains')).length === 0,'Manager cannot see another hostel employment bargains');
     check((await client.query('select id from public.residences')).rowCount === 1, 'Manager sees only own residence');
     check((await client.query('select id from public.notifications')).rowCount === 1, 'Exact recipient sees notification');
     check((await client.query('update public.notification_recipients set read_at = now() where notification_id = $1', [notification])).rowCount === 1, 'Exact recipient can mark read');
@@ -127,7 +124,6 @@ try {
   await asActor(second, async () => {
     check((await housingDashboardRows(client,'staff')).some(s => s.id === staffAssignment),'Manager can read their actual assigned staff and verified profile');
     check((await housingDashboardRows(client,'issues')).length === 0,'Maintenance details cannot cross hostel boundaries');
-    check((await housingDashboardRows(client,'bargains')).some(b => b.id === bargain),'Assigned manager can read their own staff bargain');
     check((await client.query('select id from public.notifications')).rowCount === 0, 'Other account cannot see notification');
     check((await client.query('update public.notification_recipients set read_at = now() where notification_id = $1', [notification])).rowCount === 0, 'Other account cannot acknowledge notification');
     check((await client.query('select id from public.residences where id = $1', [residence1])).rowCount === 0, 'Cross residence read denied');
@@ -226,7 +222,6 @@ try {
   await housingDenied(() => generateRoomKeys(client,staffActor,residence2),403,'Staff may read keys but cannot generate them');
   await client.query('rollback to savepoint housing_operations');
   await client.query('savepoint hierarchy_configuration');
-  await client.query('delete from public.staff_bargains where id = $1',[bargain]);
   await client.query('delete from public.staff_assignments where id = $1',[staffAssignment]);
   await client.query('delete from public.blocks where id = $1',[room2.block]);
   await client.query("update public.residences set status = 'approved' where id = $1",[residence2]);

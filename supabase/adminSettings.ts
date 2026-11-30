@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import type { Express, RequestHandler } from 'express';
 import type { PoolClient } from 'pg';
+import { canAdminister, type AdministratorScope } from '../administratorWorkspace.js';
 import { ApiError, type VerifiedActor } from './db.js';
 import type { SupabaseAuth, AuthRequest } from './auth.js';
 import { hashCredentialAsync, verifyCredentialAsync } from '../accountSecurity.js';
@@ -15,12 +16,16 @@ export function bodyFields(body: any, fields: string[]) {
   if (!body || typeof body !== 'object' || Array.isArray(body) || Object.keys(body).some(key => !fields.includes(key)))
     throw new ApiError(400, 'Invalid administrator settings request.');
 }
-export async function requireAdministrator(c: PoolClient, a: VerifiedActor) {
-  if (a.kind !== 'admin' || !(await c.query(`select m.context_id from public.admin_memberships m
+export async function requireAdministrator(c: PoolClient, a: VerifiedActor, scope: AdministratorScope = 'shared') {
+  if (a.kind !== 'admin') throw new ApiError(403, 'Active administrator access required.');
+  const member = (await c.query(`select m.slot from public.admin_memberships m
     join public.account_contexts x on x.id=m.context_id where m.context_id=$1 and m.status='active'
       and x.kind='admin' and x.status='active' and x.auth_user_id=$2
-      and m.context_id=private.current_context_id() for share of m,x`, [a.contextId, a.authUserId])).rowCount)
-    throw new ApiError(403, 'Active administrator access required.');
+      and m.context_id=private.current_context_id() for share of m,x`, [a.contextId, a.authUserId])).rows[0];
+  if (!member) throw new ApiError(403, 'Active administrator access required.');
+  if (!canAdminister(member.slot, scope))
+    throw new ApiError(403, 'Your administrator role does not have access to this operation.', 'administrator_scope_required');
+  return member.slot as number;
 }
 export async function settingsEvent(c: PoolClient, a: VerifiedActor, type: string, title: string, message: string) {
   await c.query(`insert into private.audit_events(actor_context_id,event_type,resource_type,resource_id)
@@ -30,7 +35,7 @@ export async function settingsEvent(c: PoolClient, a: VerifiedActor, type: strin
   await notify(c, admins, { category: 'admin_settings', title, message, sender: a.contextId, link: 'admin-settings' });
 }
 export async function administratorSettingsStatus(c: PoolClient, a: VerifiedActor) {
-  await requireAdministrator(c, a);
+  const slot = await requireAdministrator(c, a);
   const members = (await c.query(`select m.context_id as id,m.slot,m.status='active' and x.status='active' as active,
     p.display_name as name,p.email,k.approval_key_hash is not null as "keyEnrolled",
     k.settings_key_hash is not null as "settingsKeyEnrolled"
@@ -39,7 +44,11 @@ export async function administratorSettingsStatus(c: PoolClient, a: VerifiedActo
   const fresh = (await c.query(`select created_at between clock_timestamp()-interval '5 minutes' and clock_timestamp() as fresh
     from auth.sessions where id=$1 and user_id=$2`, [a.sessionId, a.authUserId])).rows[0]?.fresh === true;
   return { currentId: a.contextId, mainId: members.find(row => row.slot === 1)?.id || null, members,
-    freshSignIn: fresh, enrollmentMethod: 'fresh_sign_in', capabilities: { receivingAccount: true, pricing: true, contacts: true, announcements: true, portalSettings: true } };
+    freshSignIn: fresh, enrollmentMethod: 'fresh_sign_in', capabilities: {
+      receivingAccount: canAdminister(slot, 'founder'), pricing: canAdminister(slot, 'finance'),
+      contacts: canAdminister(slot, 'founder'), announcements: canAdminister(slot, 'platform'),
+      portalSettings: canAdminister(slot, 'platform'), partners: canAdminister(slot, 'marketplace'),
+    } };
 }
 export async function enrollAdministratorSettingsKey(c: PoolClient, a: VerifiedActor, body: unknown) {
   bodyFields(body, []);
@@ -84,8 +93,8 @@ export function deniedKey(grant: SettingsGrant) {
   if (!grant.allowed) throw new ApiError(grant.locked ? 429 : 403, grant.locked
     ? 'Too many settings-key attempts. Wait 15 minutes.' : 'Enter your current separate settings key.', grant.locked ? 'settings_key_locked' : 'settings_key_required');
 }
-export async function requireSettingsGrant(c: PoolClient, a: VerifiedActor, grant: SettingsGrant) {
-  await requireAdministrator(c, a); deniedKey(grant);
+export async function requireSettingsGrant(c: PoolClient, a: VerifiedActor, grant: SettingsGrant, scope: AdministratorScope = 'shared') {
+  await requireAdministrator(c, a, scope); deniedKey(grant);
   const key = await c.query(`select context_id from private.admin_secrets where context_id=$1 and settings_key_hash is not null
     and settings_key_version=$2 and (settings_locked_until is null or settings_locked_until<=clock_timestamp()) for share`, [a.contextId,grant.version]);
   if (!key.rowCount) throw new ApiError(403,'Your settings authorization has changed. Enter your current key again.');
@@ -93,7 +102,7 @@ export async function requireSettingsGrant(c: PoolClient, a: VerifiedActor, gran
 }
 export async function saveReceivingAccount(c: PoolClient, a: VerifiedActor, grant: SettingsGrant, code: string, mode: string) {
   await c.query("select pg_advisory_xact_lock(hashtextextended('platform-settings',0))");
-  await requireAdministrator(c, a);
+  await requireAdministrator(c, a, 'founder');
   deniedKey(grant);
   if (typeof code !== 'string' || code !== '' && !codePattern.test(code) || !['live','test'].includes(mode))
     throw new ApiError(400, 'Choose a valid Paystack receiving account.');
@@ -119,12 +128,12 @@ export class SupabaseAdministratorSettings {
   private limit(a: VerifiedActor) { this.budgets.reserve([{ scope: 'admin-receiving-account', identity: a.contextId, maximum: 15, windowMs: 60000 }]); }
   async receivingAccounts(a: VerifiedActor) {
     this.limit(a);
-    await this.auth.db.authorizedRead(a, ['admin'], c => requireAdministrator(c, a));
+    await this.auth.db.authorizedRead(a, ['admin'], c => requireAdministrator(c, a, 'founder'));
     const { mode } = paystackConfig(), accounts = await paystackRequest('/subaccount?perPage=100');
     if (!Array.isArray(accounts)) throw new ApiError(502, 'Paystack returned invalid receiving accounts.');
     // Recheck the actual session/membership after the external read.
     return this.auth.db.authorizedRead(a, ['admin'], async c => {
-      await requireAdministrator(c, a);
+      await requireAdministrator(c, a, 'founder');
       const raw = (await c.query("select value from private.platform_settings where key='platform'")).rows[0]?.value;
       return { mode, selected: raw?.paystackSettlement?.code || '', selectedMode: raw?.paystackSettlement?.mode || null,
         accounts: accounts.filter(account => validProviderAccount(account, mode)).map(account => ({ code: account.subaccount_code,
@@ -149,9 +158,9 @@ export class SupabaseAdministratorSettings {
 }
 export function installAdministratorSettings(app: Express, auth: SupabaseAuth) {
   const settings = new SupabaseAdministratorSettings(auth), budgets = new AttemptBudgets();
-  app.get('/api/admin/settings/status', auth.require(['admin']), route(async (req, res) =>
+  app.get('/api/admin/settings/status', auth.require(['admin'], 'shared'), route(async (req, res) =>
     res.json(await auth.db.authorizedRead(req.actor, ['admin'], c => administratorSettingsStatus(c, req.actor)))));
-  app.post('/api/admin/governance/keys/settings/enroll', auth.require(['admin']), route(async (req, res) => {
+  app.post('/api/admin/governance/keys/settings/enroll', auth.require(['admin'], 'shared'), route(async (req, res) => {
     budgets.reserve([{ scope: 'admin-settings-enrollment', identity: req.actor.contextId, maximum: 5, windowMs: 60000 }]);
     res.json(await auth.db.authorizedSystem(req.actor, ['admin'], c => enrollAdministratorSettingsKey(c, req.actor, req.body)));
   }));
