@@ -55,3 +55,36 @@ test('Every component exposes names for fields and icon buttons, and keyboard ac
   assert.deepEqual(failures, []);
   console.log(`Audited ${files.length} components, ${buttons} buttons, ${fields} fields and ${surfaces} click surfaces.`);
 });
+
+// Motion and text-size rules from the December 2026 UI review.
+const sourceFiles = (root: string, extension: string): string[] => readdirSync(root, { withFileTypes: true }).flatMap(entry =>
+  entry.isDirectory() ? sourceFiles(join(root, entry.name), extension) : entry.name.endsWith(extension) ? [join(root, entry.name)] : []);
+const componentSources = sourceFiles(join(process.cwd(), 'src'), '.tsx').map(file => [file, readFileSync(file, 'utf8')] as const);
+const stylesheets = sourceFiles(join(process.cwd(), 'src'), '.css').map(file => [file, readFileSync(file, 'utf8')] as const);
+
+test('Components use only defined animation classes, and attention cues stop', () => {
+  const css = stylesheets.map(([, source]) => source).join('\n');
+  const defined = new Set(['spin', 'ping', 'pulse', 'bounce', 'none',
+    ...[...css.matchAll(/--animate-([\w-]+)\s*:/g)].map(match => match[1]),
+    ...[...css.matchAll(/\.animate-([\w-]+)\s*\{/g)].map(match => match[1])]);
+  for (const [file, source] of componentSources) {
+    for (const [, name] of source.matchAll(/(?<![\w-])animate-([\w-]+)/g)) assert.ok(defined.has(name), `${file} uses undefined animate-${name}`);
+    // Ping and bounce loop forever; use the finite *-attention versions for alerts.
+    assert.doesNotMatch(source, /(?<![\w:-])animate-(?:ping|bounce)(?![\w-])/, `${file} uses an endless attention animation`);
+  }
+});
+
+test('Components transition named properties and keep text at least 11px', () => {
+  for (const [file, source] of componentSources) {
+    assert.doesNotMatch(source, /(?<![\w-])transition-all(?![\w-])/, `${file} uses transition-all`);
+    assert.doesNotMatch(source, /(?<![\w-])text-\[(?:[0-9]|10)(?:\.\d+)?px\]/, `${file} sets text below 11px`);
+  }
+  for (const [file, source] of stylesheets) {
+    for (const [declaration, size, unit] of source.matchAll(/font-size:\s*([\d.]+)(px|rem)/g)) {
+      const pixels = Number(size) * (unit === 'rem' ? 16 : 1);
+      // Narrow phones keep bottom-navigation labels whole at 10px instead of cutting words off.
+      const narrowNavigation = file.endsWith('mobileNavigation.css') && pixels === 10;
+      assert.ok(pixels >= 11 || narrowNavigation, `${file} sets ${declaration}`);
+    }
+  }
+});

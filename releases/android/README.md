@@ -6,6 +6,15 @@ copying or backing up the project.
 
 ## Latest signed APK
 
+[PineVela 1.0, build 11](pinevela-1.0-build-11-20261201.apk) includes larger
+Marketplace item photos, approved discount badges and prices, full-width
+swipeable service cards, and published cover photo reuse in seller discounts.
+The signing certificate matches build 10. APK integrity, bundled assets,
+11 Android unit tests, and 47 mobile tests passed.
+[Verification details](pinevela-release-20261201-build-11.json)
+
+## Previous signed APKs
+
 [PineVela 1.0, build 10](pinevela-1.0-build-10-20261130.apk) includes the compact
 landing catalogue, map pins for item publishing, combined offer submissions,
 and early seller plan prompts. It also includes the pinned Market and
@@ -13,8 +22,6 @@ Residences search bars, the Nearby map help dialog, and the compact retry
 notice. The signing certificate matches build 9. APK integrity, bundled
 assets, 11 Android unit tests, and 47 mobile tests passed.
 [Verification details](pinevela-release-20261130-build-10.json)
-
-## Previous signed APKs
 
 [PineVela 1.0, build 9](pinevela-1.0-build-9-20261130.apk) includes the compact
 mobile Market toolbar, smaller colored category pills, and glass icon styling

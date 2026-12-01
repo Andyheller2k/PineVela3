@@ -510,7 +510,7 @@ export default function PageUnifiedLogin({ nativePreview = false }: { nativePrev
       
       {/* Floating Toast */}
       {toastMessage && (
-        <div role="status" className={`ux-dashboard-toast fixed top-5 right-5 font-bold text-xs px-4 py-3 rounded-xl shadow-2xl z-50 flex items-center gap-2 border animate-bounce ${
+        <div role="status" className={`ux-dashboard-toast fixed top-5 right-5 font-bold text-xs px-4 py-3 rounded-xl shadow-2xl z-50 flex items-center gap-2 border animate-bounce-attention ${
           toastType === 'success' ? 'bg-emerald-600 text-white border-emerald-500' :
           toastType === 'error' ? 'bg-rose-600 text-white border-rose-500' :
           'bg-slate-900 text-white border-slate-700'
@@ -530,7 +530,7 @@ export default function PageUnifiedLogin({ nativePreview = false }: { nativePrev
         {!installedApp && <div className="login-home-link">
           <button 
             onClick={() => navigate('/')}
-            className="text-xs font-bold text-blue-700 hover:text-blue-900 hover:bg-blue-50 flex items-center gap-1.5 bg-transparent px-3 py-1.5 rounded-lg transition-all"
+            className="text-xs font-bold text-blue-700 hover:text-blue-900 hover:bg-blue-50 flex items-center gap-1.5 bg-transparent px-3 py-1.5 rounded-lg transition"
           >
             <Home size={13} className="text-blue-700" />
             <span>Home</span>
@@ -600,7 +600,7 @@ export default function PageUnifiedLogin({ nativePreview = false }: { nativePrev
                   type="button"
                   aria-pressed={activeTab === 'login'}
                   onClick={() => { setActiveTab('login'); setLoginError(null); }}
-                  className={`flex-1 py-2 text-xs font-black rounded-xl transition-all cursor-pointer ${
+                  className={`flex-1 py-2 text-xs font-black rounded-xl transition cursor-pointer ${
                     activeTab === 'login' ? 'bg-white text-blue-900 shadow-sm' : 'text-slate-500 hover:text-slate-800'
                   }`}
                 >
@@ -610,7 +610,7 @@ export default function PageUnifiedLogin({ nativePreview = false }: { nativePrev
                   type="button"
                   aria-pressed={activeTab === 'register'}
                   onClick={() => { setActiveTab('register'); setLoginError(null); }}
-                  className={`flex-1 py-2 text-xs font-black rounded-xl transition-all cursor-pointer ${
+                  className={`flex-1 py-2 text-xs font-black rounded-xl transition cursor-pointer ${
                     activeTab === 'register' ? 'bg-white text-blue-900 shadow-sm' : 'text-slate-500 hover:text-slate-800'
                   }`}
                 >
@@ -653,7 +653,7 @@ export default function PageUnifiedLogin({ nativePreview = false }: { nativePrev
                     aria-describedby={verificationError?'signup-email-code-error':undefined}
                     value={verificationCodeInput}
                     onChange={(e) => {setVerificationCodeInput(e.target.value);setVerificationError(null);}}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-900 bg-white text-slate-800 font-mono text-sm transition-all"
+                    className="w-full px-3 py-2 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-900 bg-white text-slate-800 font-mono text-sm transition"
                   />
                   {verificationError&&<p id="signup-email-code-error" data-signup-code-error role="alert" className="mt-1 text-xs leading-relaxed text-rose-700 dark:text-rose-200">{verificationError}</p>}
                 </div>
@@ -663,7 +663,7 @@ export default function PageUnifiedLogin({ nativePreview = false }: { nativePrev
                 <button
                   type="submit"
                   disabled={verifyingCode || resendingCode}
-                  className="w-full py-3 bg-blue-900 hover:bg-blue-850 text-white font-black text-xs sm:text-sm rounded-xl shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer"
+                  className="w-full py-3 bg-blue-900 hover:bg-blue-850 text-white font-black text-xs sm:text-sm rounded-xl shadow-lg transition flex items-center justify-center gap-2 cursor-pointer"
                 >
                   {verifyingCode ? (
                     <>
@@ -728,7 +728,7 @@ export default function PageUnifiedLogin({ nativePreview = false }: { nativePrev
                         setReactivation(null);
                         if (loginError) setLoginError(null);
                       }}
-                      className="w-full pl-10 pr-4 py-2.5 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-900 bg-white text-slate-800 text-xs sm:text-sm font-semibold transition-all shadow-xs"
+                      className="w-full pl-10 pr-4 py-2.5 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-900 bg-white text-slate-800 text-xs sm:text-sm font-semibold transition shadow-xs"
                     />
                   </div>
                 </div>
@@ -759,7 +759,7 @@ export default function PageUnifiedLogin({ nativePreview = false }: { nativePrev
                         setPassword(e.target.value);
                         if (loginError) setLoginError(null);
                       }}
-                      className="w-full pl-10 pr-10 py-2.5 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-900 bg-white text-slate-800 text-xs sm:text-sm font-semibold transition-all shadow-xs"
+                      className="w-full pl-10 pr-10 py-2.5 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-900 bg-white text-slate-800 text-xs sm:text-sm font-semibold transition shadow-xs"
                     />
                     <button aria-label={showPassword ? 'Hide password' : 'Show password'} aria-pressed={showPassword}
                       type="button"
@@ -797,7 +797,7 @@ export default function PageUnifiedLogin({ nativePreview = false }: { nativePrev
                   type="submit"
                   disabled={nativePreview || loadingLogin || !captcha.ready}
                   aria-busy={loadingLogin}
-                  className="w-full py-3 bg-blue-900 hover:bg-blue-850 text-white font-black text-xs sm:text-sm rounded-xl shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer mt-2"
+                  className="w-full py-3 bg-blue-900 hover:bg-blue-850 text-white font-black text-xs sm:text-sm rounded-xl shadow-lg transition flex items-center justify-center gap-2 cursor-pointer mt-2"
                 >
                   {loadingLogin ? (
                     <>
@@ -855,7 +855,7 @@ export default function PageUnifiedLogin({ nativePreview = false }: { nativePrev
                       placeholder={NATIVE_APP ? 'Full name' : 'e.g. Alex Mensah'}
                       value={regName}
                       onChange={(e) => setRegName(e.target.value)}
-                      className="w-full pl-10 pr-4 py-2 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-900 bg-white text-slate-800 text-xs sm:text-sm font-semibold transition-all"
+                      className="w-full pl-10 pr-4 py-2 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-900 bg-white text-slate-800 text-xs sm:text-sm font-semibold transition"
                     />
                   </div>
                 </div>
@@ -876,7 +876,7 @@ export default function PageUnifiedLogin({ nativePreview = false }: { nativePrev
                       aria-invalid={showRegisteredEmailError || undefined}
                       aria-describedby={showRegisteredEmailError ? 'signup-email-error' : undefined}
                       onChange={(e) => { setRegEmail(e.target.value); setRegisteredEmailError(null); }}
-                      className="w-full pl-10 pr-4 py-2 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-900 bg-white text-slate-800 text-xs sm:text-sm font-semibold transition-all"
+                      className="w-full pl-10 pr-4 py-2 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-900 bg-white text-slate-800 text-xs sm:text-sm font-semibold transition"
                     />
                   </div>
                 </div>
@@ -897,7 +897,7 @@ export default function PageUnifiedLogin({ nativePreview = false }: { nativePrev
                       placeholder={NATIVE_APP ? 'Password' : 'Min. 8 characters'}
                       value={regPass}
                       onChange={(e) => setRegPass(e.target.value)}
-                      className="w-full pl-10 pr-10 py-2 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-900 bg-white text-slate-800 text-xs sm:text-sm font-semibold transition-all"
+                      className="w-full pl-10 pr-10 py-2 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-900 bg-white text-slate-800 text-xs sm:text-sm font-semibold transition"
                     />
                     <button aria-label={showRegPass ? 'Hide password' : 'Show password'} aria-pressed={showRegPass}
                       type="button"
@@ -925,7 +925,7 @@ export default function PageUnifiedLogin({ nativePreview = false }: { nativePrev
                       placeholder={NATIVE_APP ? 'Confirm password' : 'Repeat password'}
                       value={regConfirmPass}
                       onChange={(e) => setRegConfirmPass(e.target.value)}
-                      className="w-full pl-10 pr-10 py-2 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-900 bg-white text-slate-800 text-xs sm:text-sm font-semibold transition-all"
+                      className="w-full pl-10 pr-10 py-2 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-900 bg-white text-slate-800 text-xs sm:text-sm font-semibold transition"
                     />
                     <button aria-label={showRegConfirmPass ? 'Hide password' : 'Show password'} aria-pressed={showRegConfirmPass}
                       type="button"
@@ -943,7 +943,7 @@ export default function PageUnifiedLogin({ nativePreview = false }: { nativePrev
                 <button
                   type="submit"
                   disabled={nativePreview || loadingLogin || !captcha.ready || !acceptedTerms}
-                  className="w-full py-2.5 bg-blue-900 hover:bg-blue-850 text-white font-black text-xs sm:text-sm rounded-xl shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer mt-1 disabled:opacity-50"
+                  className="w-full py-2.5 bg-blue-900 hover:bg-blue-850 text-white font-black text-xs sm:text-sm rounded-xl shadow-lg transition flex items-center justify-center gap-2 cursor-pointer mt-1 disabled:opacity-50"
                 >
                   {loadingLogin ? (
                     <>
@@ -982,7 +982,7 @@ export default function PageUnifiedLogin({ nativePreview = false }: { nativePrev
       </main>
 
       {/* Footer - Fixed Clean Base */}
-      <footer className="login-footer text-center py-4 text-[10px] text-slate-400 bg-transparent shrink-0 z-20">
+      <footer className="login-footer text-center py-4 text-[11px] text-slate-400 bg-transparent shrink-0 z-20">
         <span>&copy; 2026 PineVela Residence Solutions.</span>
         <a href="/privacy.html">Privacy policy</a>
         <a href="/terms.html">Terms of service</a>
@@ -1003,7 +1003,7 @@ export default function PageUnifiedLogin({ nativePreview = false }: { nativePrev
               </div>
               
               <div>
-                <span className="inline-flex items-center gap-1.5 bg-amber-100/80 text-amber-900 text-[10px] font-black uppercase tracking-wider px-3.5 py-1 rounded-full border border-amber-300 shadow-xs">
+                <span className="inline-flex items-center gap-1.5 bg-amber-100/80 text-amber-900 text-[11px] font-black uppercase tracking-wider px-3.5 py-1 rounded-full border border-amber-300 shadow-xs">
                   <Clock size={12} className="text-amber-600 animate-spin" />
                   PineVela Admissions & Security Review
                 </span>
@@ -1037,7 +1037,7 @@ export default function PageUnifiedLogin({ nativePreview = false }: { nativePrev
               <button
                 type="button"
                 onClick={() => setPendingApprovalModal(null)}
-                className="w-full py-3.5 bg-blue-900 hover:bg-blue-800 active:scale-[0.99] text-white font-black rounded-xl text-xs transition-all shadow-md cursor-pointer tracking-wider uppercase flex items-center justify-center gap-2"
+                className="w-full py-3.5 bg-blue-900 hover:bg-blue-800 active:scale-[0.99] text-white font-black rounded-xl text-xs transition shadow-md cursor-pointer tracking-wider uppercase flex items-center justify-center gap-2"
               >
                 <span>Understood & Return to Sign In</span>
               </button>
@@ -1055,11 +1055,11 @@ export default function PageUnifiedLogin({ nativePreview = false }: { nativePrev
             
             <div className="flex flex-col items-center space-y-3 pt-2">
               <div className="w-14 h-14 rounded-2xl bg-rose-50 text-rose-600 border border-rose-200 flex items-center justify-center shadow-inner">
-                <ShieldAlert size={32} className="text-rose-600 animate-pulse" />
+                <ShieldAlert size={32} className="text-rose-600 animate-pulse-attention" />
               </div>
               
               <div>
-                <span className="inline-flex items-center gap-1.5 bg-rose-100 text-rose-900 text-[10px] font-black uppercase tracking-wider px-3.5 py-1 rounded-full border border-rose-300 shadow-xs">
+                <span className="inline-flex items-center gap-1.5 bg-rose-100 text-rose-900 text-[11px] font-black uppercase tracking-wider px-3.5 py-1 rounded-full border border-rose-300 shadow-xs">
                   <Lock size={12} className="text-rose-600" />
                   Account Access Suspended
                 </span>
@@ -1081,7 +1081,7 @@ export default function PageUnifiedLogin({ nativePreview = false }: { nativePrev
                   Administrator Restriction Notice
                 </p>
                 <div className="p-3 bg-white/80 border border-rose-200 rounded-xl text-xs text-rose-950 font-medium">
-                  <span className="block text-[10px] font-black text-rose-600 uppercase tracking-wider mb-0.5">Reason for Restriction:</span>
+                  <span className="block text-[11px] font-black text-rose-600 uppercase tracking-wider mb-0.5">Reason for Restriction:</span>
                   <p className="font-semibold text-rose-900 leading-relaxed">"{blockedAccountModal.reason}"</p>
                 </div>
                 <p className="text-[11px] text-rose-800 leading-relaxed">
@@ -1094,7 +1094,7 @@ export default function PageUnifiedLogin({ nativePreview = false }: { nativePrev
               <button
                 type="button"
                 onClick={() => setBlockedAccountModal(null)}
-                className="w-full py-3.5 bg-rose-600 hover:bg-rose-700 active:scale-[0.99] text-white font-black rounded-xl text-xs transition-all shadow-md cursor-pointer tracking-wider uppercase flex items-center justify-center gap-2"
+                className="w-full py-3.5 bg-rose-600 hover:bg-rose-700 active:scale-[0.99] text-white font-black rounded-xl text-xs transition shadow-md cursor-pointer tracking-wider uppercase flex items-center justify-center gap-2"
               >
                 <span>Understood & Close</span>
               </button>

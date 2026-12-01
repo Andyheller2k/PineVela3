@@ -21,14 +21,14 @@ html[data-theme] .unified-login[data-native-auth="true"] .login-auth-card .nativ
   .unified-login .login-auth-card[data-active-tab="register"] .login-signup-form .relative > button { min-width: 44px; justify-content: center; padding-inline: 10px; }
   .unified-login .login-auth-card[data-active-tab="register"] #signup-password-requirements { font-size: 11px; line-height: 1.35; }
   .unified-login .login-auth-card[data-active-tab="register"] [data-password-gauge] { display: flex; align-items: center; gap: 8px; margin-top: 3px; }
-  .unified-login .login-auth-card[data-active-tab="register"] [data-password-gauge] > p { order: 1; margin: 0; font-size: 10px; line-height: 1.3; }
+  .unified-login .login-auth-card[data-active-tab="register"] [data-password-gauge] > p { order: 1; margin: 0; font-size: 11px; line-height: 1.3; }
   .unified-login .login-auth-card[data-active-tab="register"] [data-password-gauge] [role="progressbar"] { flex: 1; height: 4px; margin: 0; }
   .unified-login .login-auth-card[data-active-tab="register"] .terms-acceptance-choice { gap: 8px; }
   .unified-login .login-auth-card[data-active-tab="register"] .terms-acceptance-choice label { font-size: 12px; line-height: 1.4; }
   .unified-login .login-auth-card[data-active-tab="register"] .terms-acceptance-control > p { margin-top: 4px; font-size: 11px; line-height: 1.4; }
   .unified-login .login-auth-card[data-active-tab="register"] .login-google-section { gap: 10px; }
   .unified-login[data-native-auth="true"] .login-auth-card[data-active-tab="register"] .login-signup-form .terms-acceptance-choice label { font-size: 11px; line-height: 1.45; }
-  .unified-login[data-native-auth="true"] .login-auth-card[data-active-tab="register"] .login-signup-form .terms-acceptance-control > p { margin-top: 3px; font-size: 10.5px; line-height: 1.45; }
+  .unified-login[data-native-auth="true"] .login-auth-card[data-active-tab="register"] .login-signup-form .terms-acceptance-control > p { margin-top: 3px; font-size: 11px; line-height: 1.45; }
   .unified-login[data-native-auth="true"] .login-auth-card[data-active-tab="register"] .login-card-heading h2 { font-size: 26px; }
   .unified-login[data-native-auth="true"] .login-signup-form > .space-y-1 > label { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
   .unified-login[data-native-auth="true"] .login-signup-form > .space-y-1 > .relative > span { display: none; }

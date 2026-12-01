@@ -44,7 +44,7 @@ html[data-theme] .user-dashboard .user-catalog-switcher button[aria-pressed="tru
 .user-dashboard .user-room-key-label-compact { display: none; }
 
 /* The mobile shell and selection are shared across product portals. */
-.user-bottom-navigation .pv-companion-badge { min-width: 15px; height: 15px; top: -6px; right: -9px; font-size: 8px; }
+.user-bottom-navigation .pv-companion-badge { min-width: 17px; height: 17px; top: -7px; right: -10px; font-size: 11px; line-height: 1; }
 .user-dashboard .user-dashboard-header { flex-shrink: 0; gap: 8px; }
 .user-dashboard-header .user-dashboard-brand { min-width: 0; flex: 1; }
 .user-dashboard-header .user-dashboard-brand > div:last-child { min-width: 0; }
@@ -64,7 +64,8 @@ html[data-theme] .user-dashboard .user-catalog-switcher button[aria-pressed="tru
   transform: translateX(-120%); animation: user-merchant-shine 1s .6s var(--user-motion) both;
 }
 html[data-theme="dark"] .user-dashboard button.pv-merchant-join::after {
-  animation: user-merchant-gold-sweep 4.8s .6s ease-in-out infinite;
+  /* Three sweeps draw the eye once; the button then rests. */
+  animation: user-merchant-gold-sweep 4.8s .6s ease-in-out 3;
 }
 .user-dashboard .marketplace-filter-bar { box-shadow: 0 5px 16px rgb(0 29 61 / .06); }
 .user-dashboard .marketplace-filter-bar input { box-shadow: none; }

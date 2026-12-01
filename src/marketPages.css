@@ -39,7 +39,7 @@
 html[data-theme] .market-listing-actions { position: fixed; z-index: 40; bottom: 0; right: 0; left: var(--market-actions-left, 336px); display: flex; align-items: center; justify-content: flex-end; gap: 12px; border-top: 1px solid var(--pv-edge); background: var(--pv-chrome-solid); color: var(--pv-text); padding: 12px max(20px, env(safe-area-inset-right)) calc(12px + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))); }
 [data-navigation-layout="compact"] .market-listing-actions { --market-actions-left: 112px; }
 .public-market-listing .market-listing-actions { --market-actions-left: 0px; }
-html[data-theme] .market-listing-actions .market-action-icon { background: transparent; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 3px 12px; color: var(--pv-text); font-size: 10px; font-weight: 700; cursor: pointer; min-width: 52px; }
+html[data-theme] .market-listing-actions .market-action-icon { background: transparent; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 3px 12px; color: var(--pv-text); font-size: 11px; font-weight: 700; cursor: pointer; min-width: 52px; }
 html[data-theme] .market-listing-actions .market-buy-button { display: flex; align-items: center; justify-content: center; gap: 16px; min-height: 48px; min-width: min(260px, 52%); padding: 10px 22px; border-radius: 999px; background: var(--pv-action-gradient); color: var(--pv-on-action); font-size: 14px; font-weight: 800; cursor: pointer; }
 html[data-theme] .market-buy-button:disabled { opacity: .55; cursor: not-allowed; }
 .market-listing-media { position: sticky; top: 0; padding: 12px; }

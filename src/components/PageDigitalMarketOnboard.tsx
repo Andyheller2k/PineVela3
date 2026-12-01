@@ -302,7 +302,7 @@ export default function PageDigitalMarketOnboard() {
                     if(!validatePhase(1))return;
                     setErrorMessage(null);setPhase(2);
                   }}
-                  className="px-8 py-3.5 bg-blue-600 hover:bg-blue-500 text-white font-black text-xs rounded-xl shadow-lg shadow-blue-600/30 flex items-center gap-2 cursor-pointer transition-all"
+                  className="px-8 py-3.5 bg-blue-600 hover:bg-blue-500 text-white font-black text-xs rounded-xl shadow-lg shadow-blue-600/30 flex items-center gap-2 cursor-pointer transition"
                 >
                   <span>Continue to Campus Location</span>
                   <ArrowRight className="w-4 h-4" />
@@ -359,7 +359,7 @@ export default function PageDigitalMarketOnboard() {
                     if(!validatePhase(2))return;
                     setErrorMessage(null);setPhase(3);
                   }}
-                  className="px-8 py-3.5 bg-blue-600 hover:bg-blue-500 text-white font-black text-xs rounded-xl shadow-lg shadow-blue-600/30 flex items-center gap-2 cursor-pointer transition-all"
+                  className="px-8 py-3.5 bg-blue-600 hover:bg-blue-500 text-white font-black text-xs rounded-xl shadow-lg shadow-blue-600/30 flex items-center gap-2 cursor-pointer transition"
                 >
                   <span>Continue to Secure Checkout</span>
                   <ArrowRight className="w-4 h-4" />
@@ -408,7 +408,7 @@ export default function PageDigitalMarketOnboard() {
                 <button
                   type="submit"
                   disabled={submitting || mediaUploads > 0 || !settings}
-                  className="px-8 py-4 bg-gradient-to-r from-blue-900 via-indigo-900 to-blue-800 hover:from-blue-800 hover:to-indigo-800 text-white font-black text-xs rounded-xl shadow-lg shadow-blue-900/20 transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50"
+                  className="px-8 py-4 bg-gradient-to-r from-blue-900 via-indigo-900 to-blue-800 hover:from-blue-800 hover:to-indigo-800 text-white font-black text-xs rounded-xl shadow-lg shadow-blue-900/20 transition flex items-center gap-2 cursor-pointer disabled:opacity-50"
                 >
                   {submitting ? (
                     <>

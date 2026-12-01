@@ -76,12 +76,12 @@ const DigitalKeyCard = memo(function DigitalKeyCard({
           <span className="min-w-0 break-words text-base font-black text-slate-900 tracking-tight">
             Room {keyItem.roomNumber}
           </span>
-          <span className="text-[10px] font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md">
+          <span className="text-[11px] font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md">
             Floor {keyItem.floor || 1}
           </span>
         </div>
 
-        <span className={`text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full border ${
+        <span className={`text-[11px] font-black uppercase px-2.5 py-0.5 rounded-full border ${
           isAssigned
             ? 'bg-blue-100 text-blue-900 border-blue-200'
             : 'bg-emerald-100 text-emerald-900 border-emerald-200'
@@ -104,7 +104,7 @@ const DigitalKeyCard = memo(function DigitalKeyCard({
           aria-label={isCopied ? 'Room key copied' : 'Copy room key'}
         >
           {isCopied ? (
-            <span className="text-[10px] text-emerald-400 font-sans font-bold flex items-center gap-0.5">
+            <span className="text-xs text-emerald-400 font-sans font-bold flex items-center gap-0.5">
               <Check className="w-3 h-3" /> Copied
             </span>
           ) : (
@@ -366,14 +366,14 @@ export default function ManagerDigitalKeysView({
                     </div>
                     <div>
                       <h4 className="text-base font-black text-slate-900">{block.blockName || block.name}</h4>
-                      <span className="text-[10px] font-bold text-blue-700 uppercase tracking-wider">
+                      <span className="text-xs font-bold text-blue-700 uppercase tracking-wider">
                         {block.genderCategory || 'Mixed Community'}
                       </span>
                     </div>
                   </div>
 
                   {isSelected && (
-                    <span className="text-[10px] font-black text-blue-700 bg-blue-100 px-2.5 py-1 rounded-full flex items-center gap-1">
+                    <span className="text-xs font-black text-blue-700 bg-blue-100 px-2.5 py-1 rounded-full flex items-center gap-1">
                       <Check className="w-3 h-3" /> Active
                     </span>
                   )}
@@ -381,15 +381,15 @@ export default function ManagerDigitalKeysView({
 
                 <div className="grid grid-cols-3 gap-2 pt-2 border-t border-slate-100 text-xs w-full">
                   <div className="p-2 bg-slate-50 rounded-lg text-center">
-                    <span className="block text-[9px] text-slate-400 font-bold uppercase">Keys</span>
+                    <span className="block text-xs text-slate-400 font-bold uppercase">Keys</span>
                     <span className="font-black text-blue-600">{thisBlockKeys.length || block.totalRooms || 20}</span>
                   </div>
                   <div className="p-2 bg-slate-50 rounded-lg text-center">
-                    <span className="block text-[9px] text-slate-400 font-bold uppercase">Floors</span>
+                    <span className="block text-xs text-slate-400 font-bold uppercase">Floors</span>
                     <span className="font-black text-slate-800">{block.floors || 4}</span>
                   </div>
                   <div className="p-2 bg-slate-50 rounded-lg text-center">
-                    <span className="block text-[9px] text-slate-400 font-bold uppercase">Prefix</span>
+                    <span className="block text-xs text-slate-400 font-bold uppercase">Prefix</span>
                     <span className="font-black text-slate-800">{block.roomPrefix || 'A'}-</span>
                   </div>
                 </div>
@@ -413,7 +413,7 @@ export default function ManagerDigitalKeysView({
                 <h3 className="text-xl font-black text-slate-900 tracking-tight">
                   {activeBlock?.blockName || 'Active Block'} Digital Access Keys
                 </h3>
-                <span className="text-[10px] font-black uppercase tracking-wider text-blue-800 bg-blue-100 px-2.5 py-0.5 rounded-full">
+                <span className="text-[11px] font-black uppercase tracking-wider text-blue-800 bg-blue-100 px-2.5 py-0.5 rounded-full">
                   {activeBlock?.genderCategory || 'Accredited Wing'}
                 </span>
               </div>
@@ -648,7 +648,7 @@ export default function ManagerDigitalKeysView({
               Showing {filteredKeys.length} of {blockKeys.length} keys in {activeBlock?.blockName || 'this block'}
             </span>
             {filteredKeys.length < blockKeys.length && (
-              <span className="text-[10px] text-blue-600 bg-blue-50 px-2 py-0.5 rounded font-semibold">Filtered View</span>
+              <span className="text-[11px] text-blue-600 bg-blue-50 px-2 py-0.5 rounded font-semibold">Filtered View</span>
             )}
           </div>
           <div className="text-[11px] text-slate-400">

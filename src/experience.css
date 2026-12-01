@@ -158,6 +158,12 @@ html[data-theme="dark"] :is(
   background-color: var(--pv-panel);
   background-image: var(--pv-panel-gradient);
 }
+/* Status dots are empty colored circles. The navy repaint above would hide them
+   on navy cards, so they return to their own red, green or teal utility color. */
+html[data-theme="dark"] :is([class*="bg-red-"], [class*="bg-rose-"], [class*="bg-emerald-"], [class*="bg-green-"], [class*="bg-teal-"])[class~="rounded-full"]:empty:not([class*="blur-"]) {
+  background-color: revert-layer;
+  background-image: none;
+}
 html[data-theme="dark"] :where([data-portal-navigation], #public-header) {
   --pv-panel-gradient: linear-gradient(#001d3d, #001d3d);
   --pv-field: #001d3d;

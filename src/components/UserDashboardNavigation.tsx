@@ -44,7 +44,7 @@ export default function UserDashboardNavigation({
           <PineLogo size={28} hideText />
           <div>
             <h1 className="text-xs font-black tracking-tight text-blue-950 leading-tight"><PineWordmark /></h1>
-            <p className="text-[10px] text-slate-500 truncate max-w-[160px]">{hostelName || 'PineVela Resident'}</p>
+            <p className="text-[11px] text-slate-500 truncate max-w-[160px]">{hostelName || 'PineVela Resident'}</p>
           </div>
         </div>
         <div className="user-header-actions flex items-center">
@@ -58,12 +58,12 @@ export default function UserDashboardNavigation({
             className="flex items-center gap-1.5 p-1 rounded-full hover:bg-slate-100 transition-colors cursor-pointer"
             title="Account Options & Profile"
           >
-            {renderAvatarGraphic(currentUser?.avatar, "w-7 h-7 text-[10px]")}
+            {renderAvatarGraphic(currentUser?.avatar, "w-7 h-7 text-[11px]")}
           </button>
           <HelpLink compact className="!px-2" />
           <button
             onClick={() => onSignOut()} 
-            className="flex items-center gap-1.5 px-2 py-1.5 text-rose-600 hover:bg-rose-50 rounded-lg text-[10px] font-bold cursor-pointer"
+            className="flex items-center gap-1.5 px-2 py-1.5 text-rose-600 hover:bg-rose-50 rounded-lg text-xs font-bold cursor-pointer"
             title="Sign Out"
           >
             <LogOut className="w-4 h-4" />

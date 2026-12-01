@@ -1,4 +1,5 @@
 import {isMarketService,marketListingAvailable} from '../../marketListingAvailability';
+import { formatMarketOfferPrice, marketDiscountPercent } from '../../marketOffers';
 import ListingPlanBadge from './ListingPlanBadge';
 import { PineWordmark } from './PineLogo';
 import type { MarketPlan } from '../../marketPlans';
@@ -21,6 +22,7 @@ export interface MarketProductItem {
   description: string;
   price: number;
   currency?: string;
+  discount?: { regularPrice: number; expiresAt: string };
   category: string;
   imageUrl: string;
   additionalImages?: string[];
@@ -96,6 +98,13 @@ export const MarketItemCard: React.FC<MarketItemCardProps> = memo(
     const activation = useCardActivation(() => onInspect(product));
 
     const isService = isMarketService(product);
+    const available = marketListingAvailable(product);
+    const { discount } = product;
+    const saving = !isService && available && discount && Date.parse(discount.expiresAt) > Date.now()
+      ? marketDiscountPercent(product.price, discount.regularPrice)
+      : null;
+    const currency = product.currency || 'GHS';
+    const originalPrice = discount && saving !== null ? formatMarketOfferPrice(discount.regularPrice, currency) : null;
 
     const displayLocation = product.location || product.meetingLocation;
 
@@ -107,8 +116,9 @@ export const MarketItemCard: React.FC<MarketItemCardProps> = memo(
         onPointerCancel={activation.onPointerCancel}
         data-market-surface={transparent ? "transparent" : "glass"}
         data-market-kind={isService ? 'service' : 'item'}
+        data-discounted={originalPrice ? true : undefined}
         data-market-plan={product.subscriptionPlan || 'default'} data-listing-id={product.id}
-        className={`market-plan-card ${isService ? '' : 'market-product-card'} isolate relative cursor-pointer focus-within:ring-2 focus-within:ring-blue-400 ${transparent ? "bg-transparent border-0 shadow-none" : "bg-white/90 border border-slate-200/80 shadow-xs hover:border-blue-400 hover:shadow-md"} rounded-2xl sm:rounded-3xl overflow-hidden transition-all duration-150 flex flex-col justify-between`}
+        className={`market-plan-card ${isService ? '' : 'market-product-card'} isolate relative cursor-pointer focus-within:ring-2 focus-within:ring-blue-400 ${transparent ? "bg-transparent border-0 shadow-none" : "bg-white/90 border border-slate-200/80 shadow-xs hover:border-blue-400 hover:shadow-md"} rounded-2xl sm:rounded-3xl overflow-hidden transition duration-150 flex flex-col justify-between`}
       >
         <div>
           {/* Product Thumbnail Container with Lazy Loading */}
@@ -124,22 +134,29 @@ export const MarketItemCard: React.FC<MarketItemCardProps> = memo(
             />
 
             <ListingPlanBadge plan={product.subscriptionPlan} />
-            {/* Category / PineVela (Service) Tag */}
-            {isService ? (
-              <div className="market-card-service-tag absolute top-1.5 left-1.5 sm:top-2 sm:left-2 px-2 py-0.5 bg-gradient-to-r from-blue-700 via-blue-600 to-indigo-700 text-white text-[8px] sm:text-[9.5px] font-black rounded-md shadow-xs flex items-center gap-1 border border-blue-400/30 tracking-wide pointer-events-none">
+            {saving !== null && (
+              <span className="market-card-discount" role="img" aria-label={saving === 0 ? 'Less than 1% off' : `${saving}% off`}>
+                {saving === 0 ? '<1%' : `${saving}%`}
+              </span>
+            )}
+            {isService && (
+              <div className="market-card-service-tag absolute top-1.5 left-1.5 sm:top-2 sm:left-2 px-2 py-0.5 bg-gradient-to-r from-blue-700 via-blue-600 to-indigo-700 text-white text-[11px] font-black rounded-md shadow-xs flex items-center gap-1 border border-blue-400/30 tracking-wide pointer-events-none">
                 <PineWordmark surface="inverse" />
                 <span className="text-white font-black">(Service)</span>
-              </div>
-            ) : (
-              <div className="market-card-category absolute top-1.5 left-1.5 sm:top-2 sm:left-2 px-1.5 sm:px-2 py-0.5 bg-slate-900/85 text-white text-[8px] sm:text-[9px] font-bold rounded-md pointer-events-none truncate max-w-[100px] sm:max-w-[140px]">
-                {product.category}
               </div>
             )}
 
             {/* Price Badge */}
-            <div className="market-card-price absolute top-1.5 right-1.5 sm:top-2 sm:right-2 px-1.5 sm:px-2 py-0.5 bg-emerald-600 text-white text-[9px] sm:text-[10px] font-black rounded-md shadow-xs pointer-events-none">
-              GHS {product.price}
-            </div>
+            {originalPrice ? (
+              <div className="market-card-price absolute pointer-events-none">
+                <del><span className="sr-only">Original price </span>{originalPrice}</del>
+                <strong><span className="sr-only">Sale price </span>{formatMarketOfferPrice(product.price, currency)}</strong>
+              </div>
+            ) : (
+              <div className="market-card-price absolute top-1.5 right-1.5 sm:top-2 sm:right-2 px-1.5 sm:px-2 py-0.5 bg-emerald-600 text-white text-[11px] font-black rounded-md shadow-xs pointer-events-none">
+                {formatMarketOfferPrice(product.price, currency)}
+              </div>
+            )}
 
             {/* Persistent Favorite Heart Button */}
             <button
@@ -161,27 +178,27 @@ export const MarketItemCard: React.FC<MarketItemCardProps> = memo(
 
           {/* Details Section */}
           <div className="market-card-copy p-2 sm:p-3 space-y-1 sm:space-y-1.5">
-            <div className="market-card-university flex items-center justify-between gap-1 text-[9px] sm:text-[10px] font-semibold text-blue-700">
+            <div className="market-card-university flex items-center justify-between gap-1 text-[11px] font-semibold text-blue-700">
               <div className="flex items-center gap-1 sm:gap-1.5 min-w-0">
                 <GraduationCap className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" />
                 <span className="truncate">{product.sellerUniversity || 'Accredited University'}</span>
               </div>
               {isService && (
-                <span className="market-card-service-label text-[8px] sm:text-[9px] font-black text-blue-700 bg-blue-50 px-1.5 py-0.5 rounded border border-blue-200 shrink-0">
+                <span className="market-card-service-label text-[11px] font-black text-blue-700 bg-blue-50 px-1.5 py-0.5 rounded border border-blue-200 shrink-0">
                   (Service)
                 </span>
               )}
             </div>
 
             <h3 className="market-card-title text-[11px] sm:text-xs font-bold text-slate-900 line-clamp-1">{product.title}</h3>
-            {!marketListingAvailable(product) && <span className="text-[10px] font-bold text-rose-700">{isService ? 'Unavailable' : 'Sold out'}</span>}
+            {!available && <span className="text-[11px] font-bold text-rose-700">{isService ? 'Unavailable' : 'Sold out'}</span>}
 
-            <p className="market-card-description hidden sm:block text-[11px] text-slate-500 line-clamp-1 leading-relaxed">
+            {isService && <p className="market-card-description hidden sm:block text-[11px] text-slate-500 line-clamp-1 leading-relaxed">
               {product.description || 'No description provided.'}
-            </p>
+            </p>}
 
             {isService && displayLocation && (
-              <div className="market-card-location flex items-center gap-1 text-[9px] text-slate-500">
+              <div className="market-card-location flex items-center gap-1 text-[11px] text-slate-500">
                 <MapPin className="w-3 h-3 text-blue-600 shrink-0" />
                 <span className="truncate">{displayLocation}</span>
               </div>
@@ -200,17 +217,17 @@ export const MarketItemCard: React.FC<MarketItemCardProps> = memo(
               )}
             </div>
             <div className="flex flex-col min-w-0">
-              <div className="text-[8.5px] sm:text-[9.5px] font-black text-slate-800 truncate max-w-[65px] sm:max-w-[85px]" title={product.storeName}>
+              <div className="text-[11px] font-black text-slate-800 truncate max-w-[65px] sm:max-w-[85px]" title={product.storeName}>
                 {product.storeName}
               </div>
               {/* Star Rating Display beside profile icon */}
               {unratedLabel && !product.ratingCount
-                ? <span className="text-[9px] text-slate-500">{unratedLabel}</span>
-                : <div className="flex items-center gap-0.5 text-[8px] sm:text-[9px] font-black text-amber-500 leading-none">
+                ? <span className="text-[11px] text-slate-500">{unratedLabel}</span>
+                : <div className="flex items-center gap-0.5 text-[11px] font-black text-amber-500 leading-none">
                 <Star className="w-2.5 h-2.5 sm:w-3 sm:h-3 fill-amber-400 text-amber-500 shrink-0" />
                 <span>{product.storeRating !== undefined && product.storeRating !== null ? Number(product.storeRating).toFixed(1) : '5.0'}</span>
                 {Boolean(product.ratingCount) && (
-                  <span className="text-[7.5px] sm:text-[8px] text-slate-400 font-semibold">({product.ratingCount})</span>
+                  <span className="text-[11px] text-slate-400 font-semibold">({product.ratingCount})</span>
                 )}
                 </div>}
             </div>
@@ -223,7 +240,7 @@ export const MarketItemCard: React.FC<MarketItemCardProps> = memo(
               isService
                 ? 'bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 shadow-xs'
                 : 'bg-blue-600 hover:bg-blue-700'
-            } text-white text-[9px] sm:text-[10px] font-bold rounded-lg transition-all flex items-center gap-0.5 cursor-pointer shrink-0 active:bg-blue-800`}
+            } text-white text-xs font-bold rounded-lg transition flex items-center gap-0.5 cursor-pointer shrink-0 active:bg-blue-800`}
           >
             <span>{isService ? getServiceActionLabel(product) : 'Inspect'}</span>
             <ChevronRight className="w-2.5 h-2.5 sm:w-3 sm:h-3" />

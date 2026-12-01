@@ -385,7 +385,7 @@ export default function PageResidentDashboard() {
             transition={{ duration: 0.15 }}
             className="ux-dashboard-toast fixed bottom-24 left-1/2 -translate-x-1/2 z-50 bg-slate-950/95 text-white px-5 py-2.5 rounded-full shadow-lg border border-slate-800 flex items-center gap-2 backdrop-blur-md text-xs font-semibold"
           >
-            <div className="w-1.5 h-1.5 rounded-full bg-blue-400 animate-ping" />
+            <div className="w-1.5 h-1.5 rounded-full bg-blue-400 animate-ping-attention" />
             <span>{toastMessage}</span>
           </motion.div>
         )}
@@ -397,7 +397,7 @@ export default function PageResidentDashboard() {
           <PineLogo size={24} hideText />
           <div>
             <h1 className="text-xs font-black tracking-tight text-blue-950 leading-tight"><PineWordmark /></h1>
-            <p className="text-[10px] text-slate-500 truncate max-w-[150px]">Resident · {currentUser?.hostelName || 'Verifying Accommodation'}</p>
+            <p className="text-[11px] text-slate-500 truncate max-w-[150px]">Resident · {currentUser?.hostelName || 'Verifying Accommodation'}</p>
           </div>
         </div>
         <div className="flex items-center gap-2.5">
@@ -411,7 +411,7 @@ export default function PageResidentDashboard() {
           <HelpLink compact className="!px-2" />
           <button
             onClick={() => setShowSignoutConfirmModal(true)} 
-            className="flex items-center gap-1.5 px-2 py-1.5 text-[10px] font-bold text-rose-600 hover:bg-rose-50 rounded-lg cursor-pointer"
+            className="flex items-center gap-1.5 px-2 py-1.5 text-xs font-bold text-rose-600 hover:bg-rose-50 rounded-lg cursor-pointer"
             title="Sign Out"
           >
             <LogOut className="w-4 h-4" />
@@ -450,7 +450,7 @@ export default function PageResidentDashboard() {
         
         {/* ROOM TAB */}
         {activeTab === 'room' && (
-          <div className="space-y-6 max-w-5xl animate-fade-in">
+          <div className="space-y-6 max-w-5xl animate-fadeIn">
             {/* Header with PineVela Branding */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white/70 backdrop-blur-xl border border-white/60 p-6 rounded-3xl shadow-sm">
               <div className="flex min-w-0 flex-col items-start gap-4 sm:flex-row sm:items-center">
@@ -460,7 +460,7 @@ export default function PageResidentDashboard() {
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <h2 className="text-xl font-black text-slate-900 tracking-tight">Resident Room & Key Hub</h2>
-                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-emerald-100/80 text-emerald-800 border border-emerald-200/80 flex items-center gap-1">
+                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-black uppercase tracking-wider bg-emerald-100/80 text-emerald-800 border border-emerald-200/80 flex items-center gap-1">
                       <ShieldCheck size={11} className="text-emerald-600" />
                       <span>Verified Active</span>
                     </span>
@@ -473,7 +473,7 @@ export default function PageResidentDashboard() {
 
               <div className="flex items-center gap-2 self-start sm:self-center shrink-0">
                 <div className="px-3.5 py-2 bg-emerald-50/80 border border-emerald-200/60 rounded-2xl text-right">
-                  <span className="text-[10px] font-bold text-emerald-600 uppercase tracking-wider block leading-none">Account Status</span>
+                  <span className="text-[11px] font-bold text-emerald-600 uppercase tracking-wider block leading-none">Account Status</span>
                   <span className="text-xs font-black text-emerald-950">Active Resident</span>
                 </div>
               </div>
@@ -500,7 +500,7 @@ export default function PageResidentDashboard() {
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
               
               {/* Primary Accommodation Dossier */}
-              <div className="lg:col-span-2 bg-white/80 backdrop-blur-xl border border-white/80 rounded-3xl p-6 shadow-sm hover:shadow-md transition-all space-y-6 relative overflow-hidden">
+              <div className="lg:col-span-2 bg-white/80 backdrop-blur-xl border border-white/80 rounded-3xl p-6 shadow-sm hover:shadow-md transition space-y-6 relative overflow-hidden">
                 <div className="absolute top-0 right-0 w-64 h-64 bg-gradient-to-bl from-blue-100/40 via-indigo-50/20 to-transparent rounded-bl-full pointer-events-none" />
 
                 <div className="flex items-start justify-between gap-4 relative z-10">
@@ -509,7 +509,7 @@ export default function PageResidentDashboard() {
                       <Home size={22} className="text-blue-200" />
                     </div>
                     <div>
-                      <span className="text-[10px] font-extrabold text-blue-700 uppercase tracking-wider block">Assigned Hostel Complex</span>
+                      <span className="text-[11px] font-extrabold text-blue-700 uppercase tracking-wider block">Assigned Hostel Complex</span>
                       <h3 className="text-lg font-black text-slate-900 tracking-tight leading-snug">
                         {currentUser?.hostelName || roomKeyDetails?.hostelName || 'PineVela Residence'}
                       </h3>
@@ -523,7 +523,7 @@ export default function PageResidentDashboard() {
 
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 pt-4 border-t border-slate-150/60 relative z-10 text-xs">
                   <div className="p-3 bg-slate-50/70 border border-slate-200/50 rounded-2xl space-y-1">
-                    <div className="flex items-center gap-1.5 text-slate-400 font-bold text-[10px] uppercase">
+                    <div className="flex items-center gap-1.5 text-slate-400 font-bold text-[11px] uppercase">
                       <Layers size={12} className="text-slate-500" />
                       <span>Block / Wing</span>
                     </div>
@@ -533,7 +533,7 @@ export default function PageResidentDashboard() {
                   </div>
 
                   <div className="p-3 bg-slate-50/70 border border-slate-200/50 rounded-2xl space-y-1">
-                    <div className="flex items-center gap-1.5 text-slate-400 font-bold text-[10px] uppercase">
+                    <div className="flex items-center gap-1.5 text-slate-400 font-bold text-[11px] uppercase">
                       <Bed size={12} className="text-slate-500" />
                       <span>Room Number</span>
                     </div>
@@ -543,7 +543,7 @@ export default function PageResidentDashboard() {
                   </div>
 
                   <div className="p-3 bg-slate-50/70 border border-slate-200/50 rounded-2xl space-y-1">
-                    <div className="flex items-center gap-1.5 text-slate-400 font-bold text-[10px] uppercase">
+                    <div className="flex items-center gap-1.5 text-slate-400 font-bold text-[11px] uppercase">
                       <User size={12} className="text-slate-500" />
                       <span>Resident Name</span>
                     </div>
@@ -553,7 +553,7 @@ export default function PageResidentDashboard() {
                   </div>
 
                   <div className="p-3 bg-slate-50/70 border border-slate-200/50 rounded-2xl space-y-1">
-                    <div className="flex items-center gap-1.5 text-slate-400 font-bold text-[10px] uppercase">
+                    <div className="flex items-center gap-1.5 text-slate-400 font-bold text-[11px] uppercase">
                       <Phone size={12} className="text-slate-500" />
                       <span>Contact Phone</span>
                     </div>
@@ -563,7 +563,7 @@ export default function PageResidentDashboard() {
                   </div>
 
                   <div className="p-3 bg-slate-50/70 border border-slate-200/50 rounded-2xl space-y-1 sm:col-span-2">
-                    <div className="flex items-center gap-1.5 text-slate-400 font-bold text-[10px] uppercase">
+                    <div className="flex items-center gap-1.5 text-slate-400 font-bold text-[11px] uppercase">
                       <Mail size={12} className="text-slate-500" />
                       <span>Resident Account Email</span>
                     </div>
@@ -582,21 +582,21 @@ export default function PageResidentDashboard() {
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <PineLogo size={20} />
-                      <span className="text-[10px] font-black tracking-widest text-blue-300 uppercase">PineVela KeyPass</span>
+                      <span className="text-[11px] font-black tracking-widest text-blue-300 uppercase">PineVela KeyPass</span>
                     </div>
                     <Key className="w-5 h-5 text-blue-400" />
                   </div>
 
                   <div className="space-y-2">
                     <div className="flex items-center justify-between">
-                      <span className="text-[10px] font-extrabold text-blue-200/70 uppercase tracking-wider">Digital Room Key</span>
-                      <span className="text-[10px] font-mono text-emerald-400 bg-emerald-950/60 px-2 py-0.5 rounded-md border border-emerald-800/60">
+                      <span className="text-[11px] font-extrabold text-blue-200/70 uppercase tracking-wider">Digital Room Key</span>
+                      <span className="text-[11px] font-mono text-emerald-400 bg-emerald-950/60 px-2 py-0.5 rounded-md border border-emerald-800/60">
                         VALIDATED
                       </span>
                     </div>
 
                     <div className="relative group">
-                      <div className="font-mono text-sm sm:text-base font-black tracking-widest bg-white/10 border border-white/15 p-3 rounded-2xl text-center select-all transition-all group-hover:border-blue-400/50">
+                      <div className="font-mono text-sm sm:text-base font-black tracking-widest bg-white/10 border border-white/15 p-3 rounded-2xl text-center select-all transition group-hover:border-blue-400/50">
                         {showRoomKey ? (currentUser?.roomKey || roomKeyDetails?.roomKey || userRooms[0]?.roomKey || 'Key Unassigned') : '•••••••••••••••••'}
                       </div>
                       {showRoomKey && (
@@ -607,10 +607,10 @@ export default function PageResidentDashboard() {
                             if (!key) return triggerToast('No room key is available to copy.');
                             triggerToast(await clipboard.copy('resident-room-key', key) ? 'Digital Room Key copied to clipboard!' : 'Copy is unavailable. Select the room key to copy it.');
                           }}
-                          className="absolute right-2.5 top-1/2 -translate-y-1/2 inline-flex items-center gap-1 p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white transition-all cursor-pointer"
+                          className="absolute right-2.5 top-1/2 -translate-y-1/2 inline-flex items-center gap-1 p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white transition cursor-pointer"
                           title={clipboard.copiedId === 'resident-room-key' ? 'Copied' : 'Copy Key'}
                         >
-                          <Copy size={13} />{clipboard.copiedId === 'resident-room-key' && <span className="text-[10px]">Copied</span>}
+                          <Copy size={13} />{clipboard.copiedId === 'resident-room-key' && <span className="text-xs">Copied</span>}
                         </button>
                       )}
                     </div>
@@ -621,11 +621,11 @@ export default function PageResidentDashboard() {
                   <button
                     type="button"
                     onClick={() => setShowRoomKey(!showRoomKey)}
-                    className="w-full py-2.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-black text-xs rounded-xl shadow-md transition-all cursor-pointer text-center"
+                    className="w-full py-2.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-black text-xs rounded-xl shadow-md transition cursor-pointer text-center"
                   >
                     {showRoomKey ? 'Hide Digital Key' : 'Reveal Digital Key'}
                   </button>
-                  <p className="text-[10px] text-blue-200/50 text-center font-medium">
+                  <p className="text-[11px] text-blue-200/50 text-center font-medium">
                     Do not share your digital key code with unauthorized visitors
                   </p>
                 </div>
@@ -634,7 +634,7 @@ export default function PageResidentDashboard() {
             </div>
 
             {/* Room Maintenance & Service Live Updates Card with Beaming Highlight Dots */}
-            <div className={`p-6 rounded-3xl border backdrop-blur-xl transition-all ${
+            <div className={`p-6 rounded-3xl border backdrop-blur-xl transition ${
               hasMaintenanceUpdates || unconfirmedIssues.length > 0
                 ? 'bg-gradient-to-br from-red-50/90 via-white/95 to-amber-50/80 border-red-200/90 shadow-md shadow-red-500/5 ring-1 ring-red-400/30'
                 : 'bg-white/80 border-white/80 shadow-sm'
@@ -649,7 +649,7 @@ export default function PageResidentDashboard() {
                     <Wrench className="w-5 h-5" />
                     {(hasMaintenanceUpdates || unconfirmedIssues.length > 0) && (
                       <span className="absolute -top-1 -right-1 flex h-3 w-3">
-                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
+                        <span className="animate-ping-attention absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
                         <span className="relative inline-flex rounded-full h-3 w-3 bg-red-600"></span>
                       </span>
                     )}
@@ -658,7 +658,7 @@ export default function PageResidentDashboard() {
                     <div className="flex items-center gap-2">
                       <h3 className="text-sm sm:text-base font-black text-slate-900">Room Maintenance & Repair Updates</h3>
                       {(hasMaintenanceUpdates || unconfirmedIssues.length > 0) && (
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-red-100 text-red-700 border border-red-200 flex items-center gap-1 animate-pulse">
+                        <span className="px-2 py-0.5 rounded-full text-[11px] font-black uppercase tracking-wider bg-red-100 text-red-700 border border-red-200 flex items-center gap-1 animate-pulse-attention">
                           <span className="w-1.5 h-1.5 rounded-full bg-red-600"></span>
                           Live Update
                         </span>
@@ -673,7 +673,7 @@ export default function PageResidentDashboard() {
                 <button
                   type="button"
                   onClick={() => setActiveTab('complaints')}
-                  className="px-4 py-2 bg-blue-900 hover:bg-blue-800 text-white text-xs font-black rounded-xl shadow-sm transition-all flex items-center gap-1.5 cursor-pointer shrink-0"
+                  className="px-4 py-2 bg-blue-900 hover:bg-blue-800 text-white text-xs font-black rounded-xl shadow-sm transition flex items-center gap-1.5 cursor-pointer shrink-0"
                 >
                   <span>Open Maintenance Desk</span>
                   <ArrowRight className="w-3.5 h-3.5" />
@@ -711,7 +711,7 @@ export default function PageResidentDashboard() {
                           if (issue.assignedStaffId) {
                           }
                         }}
-                        className={`p-3.5 rounded-2xl border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 cursor-pointer transition-all hover:scale-[1.005] ${
+                        className={`p-3.5 rounded-2xl border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 cursor-pointer transition hover:scale-[1.005] ${
                           isUnconfirmed
                             ? 'bg-amber-50/90 border-amber-300 ring-2 ring-amber-400/20'
                             : isInProgress
@@ -723,12 +723,12 @@ export default function PageResidentDashboard() {
                           <div className="mt-1 shrink-0">
                             {isUnconfirmed ? (
                               <span className="relative flex h-3 w-3">
-                                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
+                                <span className="animate-ping-attention absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
                                 <span className="relative inline-flex rounded-full h-3 w-3 bg-amber-500"></span>
                               </span>
                             ) : isInProgress ? (
                               <span className="relative flex h-3 w-3">
-                                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
+                                <span className="animate-ping-attention absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
                                 <span className="relative inline-flex rounded-full h-3 w-3 bg-blue-600"></span>
                               </span>
                             ) : isAwaitingDispatch ? (
@@ -742,7 +742,7 @@ export default function PageResidentDashboard() {
                           <div>
                             <div className="flex items-center gap-2">
                               <h4 className="text-xs sm:text-sm font-black text-slate-900">{issue.title}</h4>
-                              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-600">
+                              <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-600">
                                 {issue.category}
                               </span>
                             </div>
@@ -758,13 +758,13 @@ export default function PageResidentDashboard() {
                                 setActiveTab('complaints');
                                 setSelectedIssueForConfirm(issue);
                               }}
-                              className="px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white font-black text-xs rounded-xl shadow-xs animate-pulse cursor-pointer flex items-center gap-1.5"
+                              className="px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white font-black text-xs rounded-xl shadow-xs animate-pulse-attention cursor-pointer flex items-center gap-1.5"
                             >
                               <CheckCircle2 className="w-3.5 h-3.5" />
                               <span>Verify & Confirm Fix</span>
                             </button>
                           ) : (
-                            <span className={`px-2.5 py-1 rounded-xl text-[10px] font-bold ${
+                            <span className={`px-2.5 py-1 rounded-xl text-[11px] font-bold ${
                               isInProgress ? 'bg-blue-100 text-blue-800' :
                               isAwaitingDispatch ? 'bg-slate-200 text-slate-700' :
                               'bg-emerald-100 text-emerald-800'
@@ -785,7 +785,7 @@ export default function PageResidentDashboard() {
 
         {/* COMPLAINTS TAB */}
         {activeTab === 'complaints' && (
-          <div className="grid grid-cols-1 gap-6 items-start animate-fade-in max-w-7xl">
+          <div className="grid grid-cols-1 gap-6 items-start animate-fadeIn max-w-7xl">
             
             {/* List & Controls Panel */}
             <div className="space-y-4 w-full">
@@ -867,7 +867,7 @@ export default function PageResidentDashboard() {
                     return (
                     <div 
                       key={issue.id}
-                      className={`p-4 bg-white border rounded-2xl cursor-pointer transition-all hover:border-slate-300 space-y-3 relative ${
+                      className={`p-4 bg-white border rounded-2xl cursor-pointer transition hover:border-slate-300 space-y-3 relative ${
                         hasAction
                             ? 'border-amber-300 ring-2 ring-amber-400/20 shadow-xs' 
                             : 'border-slate-200'
@@ -878,26 +878,26 @@ export default function PageResidentDashboard() {
                           <div className="flex flex-wrap items-center gap-1.5">
                             {hasAction && (
                               <span className="relative flex h-2.5 w-2.5 mr-0.5">
-                                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
+                                <span className="animate-ping-attention absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
                                 <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-amber-500"></span>
                               </span>
                             )}
                             {isInProgress && !hasAction && (
                               <span className="relative flex h-2 w-2 mr-0.5">
-                                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
+                                <span className="animate-ping-attention absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
                                 <span className="relative inline-flex rounded-full h-2 w-2 bg-blue-600"></span>
                               </span>
                             )}
-                            <span className={`px-2 py-0.5 rounded-full text-[9px] font-black inline-block ${
+                            <span className={`px-2 py-0.5 rounded-full text-[11px] font-black inline-block ${
                               issue.urgency === 'High' || issue.urgency === 'Emergency' ? 'bg-rose-100 text-rose-800 border border-rose-200' : issue.urgency === 'Medium' ? 'bg-amber-100 text-amber-800 border border-amber-200' : 'bg-blue-100 text-blue-800 border border-blue-200'
                             }`}>
                               {issue.urgency} Urgency
                             </span>
-                            <span className="px-2 py-0.5 bg-slate-100 text-slate-700 font-bold text-[9px] rounded-full border border-slate-200">
+                            <span className="px-2 py-0.5 bg-slate-100 text-slate-700 font-bold text-[11px] rounded-full border border-slate-200">
                               {issue.category}
                             </span>
                             {(issue.subArea || issue.locationTag) && (
-                              <span className="px-2 py-0.5 bg-indigo-50 text-indigo-700 font-bold text-[9px] rounded-full border border-indigo-100 flex items-center gap-1">
+                              <span className="px-2 py-0.5 bg-indigo-50 text-indigo-700 font-bold text-[11px] rounded-full border border-indigo-100 flex items-center gap-1">
                                 <MapPin size={10} />
                                 <span>{issue.subArea || issue.locationTag}</span>
                               </span>
@@ -905,9 +905,9 @@ export default function PageResidentDashboard() {
                           </div>
                           <h3 className="text-xs sm:text-sm font-black text-slate-900 leading-tight pt-0.5">{issue.title}</h3>
                         </div>
-                        <span className={`px-2.5 py-1 text-[10px] font-bold rounded-lg text-right shrink-0 ${
+                        <span className={`px-2.5 py-1 text-[11px] font-bold rounded-lg text-right shrink-0 ${
                           (issue.status === 'Resolved' && (issue.studentAcceptedResolved || issue.studentConfirmed)) ? 'bg-emerald-50 text-emerald-700 border border-emerald-100' :
-                          (issue.staffCompleted && !(issue.studentAcceptedResolved || issue.studentConfirmed)) ? 'bg-amber-100 text-amber-900 border border-amber-300 animate-pulse font-black' :
+                          (issue.staffCompleted && !(issue.studentAcceptedResolved || issue.studentConfirmed)) ? 'bg-amber-100 text-amber-900 border border-amber-300 animate-pulse-attention font-black' :
                           issue.assignedStaffId ? 'bg-blue-50 text-blue-700 border border-blue-200' :
                           'bg-slate-100 text-slate-600 border border-slate-200'
                         }`}>
@@ -923,7 +923,7 @@ export default function PageResidentDashboard() {
                       {/* Photo Gallery Attachments */}
                       {Array.isArray(issue.photos) && issue.photos.length > 0 && (
                         <div className="pt-1">
-                          <div className="text-[10px] font-bold text-slate-400 uppercase mb-1.5 flex items-center gap-1">
+                          <div className="text-[11px] font-bold text-slate-400 uppercase mb-1.5 flex items-center gap-1">
                             <Camera size={11} className="text-blue-600" />
                             <span>Attached Picture Proof ({issue.photos.length})</span>
                           </div>
@@ -958,11 +958,11 @@ export default function PageResidentDashboard() {
                               <div>
                                 <div className="text-xs font-black text-blue-950 flex items-center gap-1.5">
                                   <span>{issue.assignedStaffName}</span>
-                                  <span className="px-1.5 py-0.2 bg-blue-200/70 text-blue-900 text-[9px] font-bold rounded">
+                                  <span className="px-1.5 py-0.2 bg-blue-200/70 text-blue-900 text-[11px] font-bold rounded">
                                     {issue.assignedStaffRole || 'Technician'}
                                   </span>
                                 </div>
-                                <div className="text-[10px] text-blue-700 font-semibold flex items-center gap-2">
+                                <div className="text-[11px] text-blue-700 font-semibold flex items-center gap-2">
                                   {issue.assignedStaffPhone && (
                                     <a 
                                       href={`tel:${issue.assignedStaffPhone}`} 
@@ -983,7 +983,7 @@ export default function PageResidentDashboard() {
                             </div>
                             {issue.deadline && (
                               <div className="text-right">
-                                <span className="text-[9px] font-bold text-slate-500 uppercase tracking-wider block">Target Deadline</span>
+                                <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">Target Deadline</span>
                                 <span className="text-[11px] font-black text-indigo-900 bg-indigo-100/80 px-2 py-0.5 rounded-md border border-indigo-200 inline-block">
                                   {new Date(issue.deadline).toLocaleDateString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
                                 </span>
@@ -993,7 +993,7 @@ export default function PageResidentDashboard() {
 
                           {/* Reschedule updates */}
                           {issue.rescheduleApproved && (
-                            <div className="p-2 bg-emerald-50 border border-emerald-200 rounded-lg text-[10px] text-emerald-900 flex items-start gap-1.5">
+                            <div className="p-2 bg-emerald-50 border border-emerald-200 rounded-lg text-[11px] text-emerald-900 flex items-start gap-1.5">
                               <Calendar size={13} className="text-emerald-600 shrink-0 mt-0.5" />
                               <div>
                                 <strong className="font-bold">Manager Approved New Fix Schedule:</strong> {issue.timeframe || 'Adjusted Timeline'} 
@@ -1003,7 +1003,7 @@ export default function PageResidentDashboard() {
                           )}
 
                           {issue.staffRescheduleRequested && !issue.rescheduleApproved && (
-                            <div className="p-2 bg-amber-50 border border-amber-200 rounded-lg text-[10px] text-amber-900 flex items-start gap-1.5">
+                            <div className="p-2 bg-amber-50 border border-amber-200 rounded-lg text-[11px] text-amber-900 flex items-start gap-1.5">
                               <Clock size={13} className="text-amber-600 shrink-0 mt-0.5" />
                               <div>
                                 <strong className="font-bold">Technician Requested Reschedule:</strong> "{issue.staffRescheduleReason || issue.rescheduleReason}" ({issue.staffRequestedTimeframe || issue.requestedTimeframe}). Awaiting manager approval.
@@ -1021,7 +1021,7 @@ export default function PageResidentDashboard() {
                               <CheckCircle2 size={14} className="text-emerald-600" />
                               {issue.staffCompleted || ['Resolved', 'Closed'].includes(issue.status) ? 'Technician Fix Report Submitted' : 'Previous repair evidence'}
                             </span>
-                            <span className="text-[10px] font-bold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-full">
+                            <span className="text-[11px] font-bold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-full">
                               {issue.staffCompleted || ['Resolved', 'Closed'].includes(issue.status) ? 'Fix Done' : 'Follow-up requested'}
                             </span>
                           </div>
@@ -1034,7 +1034,7 @@ export default function PageResidentDashboard() {
 
                           {issue.staffCompletionPhoto && (
                             <div className="pt-1">
-                              <span className="text-[10px] font-bold text-emerald-800 uppercase block mb-1">Completion Photo Proof:</span>
+                              <span className="text-[11px] font-bold text-emerald-800 uppercase block mb-1">Completion Photo Proof:</span>
                               <div role="button" tabIndex={0} aria-label="View repair completion photograph" onKeyDown={activateOnKeyboard}
                                 onClick={(e) => {
                                   e.stopPropagation();
@@ -1059,7 +1059,7 @@ export default function PageResidentDashboard() {
                                   e.stopPropagation();
                                   setSelectedIssueForConfirm(issue);
                                 }}
-                                className="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs rounded-xl shadow-md flex items-center justify-center gap-1.5 transition-all cursor-pointer"
+                                className="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs rounded-xl shadow-md flex items-center justify-center gap-1.5 transition cursor-pointer"
                               >
                                 <Star size={14} className="fill-amber-300 text-amber-300" />
                                 <span>Inspect & Confirm Fix (Rate Technician)</span>
@@ -1070,7 +1070,7 @@ export default function PageResidentDashboard() {
                       )}
 
                       {/* Additional Details row */}
-                      <div className="flex flex-wrap items-center justify-between text-[10px] font-semibold text-slate-500 pt-2 border-t border-slate-100 gap-2">
+                      <div className="flex flex-wrap items-center justify-between text-[11px] font-semibold text-slate-500 pt-2 border-t border-slate-100 gap-2">
                         <div className="flex flex-wrap items-center gap-3">
                           <div className="flex items-center gap-1 text-slate-500">
                             <Clock size={11} />
@@ -1103,7 +1103,7 @@ export default function PageResidentDashboard() {
 
         {/* ALERTS TAB */}
         {activeTab === 'alerts' && (
-          <div className="space-y-6 max-w-4xl animate-fade-in">
+          <div className="space-y-6 max-w-4xl animate-fadeIn">
             <div>
               <h2 className="text-xl font-black text-slate-900 tracking-tight">Hostel Bulletins & Announcements</h2>
               <p className="text-xs text-slate-500 font-medium">Read bulletins and emergency announcements posted by your manager</p>
@@ -1115,14 +1115,14 @@ export default function PageResidentDashboard() {
                 notifications.map((notif: any) => (
                   <div key={notif.id} data-notification-id={notif.id} className="p-5 bg-white border border-slate-200 rounded-3xl space-y-3">
                     <div className="flex items-center justify-between">
-                      <span className={`px-2 py-0.5 font-black text-[9px] rounded-full uppercase tracking-wider ${
+                      <span className={`px-2 py-0.5 font-black text-[11px] rounded-full uppercase tracking-wider ${
                         notif.type === 'error' || notif.type === 'danger' ? 'bg-rose-100 text-rose-800' :
                         notif.type === 'warning' ? 'bg-amber-100 text-amber-800' :
                         'bg-blue-100 text-blue-800'
                       }`}>
                         {notif.type || 'Notice'}
                       </span>
-                      <span className="text-[10px] text-slate-400 font-semibold">{notif.date || notif.timestamp || 'Recent'}</span>
+                      <span className="text-[11px] text-slate-400 font-semibold">{notif.date || notif.timestamp || 'Recent'}</span>
                     </div>
                     <h3 className="text-sm font-black text-slate-900">{notif.title}</h3>
                     <p className="text-xs text-slate-600 font-medium leading-relaxed">
@@ -1149,7 +1149,7 @@ export default function PageResidentDashboard() {
 
         {/* SETTINGS TAB */}
         {activeTab === 'settings' && (
-          <div className="space-y-6 max-w-6xl w-full animate-fade-in">
+          <div className="space-y-6 max-w-6xl w-full animate-fadeIn">
             <div>
               <h2 className="text-xl font-black text-slate-900 tracking-tight">Profile & Security Settings</h2>
               <p className="text-xs text-slate-500 font-medium">Manage your personal information, room credentials, avatar, and settings</p>
@@ -1166,7 +1166,7 @@ export default function PageResidentDashboard() {
                 <div>
                   <h3 className="text-sm font-black text-slate-900">{currentUser?.name || editName}</h3>
                   <p className="text-xs text-slate-400 font-medium">{currentUser?.email || editEmail}</p>
-                  <span className="inline-block mt-1 px-2.5 py-0.5 bg-emerald-100 text-emerald-800 rounded-md text-[10px] font-extrabold uppercase">
+                  <span className="inline-block mt-1 px-2.5 py-0.5 bg-emerald-100 text-emerald-800 rounded-md text-[11px] font-extrabold uppercase">
                     Resident Account
                   </span>
                 </div>
@@ -1174,42 +1174,42 @@ export default function PageResidentDashboard() {
 
               <div className="space-y-3.5 text-xs font-semibold">
                 <div>
-                  <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Full Name</label>
+                  <label className="block text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">Full Name</label>
                   <input aria-label="Full Name"
                     type="text"
                     value={editName}
                     onChange={(e) => setEditName(e.target.value)}
                     placeholder="e.g. John Doe"
-                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 text-slate-800 rounded-xl font-bold focus:bg-white focus:border-blue-500 outline-none transition-all"
+                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 text-slate-800 rounded-xl font-bold focus:bg-white focus:border-blue-500 outline-none transition"
                   />
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Email Address</label>
+                    <label className="block text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">Email Address</label>
                     <input aria-label="Email Address"
                       type="email"
                       value={editEmail}
                       onChange={(e) => setEditEmail(e.target.value)}
                       placeholder="e.g. resident@gmail.com"
-                      className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 text-slate-800 rounded-xl font-bold focus:bg-white focus:border-blue-500 outline-none transition-all"
+                      className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 text-slate-800 rounded-xl font-bold focus:bg-white focus:border-blue-500 outline-none transition"
                     />
                   </div>
                   <div>
-                    <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Phone Number</label>
+                    <label className="block text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">Phone Number</label>
                     <input aria-label="Phone Number"
                       type="text"
                       value={editPhone}
                       onChange={(e) => setEditPhone(e.target.value)}
                       placeholder="e.g. +233 24 123 4567"
-                      className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 text-slate-800 rounded-xl font-bold focus:bg-white focus:border-blue-500 outline-none transition-all"
+                      className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 text-slate-800 rounded-xl font-bold focus:bg-white focus:border-blue-500 outline-none transition"
                     />
                   </div>
                 </div>
 
                 {/* Assigned Room & Hostel Credentials Card */}
                 <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-2 mt-4">
-                  <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider block">Assigned Housing Credentials</span>
+                  <span className="text-[11px] font-extrabold text-slate-400 uppercase tracking-wider block">Assigned Housing Credentials</span>
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                     <div>
                       <p className="font-extrabold text-slate-800">{currentUser?.hostelName || roomKeyDetails?.hostelName || 'Accredited Hostel'}</p>
@@ -1227,7 +1227,7 @@ export default function PageResidentDashboard() {
                   <button
                     type="submit"
                     disabled={savingProfile}
-                    className="w-full py-3 bg-blue-600 hover:bg-blue-700 text-white font-black text-xs rounded-xl shadow-md transition-all cursor-pointer flex items-center justify-center gap-2"
+                    className="w-full py-3 bg-blue-600 hover:bg-blue-700 text-white font-black text-xs rounded-xl shadow-md transition cursor-pointer flex items-center justify-center gap-2"
                   >
                     {savingProfile ? (
                       <>
@@ -1387,16 +1387,16 @@ export default function PageResidentDashboard() {
                     <Camera className="w-4 h-4 text-blue-600" />
                     <span>Upload Picture Evidence & Proof</span>
                   </label>
-                  <span className="text-[10px] font-extrabold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-full border border-blue-100">
+                  <span className="text-[11px] font-extrabold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-full border border-blue-100">
                     Max 5MB each
                   </span>
                 </div>
 
                 {/* File Upload Box */}
-                <label className="border-2 border-dashed border-blue-200 hover:border-blue-400 rounded-xl p-3 flex flex-col items-center justify-center gap-1 bg-white cursor-pointer transition-all text-center">
+                <label className="border-2 border-dashed border-blue-200 hover:border-blue-400 rounded-xl p-3 flex flex-col items-center justify-center gap-1 bg-white cursor-pointer transition text-center">
                   <Upload className="w-5 h-5 text-blue-600" />
                   <span className="text-xs font-bold text-blue-900">Click or drag pictures here</span>
-                  <span className="text-[10px] text-slate-400 font-semibold">Supports JPG, PNG, WEBP</span>
+                  <span className="text-[11px] text-slate-400 font-semibold">Supports JPG, PNG, WEBP</span>
                   <input
                     type="file"
                     accept="image/*"
@@ -1464,7 +1464,7 @@ export default function PageResidentDashboard() {
                       key={method}
                       type="button"
                       onClick={() => setIssueContactMethod(method as any)}
-                      className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+                      className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer ${
                         issueContactMethod === method
                           ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
                           : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
@@ -1487,7 +1487,7 @@ export default function PageResidentDashboard() {
                 <button
                   type="submit"
                   disabled={submittingIssue}
-                  className="px-6 py-2.5 bg-gradient-to-r from-blue-900 to-indigo-900 hover:from-blue-800 hover:to-indigo-800 text-white font-black text-xs rounded-xl shadow-md transition-all cursor-pointer disabled:opacity-40 flex items-center gap-2"
+                  className="px-6 py-2.5 bg-gradient-to-r from-blue-900 to-indigo-900 hover:from-blue-800 hover:to-indigo-800 text-white font-black text-xs rounded-xl shadow-md transition cursor-pointer disabled:opacity-40 flex items-center gap-2"
                 >
                   {submittingIssue ? (
                     <>
@@ -1507,7 +1507,7 @@ export default function PageResidentDashboard() {
       {/* VERIFY RESOLUTION & RATE STAFF MODAL */}
       {selectedIssueForConfirm && (
         <DashboardOverlay aria-label="Verify Technical Repair Work" onClose={submittingConfirm ? null : () => setSelectedIssueForConfirm(null)} className="fixed inset-0 bg-slate-950/50 backdrop-blur-xs flex items-center justify-center z-50 p-4">
-          <div data-popup-card className="bg-white rounded-3xl max-w-lg w-full p-6 space-y-4 shadow-2xl border border-slate-100 animate-scale-in max-h-[90vh] overflow-y-auto">
+          <div data-popup-card className="bg-white rounded-3xl max-w-lg w-full p-6 space-y-4 shadow-2xl border border-slate-100 animate-scaleIn max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div className="flex items-center gap-2">
                 <div className="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold">
@@ -1527,7 +1527,7 @@ export default function PageResidentDashboard() {
             </div>
 
             <div className="p-3 bg-slate-50 rounded-2xl border border-slate-200/80 space-y-1.5">
-              <div className="text-[10px] font-bold text-slate-500 uppercase">Complaint Subject</div>
+              <div className="text-[11px] font-bold text-slate-500 uppercase">Complaint Subject</div>
               <div className="text-xs font-black text-slate-900">{selectedIssueForConfirm.title}</div>
               <p className="text-xs text-slate-600">{selectedIssueForConfirm.description}</p>
             </div>
@@ -1541,10 +1541,10 @@ export default function PageResidentDashboard() {
                   </div>
                   <div>
                     <div className="text-xs font-black text-blue-950">{selectedIssueForConfirm.assignedStaffName}</div>
-                    <div className="text-[10px] text-blue-700 font-semibold">{selectedIssueForConfirm.assignedStaffRole || 'Technician'}</div>
+                    <div className="text-[11px] text-blue-700 font-semibold">{selectedIssueForConfirm.assignedStaffRole || 'Technician'}</div>
                   </div>
                 </div>
-                <div className="text-right text-[10px] text-slate-500 font-bold">
+                <div className="text-right text-[11px] text-slate-500 font-bold">
                   <span>Assigned Staff</span>
                 </div>
               </div>
@@ -1553,7 +1553,7 @@ export default function PageResidentDashboard() {
             {/* Staff Completion Proof notes if provided */}
             {selectedIssueForConfirm.staffCompletionNotes && (
               <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-2xl text-xs text-emerald-950 space-y-1">
-                <span className="text-[10px] font-black uppercase tracking-wider text-emerald-800 block">Technician Completion Remarks:</span>
+                <span className="text-[11px] font-black uppercase tracking-wider text-emerald-800 block">Technician Completion Remarks:</span>
                 <p className="italic">"{selectedIssueForConfirm.staffCompletionNotes}"</p>
               </div>
             )}
@@ -1561,7 +1561,7 @@ export default function PageResidentDashboard() {
             {/* Completion Photo preview */}
             {selectedIssueForConfirm.staffCompletionPhoto && (
               <div className="space-y-1">
-                <span className="text-[10px] font-bold text-slate-500 uppercase block">Completion Proof Photo:</span>
+                <span className="text-[11px] font-bold text-slate-500 uppercase block">Completion Proof Photo:</span>
                 <div className="w-24 h-24 rounded-2xl overflow-hidden border border-slate-200">
                   <img src={selectedIssueForConfirm.staffCompletionPhoto} alt="Proof" className="w-full h-full object-cover" />
                 </div>
@@ -1712,7 +1712,7 @@ export default function PageResidentDashboard() {
               </span>
               <button aria-label="Close dialog"
                 onClick={() => setLightboxPhoto(null)} 
-                className="bg-white/10 hover:bg-white/20 text-white p-2 rounded-full cursor-pointer transition-all"
+                className="bg-white/10 hover:bg-white/20 text-white p-2 rounded-full cursor-pointer transition"
               >
                 <X size={16} />
               </button>

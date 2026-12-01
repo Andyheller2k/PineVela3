@@ -745,11 +745,11 @@ export default function PageManagerDashboard() {
           
           <div className="flex flex-col items-center space-y-3 pt-2">
             <div className="w-16 h-16 rounded-2xl bg-rose-50 text-rose-600 border border-rose-200 flex items-center justify-center shadow-inner">
-              <Lock className="w-8 h-8 text-rose-600 animate-pulse" />
+              <Lock className="w-8 h-8 text-rose-600 animate-pulse-attention" />
             </div>
             
             <div>
-              <span className="inline-flex items-center gap-1.5 bg-rose-100 text-rose-900 text-[10px] font-black uppercase tracking-wider px-3.5 py-1 rounded-full border border-rose-300">
+              <span className="inline-flex items-center gap-1.5 bg-rose-100 text-rose-900 text-[11px] font-black uppercase tracking-wider px-3.5 py-1 rounded-full border border-rose-300">
                 Account Access Blocked
               </span>
               <h2 className="text-2xl font-black text-slate-900 mt-2 tracking-tight">
@@ -764,7 +764,7 @@ export default function PageManagerDashboard() {
               Administrative Restriction Notice
             </p>
             <div className="p-3 bg-white/90 border border-rose-200 rounded-xl text-xs text-rose-950 font-medium">
-              <span className="block text-[10px] font-black text-rose-600 uppercase tracking-wider mb-0.5">Reason:</span>
+              <span className="block text-[11px] font-black text-rose-600 uppercase tracking-wider mb-0.5">Reason:</span>
               <p className="font-bold text-rose-950 leading-relaxed">
                 "{user?.blockReason || primaryProperty?.blockReason || 'Your manager account access has been restricted by administration.'}"
               </p>
@@ -777,7 +777,7 @@ export default function PageManagerDashboard() {
           <button
             type="button"
             onClick={confirmLogout}
-            className="w-full py-3.5 bg-rose-600 hover:bg-rose-700 text-white font-black rounded-xl text-xs transition-all shadow-md cursor-pointer uppercase tracking-wider flex items-center justify-center gap-2"
+            className="w-full py-3.5 bg-rose-600 hover:bg-rose-700 text-white font-black rounded-xl text-xs transition shadow-md cursor-pointer uppercase tracking-wider flex items-center justify-center gap-2"
           >
             <LogOutIcon className="w-4 h-4" />
             <span>Sign Out & Return to Login</span>
@@ -829,7 +829,7 @@ export default function PageManagerDashboard() {
             <Settings className="w-4 h-4" />
           </button>
           <HelpLink compact className="!px-2" />
-          <button onClick={() => setShowLogoutConfirm(true)} className="flex items-center gap-1.5 px-2 py-1.5 text-[10px] font-bold text-rose-600 hover:bg-rose-50 rounded-lg" title="Sign Out">
+          <button onClick={() => setShowLogoutConfirm(true)} className="flex items-center gap-1.5 px-2 py-1.5 text-xs font-bold text-rose-600 hover:bg-rose-50 rounded-lg" title="Sign Out">
             <LogOutIcon className="w-4 h-4" />
             <span>Sign Out</span>
           </button>
@@ -972,12 +972,12 @@ export default function PageManagerDashboard() {
                     <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 shrink-0">
                       <button
                         onClick={() => setActiveTab('settings')}
-                        className="bg-white/80 hover:bg-white backdrop-blur-md border border-sky-200/80 px-4 py-3 rounded-2xl text-xs font-bold text-blue-950 flex items-center justify-center gap-2 transition-all cursor-pointer shadow-xs hover:shadow-sm"
+                        className="bg-white/80 hover:bg-white backdrop-blur-md border border-sky-200/80 px-4 py-3 rounded-2xl text-xs font-bold text-blue-950 flex items-center justify-center gap-2 transition cursor-pointer shadow-xs hover:shadow-sm"
                       >
                         <Edit3 className="w-4 h-4 text-blue-600" />
                         <span>Edit Manager Profile</span>
                         </button>
-                      <div className="bg-white/80 backdrop-blur-md border border-sky-200/80 p-4 rounded-2xl text-center shrink-0 min-w-[180px] shadow-xs"><span className="text-[10px] uppercase tracking-wider text-slate-500 font-bold">Property capacity</span><div className="text-2xl font-black text-blue-900 mt-0.5">{primaryProperty?.totalCapacity || 0} beds</div></div>
+                      <div className="bg-white/80 backdrop-blur-md border border-sky-200/80 p-4 rounded-2xl text-center shrink-0 min-w-[180px] shadow-xs"><span className="text-[11px] uppercase tracking-wider text-slate-500 font-bold">Property capacity</span><div className="text-2xl font-black text-blue-900 mt-0.5">{primaryProperty?.totalCapacity || 0} beds</div></div>
                     </div>
                   </div>
                 </div>
@@ -1004,7 +1004,7 @@ export default function PageManagerDashboard() {
                           <div className="flex items-center gap-2">
                             {stat.isBeaming && (
                               <span className="relative flex h-2.5 w-2.5">
-                                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
+                                <span className="animate-ping-attention absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
                                 <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-red-600"></span>
                               </span>
                             )}
@@ -1051,19 +1051,19 @@ export default function PageManagerDashboard() {
                             <span className="text-xs font-black text-blue-900 bg-white px-2.5 py-1 rounded-lg shadow-sm border border-blue-100">
                               {block.blockName}
                             </span>
-                            <span className="text-[10px] font-bold text-slate-500 uppercase">{block.genderCategory}</span>
+                            <span className="text-[11px] font-bold text-slate-500 uppercase">{block.genderCategory}</span>
                           </div>
                           <div className="grid grid-cols-3 gap-2 text-center text-xs">
                             <div className="p-2 bg-white/80 rounded-xl">
-                              <span className="block text-[10px] text-slate-400 font-bold uppercase">Floors</span>
+                              <span className="block text-[11px] text-slate-400 font-bold uppercase">Floors</span>
                               <span className="font-extrabold text-slate-800">{block.floors}</span>
                             </div>
                             <div className="p-2 bg-white/80 rounded-xl">
-                              <span className="block text-[10px] text-slate-400 font-bold uppercase">Rooms</span>
+                              <span className="block text-[11px] text-slate-400 font-bold uppercase">Rooms</span>
                               <span className="font-extrabold text-slate-800">{block.totalRooms}</span>
                             </div>
                             <div className="p-2 bg-white/80 rounded-xl">
-                              <span className="block text-[10px] text-slate-400 font-bold uppercase">Beds</span>
+                              <span className="block text-[11px] text-slate-400 font-bold uppercase">Beds</span>
                               <span className="font-extrabold text-blue-600">{block.totalBeds}</span>
                             </div>
                           </div>
@@ -1086,7 +1086,7 @@ export default function PageManagerDashboard() {
                             <div className="w-2 h-2 rounded-full bg-blue-600 mt-1.5 shrink-0" />
                             <div>
                               <p className="text-slate-800 font-medium">{act.text}</p>
-                              <span className="text-[10px] text-slate-400 font-semibold">{act.time || act.timestamp || 'Recent'}</span>
+                              <span className="text-[11px] text-slate-400 font-semibold">{act.time || act.timestamp || 'Recent'}</span>
                             </div>
                           </div>
                         ))}
@@ -1097,19 +1097,19 @@ export default function PageManagerDashboard() {
                     <div className="space-y-2 pt-4 border-t border-slate-100">
                       <button 
                         onClick={() => setActiveTab('staff')}
-                        className="w-full flex items-center justify-between px-4 py-2.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-bold transition-all cursor-pointer"
+                        className="w-full flex items-center justify-between px-4 py-2.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-bold transition cursor-pointer"
                       >
                         <span className="flex items-center gap-2"><Users className="w-3.5 h-3.5" /> Staff Directory ({staffList.length})</span>
                         <ArrowRight className="w-3.5 h-3.5" />
                       </button>
                       <button 
                         onClick={() => setActiveTab('maintenance')}
-                        className={`w-full flex items-center justify-between px-4 py-2.5 rounded-xl ${hasUnviewedMaintenanceLogs ? 'bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 shadow-sm' : 'bg-indigo-50 hover:bg-indigo-100 text-indigo-700'} text-xs font-bold transition-all cursor-pointer`}
+                        className={`w-full flex items-center justify-between px-4 py-2.5 rounded-xl ${hasUnviewedMaintenanceLogs ? 'bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 shadow-sm' : 'bg-indigo-50 hover:bg-indigo-100 text-indigo-700'} text-xs font-bold transition cursor-pointer`}
                       >
                         <span className="flex items-center gap-2">
                           {hasUnviewedMaintenanceLogs ? (
                             <span className="relative flex h-2 w-2">
-                              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
+                              <span className="animate-ping-attention absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
                               <span className="relative inline-flex rounded-full h-2 w-2 bg-red-600"></span>
                             </span>
                           ) : null}
@@ -1157,7 +1157,7 @@ export default function PageManagerDashboard() {
 
                         setActiveTab('notifications');
                       }}
-                      className="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-xl transition-all shadow-sm shrink-0 cursor-pointer flex items-center gap-1.5"
+                      className="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-xl transition shadow-sm shrink-0 cursor-pointer flex items-center gap-1.5"
                     >
                       <Send className="w-3.5 h-3.5" />
                       <span>Request Admin Change</span>
@@ -1183,7 +1183,7 @@ export default function PageManagerDashboard() {
                         </div>
 
                         <div className="p-4 bg-blue-50/60 border border-blue-100 rounded-2xl space-y-2 text-xs">
-                          <span className="text-[10px] font-bold text-blue-900 uppercase">Assigned Property Manager</span>
+                          <span className="text-[11px] font-bold text-blue-900 uppercase">Assigned Property Manager</span>
                           <div className="flex items-center gap-3">
                             <img 
                               src={p.managerPhoto || user?.photo || 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80'} 
@@ -1210,15 +1210,15 @@ export default function PageManagerDashboard() {
 
                         <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
                           <div className="p-4 bg-white border border-slate-100 rounded-2xl shadow-sm text-center">
-                            <span className="text-[10px] font-bold uppercase text-slate-400">Total Beds</span>
+                            <span className="text-[11px] font-bold uppercase text-slate-400">Total Beds</span>
                             <span className="block text-xl font-black text-slate-900 mt-0.5">{(p.totalCapacity ?? p.capacity ?? 0).toLocaleString()}</span>
                           </div>
                           <div className="p-4 bg-white border border-slate-100 rounded-2xl shadow-sm text-center">
-                            <span className="text-[10px] font-bold uppercase text-slate-400">Total Blocks</span>
+                            <span className="text-[11px] font-bold uppercase text-slate-400">Total Blocks</span>
                             <span className="block text-xl font-black text-slate-900 mt-0.5">{propertyBlocks.length} Blocks</span>
                           </div>
                           <div className="p-4 bg-white border border-slate-100 rounded-2xl shadow-sm text-center">
-                            <span className="text-[10px] font-bold uppercase text-slate-400">Map coordinates</span>
+                            <span className="text-[11px] font-bold uppercase text-slate-400">Map coordinates</span>
                             <span className="block break-words text-sm font-black text-indigo-700 mt-1">{p.latitude != null && p.longitude != null ? `${Number(p.latitude).toFixed(5)}, ${Number(p.longitude).toFixed(5)}` : 'Not provided'}</span>
                           </div>
                         </div>
@@ -1353,7 +1353,7 @@ export default function PageManagerDashboard() {
                       </span>
                       <button
                         onClick={() => setShowAddStaffModal(true)}
-                        className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs px-4 py-2.5 rounded-xl shadow-md transition-all cursor-pointer"
+                        className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs px-4 py-2.5 rounded-xl shadow-md transition cursor-pointer"
                       >
                         <Plus className="w-4 h-4" />
                         <span>Add Staff Member</span>
@@ -1369,7 +1369,7 @@ export default function PageManagerDashboard() {
                     ) : (
                       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-6">
                         {staffList.map(staff => (
-                          <div key={staff.id} className="p-6 bg-white border border-slate-200/80 rounded-2xl shadow-sm space-y-4 hover:shadow-md transition-all">
+                          <div key={staff.id} className="p-6 bg-white border border-slate-200/80 rounded-2xl shadow-sm space-y-4 hover:shadow-md transition">
                             <div className="flex justify-between items-start">
                               <div className="flex items-center gap-3">
                                 {((staff as any).avatarUrl || (staff as any).profilePicture || (staff as any).photo || (staff as any).avatar) ? (
@@ -1391,7 +1391,7 @@ export default function PageManagerDashboard() {
                                   <p className="text-xs text-blue-600 font-semibold mt-0.5">{staff.role}</p>
                                 </div>
                               </div>
-                              <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold uppercase ${
+                              <span className={`px-2.5 py-1 rounded-full text-[11px] font-bold uppercase ${
                                 staff.status === 'Active' ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'
                               }`}>
                                 {staff.status}
@@ -1411,14 +1411,14 @@ export default function PageManagerDashboard() {
                               <div className="flex gap-2">
                                 <a
                                   href={`tel:${staff.phone}`}
-                                  className="px-3 py-1.5 bg-blue-50 text-blue-700 hover:bg-blue-100 rounded-xl font-bold flex items-center gap-1.5 transition-all"
+                                  className="px-3 py-1.5 bg-blue-50 text-blue-700 hover:bg-blue-100 rounded-xl font-bold flex items-center gap-1.5 transition"
                                 >
                                   <Phone className="w-3.5 h-3.5" />
                                   <span>Call</span>
                                 </a>
                                 <a
                                   href={`mailto:${staff.email}`}
-                                  className="px-3 py-1.5 bg-slate-100 text-slate-700 hover:bg-slate-200 rounded-xl font-bold flex items-center gap-1.5 transition-all"
+                                  className="px-3 py-1.5 bg-slate-100 text-slate-700 hover:bg-slate-200 rounded-xl font-bold flex items-center gap-1.5 transition"
                                 >
                                   <Mail className="w-3.5 h-3.5" />
                                   <span>Email</span>
@@ -1463,7 +1463,7 @@ export default function PageManagerDashboard() {
                     </div>
                     <button 
                       onClick={() => setShowAddIssueModal(true)}
-                      className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs px-5 py-3 rounded-2xl shadow-lg shadow-blue-600/30 transition-all cursor-pointer self-start md:self-auto"
+                      className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs px-5 py-3 rounded-2xl shadow-lg shadow-blue-600/30 transition cursor-pointer self-start md:self-auto"
                     >
                       <Plus className="w-4 h-4" />
                       <span>Log Maintenance Ticket</span>
@@ -1474,7 +1474,7 @@ export default function PageManagerDashboard() {
                   <div className="theme-analytics-panel p-6 bg-gradient-to-br from-slate-900 via-blue-950 to-indigo-950 text-white rounded-3xl shadow-xl border border-blue-900/50 space-y-4">
                     <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
                       <div>
-                        <div className="text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 bg-emerald-500/20 text-emerald-300 rounded-md border border-emerald-400/30 inline-block mb-1">
+                        <div className="text-[11px] font-black uppercase tracking-wider px-2.5 py-0.5 bg-emerald-500/20 text-emerald-300 rounded-md border border-emerald-400/30 inline-block mb-1">
                           Performance Analytics
                         </div>
                         <h4 className="text-lg font-black tracking-tight text-white">30-Day Maintenance Ticket Completion Rate</h4>
@@ -1484,7 +1484,7 @@ export default function PageManagerDashboard() {
                         <div className="text-2xl font-black text-emerald-400">
                           {maintenanceIssues.length ? `${Math.round(maintenanceIssues.filter(m => m.closedByManager || m.status === 'Closed').length / maintenanceIssues.length * 100)}%` : '—'}
                         </div>
-                        <div className="text-[10px] text-slate-400">Current Ticket Closure Ratio</div>
+                        <div className="text-[11px] text-slate-400">Current Ticket Closure Ratio</div>
                       </div>
                     </div>
                     {!maintenanceCompletion.some(day => day.reports > 0) && <p className="text-xs text-slate-300">No maintenance reports in the last 30 days.</p>}
@@ -1516,7 +1516,7 @@ export default function PageManagerDashboard() {
                       <button
                         key={filter}
                         onClick={() => setMaintenanceFilter(filter)}
-                        className={`px-3.5 py-1.5 rounded-xl text-xs font-bold capitalize transition-all cursor-pointer ${
+                        className={`px-3.5 py-1.5 rounded-xl text-xs font-bold capitalize transition cursor-pointer ${
                           maintenanceFilter === filter 
                             ? 'bg-blue-600 text-white shadow-sm' 
                             : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
@@ -1544,67 +1544,67 @@ export default function PageManagerDashboard() {
                               setSelectedAssigneeId(ticket.assignedStaffId || '');
                               setSelectedIssueTimeframe(ticket.timeframe || '24h');
                             }}
-                            className="p-5 bg-white border border-slate-200/80 hover:border-blue-400 rounded-3xl shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4 cursor-pointer transition-all hover:shadow-md group"
+                            className="p-5 bg-white border border-slate-200/80 hover:border-blue-400 rounded-3xl shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4 cursor-pointer transition hover:shadow-md group"
                           >
                             <div className="space-y-2 flex-1">
                               <div className="flex items-center gap-2 flex-wrap">
-                                <span className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full ${
+                                <span className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full ${
                                   ticket.status === 'Resolved' ? 'bg-emerald-100 text-emerald-800' :
                                   ticket.status === 'In Progress' ? 'bg-blue-100 text-blue-800' :
                                   'bg-amber-100 text-amber-800'
                                 }`}>
                                   {ticket.status}
                                 </span>
-                                <span className={`text-[10px] font-bold px-2 py-0.5 rounded ${
+                                <span className={`text-[11px] font-bold px-2 py-0.5 rounded ${
                                   ticket.urgency === 'Emergency' ? 'bg-rose-100 text-rose-700' :
                                   ticket.urgency === 'High' ? 'bg-orange-100 text-orange-700' :
                                   'bg-slate-100 text-slate-700'
                                 }`}>
                                   {ticket.urgency} Urgency
                                 </span>
-                                <span className="text-[10px] font-semibold text-slate-600 bg-slate-100 px-2 py-0.5 rounded">
+                                <span className="text-[11px] font-semibold text-slate-600 bg-slate-100 px-2 py-0.5 rounded">
                                   {ticket.category}
                                 </span>
-                                <span className="text-[10px] text-slate-400">Room: {ticket.roomNumber}</span>
+                                <span className="text-[11px] text-slate-400">Room: {ticket.roomNumber}</span>
                               </div>
                               <h4 className="text-sm font-bold text-slate-900 group-hover:text-blue-700 transition-colors">{ticket.title}</h4>
                               <p className="text-xs text-slate-600 line-clamp-2">{ticket.description}</p>
                               
                               <div className="flex flex-wrap gap-2 pt-1 items-center">
                                 {ticket.assignedStaffName ? (
-                                  <span className="text-[10px] bg-sky-50 text-sky-800 border border-sky-100 px-2.5 py-0.5 rounded-full font-bold flex items-center gap-1">
+                                  <span className="text-[11px] bg-sky-50 text-sky-800 border border-sky-100 px-2.5 py-0.5 rounded-full font-bold flex items-center gap-1">
                                     <span className="w-1.5 h-1.5 rounded-full bg-sky-500" />
                                     Assigned: {ticket.assignedStaffName} ({ticket.assignedStaffRole})
                                   </span>
                                 ) : !ticket.withdrawn ? (
-                                  <span className="text-[10px] bg-rose-50 text-rose-700 border border-rose-100 px-2.5 py-0.5 rounded-full font-bold flex items-center gap-1 animate-pulse">
+                                  <span className="text-[11px] bg-rose-50 text-rose-700 border border-rose-100 px-2.5 py-0.5 rounded-full font-bold flex items-center gap-1 animate-pulse-attention">
                                     <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
                                     Unassigned Dispatch Queue
                                   </span>
                                 ) : null}
                                 
                                 {!ticket.withdrawn && ticket.rescheduleRequested && (
-                                  <span className="text-[10px] bg-amber-50 text-amber-800 border border-amber-200 px-2.5 py-0.5 rounded-full font-bold">
+                                  <span className="text-[11px] bg-amber-50 text-amber-800 border border-amber-200 px-2.5 py-0.5 rounded-full font-bold">
                                     ⚠️ Reschedule Requested
                                   </span>
                                 )}
                                 {!ticket.withdrawn && ticket.staffDeclineRequested && (
-                                  <span className="text-[10px] bg-rose-50 text-rose-800 border border-rose-200 px-2.5 py-0.5 rounded-full font-bold">
+                                  <span className="text-[11px] bg-rose-50 text-rose-800 border border-rose-200 px-2.5 py-0.5 rounded-full font-bold">
                                     ❌ Assignment Declined
                                   </span>
                                 )}
                                 {(ticket.closedByManager || ticket.isClosed) ? (
-                                  <span className="text-[10px] bg-emerald-100 text-emerald-800 border border-emerald-300 px-2.5 py-0.5 rounded-full font-bold flex items-center gap-1">
+                                  <span className="text-[11px] bg-emerald-100 text-emerald-800 border border-emerald-300 px-2.5 py-0.5 rounded-full font-bold flex items-center gap-1">
                                     <Check className="w-3 h-3 text-emerald-600" />
                                     Marked as Success (Archived & Closed)
                                   </span>
                                 ) : !ticket.withdrawn && ticket.staffCompleted ? (
-                                  <span className="text-[10px] bg-emerald-50 text-emerald-800 border border-emerald-200 px-2.5 py-0.5 rounded-full font-bold">
+                                  <span className="text-[11px] bg-emerald-50 text-emerald-800 border border-emerald-200 px-2.5 py-0.5 rounded-full font-bold">
                                     ✓ Completed by Staff (Awaiting Student/Manager signoff)
                                   </span>
                                 ) : null}
                                 {isOverdue && (
-                                  <span className="text-[10px] bg-red-100 text-red-800 border border-red-200 px-2.5 py-0.5 rounded-full font-black animate-pulse">
+                                  <span className="text-[11px] bg-red-100 text-red-800 border border-red-200 px-2.5 py-0.5 rounded-full font-black animate-pulse-attention">
                                     ⚠️ DELAY PENALTY ACTIVE
                                   </span>
                                 )}
@@ -1633,7 +1633,7 @@ export default function PageManagerDashboard() {
                       <div className="flex justify-between items-start gap-4 border-b border-slate-100 pb-4">
                         <div className="space-y-1">
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className={`text-[10px] font-black px-2.5 py-0.5 rounded-full ${
+                            <span className={`text-[11px] font-black px-2.5 py-0.5 rounded-full ${
                               (selectedIssueDetail.closedByManager || selectedIssueDetail.isClosed) ? 'bg-emerald-100 text-emerald-800 border border-emerald-300' :
                               selectedIssueDetail.status === 'Resolved' ? 'bg-emerald-100 text-emerald-800' :
                               selectedIssueDetail.status === 'In Progress' ? 'bg-blue-100 text-blue-800' :
@@ -1641,17 +1641,17 @@ export default function PageManagerDashboard() {
                             }`}>
                               {(selectedIssueDetail.closedByManager || selectedIssueDetail.isClosed) ? 'Marked as Success (Archived & Closed)' : selectedIssueDetail.status}
                             </span>
-                            <span className={`text-[10px] font-black px-2 py-0.5 rounded ${
+                            <span className={`text-[11px] font-black px-2 py-0.5 rounded ${
                               selectedIssueDetail.urgency === 'Emergency' ? 'bg-rose-100 text-rose-700' :
                               selectedIssueDetail.urgency === 'High' ? 'bg-orange-100 text-orange-700' :
                               'bg-slate-100 text-slate-700'
                             }`}>
                               {selectedIssueDetail.urgency} Urgency
                             </span>
-                            <span className="text-[10px] font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded">
+                            <span className="text-[11px] font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded">
                               {selectedIssueDetail.category}
                             </span>
-                            <span className="text-[10px] font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded">
+                            <span className="text-[11px] font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded">
                               Room: {selectedIssueDetail.roomNumber}
                             </span>
                           </div>
@@ -1659,7 +1659,7 @@ export default function PageManagerDashboard() {
                         </div>
                         <button aria-label="Close dialog"
                           onClick={() => setSelectedIssueDetail(null)} 
-                          className="p-1 text-slate-400 hover:text-slate-600 bg-slate-50 hover:bg-slate-100 rounded-full transition-all"
+                          className="p-1 text-slate-400 hover:text-slate-600 bg-slate-50 hover:bg-slate-100 rounded-full transition"
                         >
                           <XCircle className="w-5 h-5" />
                         </button>
@@ -1667,21 +1667,21 @@ export default function PageManagerDashboard() {
 
                       {/* DESCRIPTION */}
                       <div className="space-y-1">
-                        <span className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider">Reported Issue Details:</span>
+                        <span className="block text-[11px] font-bold text-slate-400 uppercase tracking-wider">Reported Issue Details:</span>
                         <p className="text-xs text-slate-700 leading-relaxed bg-slate-50 p-3.5 rounded-2xl border border-slate-100">{selectedIssueDetail.description}</p>
                       </div>
 
                       {/* STUDENT PHOTOS PROOF GALLERY */}
                       {selectedIssueDetail.photos && selectedIssueDetail.photos.length > 0 && (
                         <div className="space-y-2">
-                          <span className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider">Student Attachment Proofs ({selectedIssueDetail.photos.length}):</span>
+                          <span className="block text-[11px] font-bold text-slate-400 uppercase tracking-wider">Student Attachment Proofs ({selectedIssueDetail.photos.length}):</span>
                           <div className="flex gap-2.5 flex-wrap">
                             {selectedIssueDetail.photos.map((photo: string, index: number) => (
                               <img role="button" tabIndex={0} aria-label="View reported issue photograph" onKeyDown={activateOnKeyboard}
                                 key={index} 
                                 src={photo} 
                                 alt="Student proof" 
-                                className="w-20 h-20 object-cover rounded-xl border border-slate-200 cursor-zoom-in hover:opacity-85 transition-all"
+                                className="w-20 h-20 object-cover rounded-xl border border-slate-200 cursor-zoom-in hover:opacity-85 transition"
                                 onClick={() => setZoomedImage(photo)}
                               />
                             ))}
@@ -1707,7 +1707,7 @@ export default function PageManagerDashboard() {
                                   <CheckCircle className="w-5 h-5 text-emerald-600 shrink-0" />
                                   <span>Work Order Marked as Success & Archived in History</span>
                                 </div>
-                                <span className="px-2.5 py-1 bg-emerald-600 text-white text-[10px] font-extrabold rounded-full uppercase tracking-wider">
+                                <span className="px-2.5 py-1 bg-emerald-600 text-white text-[11px] font-extrabold rounded-full uppercase tracking-wider">
                                   Success Audit Record
                                 </span>
                               </div>
@@ -1715,7 +1715,7 @@ export default function PageManagerDashboard() {
                                 This work order is marked as success and kept in history. You can view all details and photos here, but cannot alter this work order.
                               </p>
                               {selectedIssueDetail.closedAt && (
-                                <div className="text-[10px] text-emerald-700 font-bold pt-1 border-t border-emerald-200/60">
+                                <div className="text-[11px] text-emerald-700 font-bold pt-1 border-t border-emerald-200/60">
                                   Archived on: {new Date(selectedIssueDetail.closedAt).toLocaleString()}
                                 </div>
                               )}
@@ -1723,13 +1723,13 @@ export default function PageManagerDashboard() {
 
                             {/* ASSIGNED STAFF DETAILS (READ ONLY) */}
                             <div className="bg-slate-50 border border-slate-200 p-4.5 rounded-2xl space-y-3">
-                              <span className="block text-[10px] font-black text-slate-500 uppercase tracking-wider">Assigned Staff & Completion Details:</span>
+                              <span className="block text-[11px] font-black text-slate-500 uppercase tracking-wider">Assigned Staff & Completion Details:</span>
                               <div className="flex items-center justify-between">
                                 <div>
                                   <div className="text-xs font-bold text-slate-900">{selectedIssueDetail.assignedStaffName || 'Assigned Vocational Staff'}</div>
-                                  <div className="text-[10px] text-slate-500 font-medium">{selectedIssueDetail.assignedStaffRole || 'Staff Member'}</div>
+                                  <div className="text-[11px] text-slate-500 font-medium">{selectedIssueDetail.assignedStaffRole || 'Staff Member'}</div>
                                 </div>
-                                <span className="text-[10px] font-bold text-emerald-700 bg-emerald-100 px-2.5 py-1 rounded-lg">Task Completed</span>
+                                <span className="text-[11px] font-bold text-emerald-700 bg-emerald-100 px-2.5 py-1 rounded-lg">Task Completed</span>
                               </div>
                               {selectedIssueDetail.staffCompletionNotes && (
                                 <div className="text-xs text-slate-700 bg-white p-3 rounded-xl border border-slate-200">
@@ -1738,7 +1738,7 @@ export default function PageManagerDashboard() {
                               )}
                               {selectedIssueDetail.staffCompletionPhoto && (
                                 <div className="space-y-1.5 pt-1">
-                                  <strong className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">Technician Proof Photo:</strong>
+                                  <strong className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">Technician Proof Photo:</strong>
                                   <img role="button" tabIndex={0} aria-label="View repair completion photograph" onKeyDown={activateOnKeyboard}
                                     src={selectedIssueDetail.staffCompletionPhoto} 
                                     alt="Technician Completion" 
@@ -1760,7 +1760,7 @@ export default function PageManagerDashboard() {
                               <button
                                 type="button"
                                 onClick={() => setSelectedIssueDetail(null)}
-                                className="w-full py-3 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs rounded-xl shadow-md transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                                className="w-full py-3 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs rounded-xl shadow-md transition flex items-center justify-center gap-1.5 cursor-pointer"
                               >
                                 <span>Close</span>
                               </button>
@@ -1771,12 +1771,12 @@ export default function PageManagerDashboard() {
                           // CASE 1: UNASSIGNED
                           <div className="bg-slate-50 border border-slate-200/80 p-5 rounded-2xl space-y-4">
                             <div className="text-xs font-black text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
-                              <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
+                              <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse-attention" />
                               <span>Dispatch Vocational Staff Member</span>
                             </div>
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                               <div>
-                                <label className="block text-[10px] font-bold text-slate-500 mb-1 uppercase tracking-wider">Choose Urgency SLA Timeframe</label>
+                                <label className="block text-[11px] font-bold text-slate-500 mb-1 uppercase tracking-wider">Choose Urgency SLA Timeframe</label>
                                 <select aria-label="Choose Urgency SLA Timeframe"
                                   value={selectedIssueTimeframe} 
                                   onChange={(e) => setSelectedIssueTimeframe(e.target.value)}
@@ -1791,7 +1791,7 @@ export default function PageManagerDashboard() {
                                 </select>
                               </div>
                               <div>
-                                <label className="block text-[10px] font-bold text-slate-500 mb-1 uppercase tracking-wider">Select Residence Staff</label>
+                                <label className="block text-[11px] font-bold text-slate-500 mb-1 uppercase tracking-wider">Select Residence Staff</label>
                                 <select aria-label="Select Residence Staff"
                                   value={selectedAssigneeId} 
                                   onChange={(e) => setSelectedAssigneeId(e.target.value)}
@@ -1808,7 +1808,7 @@ export default function PageManagerDashboard() {
                               type="button"
                               disabled={assigningStaffState || !selectedAssigneeId}
                               onClick={() => handleAssignStaff(selectedIssueDetail.id)}
-                              className="w-full py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold shadow-md transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+                              className="w-full py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold shadow-md transition flex items-center justify-center gap-2 disabled:opacity-50"
                             >
                               {assigningStaffState ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Wrench className="w-4 h-4" />}
                               <span>Assign and Dispatch Work Order</span>
@@ -1819,16 +1819,16 @@ export default function PageManagerDashboard() {
                           // CASE 2: ALREADY ASSIGNED
                           <div className="space-y-4">
                             <div className="bg-blue-50/50 border border-blue-200/50 p-4.5 rounded-2xl">
-                              <span className="block text-[10px] font-black text-blue-800 uppercase tracking-wider mb-2">Dispatched Vocational Staff:</span>
+                              <span className="block text-[11px] font-black text-blue-800 uppercase tracking-wider mb-2">Dispatched Vocational Staff:</span>
                               <div className="flex items-center justify-between gap-3">
                                 <div>
                                   <div className="text-xs font-bold text-slate-900">{selectedIssueDetail.assignedStaffName}</div>
-                                  <div className="text-[10px] text-slate-500 font-semibold">{selectedIssueDetail.assignedStaffRole}</div>
+                                  <div className="text-[11px] text-slate-500 font-semibold">{selectedIssueDetail.assignedStaffRole}</div>
                                 </div>
                                 <div className="text-right">
-                                  <div className="text-[10px] font-bold text-blue-700 uppercase">SLA TIMEFRAME: {selectedIssueDetail.timeframe || '24h'}</div>
+                                  <div className="text-[11px] font-bold text-blue-700 uppercase">SLA TIMEFRAME: {selectedIssueDetail.timeframe || '24h'}</div>
                                   {selectedIssueDetail.deadline && (
-                                    <div className="text-[9px] text-slate-400">Deadline: {new Date(selectedIssueDetail.deadline).toLocaleString()}</div>
+                                    <div className="text-[11px] text-slate-400">Deadline: {new Date(selectedIssueDetail.deadline).toLocaleString()}</div>
                                   )}
                                 </div>
                               </div>
@@ -1845,7 +1845,7 @@ export default function PageManagerDashboard() {
                                   <strong>Reason Given:</strong> "{selectedIssueDetail.staffDeclineReason || "No details provided."}"
                                 </p>
                                 <div className="border-t border-rose-200/60 pt-3">
-                                  <label className="block text-[10px] font-bold text-slate-600 mb-1 uppercase">Re-assign to Another Residence Staff Member:</label>
+                                  <label className="block text-[11px] font-bold text-slate-600 mb-1 uppercase">Re-assign to Another Residence Staff Member:</label>
                                   <div className="flex gap-2">
                                     <select aria-label="Re-assign to Another Residence Staff Member:"
                                       value={selectedAssigneeId} 
@@ -1883,13 +1883,13 @@ export default function PageManagerDashboard() {
                                 <div className="flex gap-2.5 pt-1.5">
                                   <button 
                                     onClick={() => handleAcceptReschedule(selectedIssueDetail.id)}
-                                    className="flex-1 py-2 bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs rounded-xl transition-all shadow-xs"
+                                    className="flex-1 py-2 bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs rounded-xl transition shadow-xs"
                                   >
                                     Approve New Extension Timeframe
                                   </button>
                                   <button 
                                     onClick={() => handleDeclineReschedule(selectedIssueDetail.id)}
-                                    className="flex-1 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs rounded-xl transition-all"
+                                    className="flex-1 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs rounded-xl transition"
                                   >
                                     Decline Request
                                   </button>
@@ -1899,7 +1899,7 @@ export default function PageManagerDashboard() {
 
                             {/* SLA DELAY PENALTY BANNER */}
                             {selectedIssueDetail.deadline && new Date() > new Date(selectedIssueDetail.deadline) && !selectedIssueDetail.staffCompleted && !selectedIssueDetail.rescheduleRequested && (
-                              <div className="bg-red-50 border border-red-200 p-4 rounded-2xl text-xs text-red-800 leading-relaxed space-y-1 animate-pulse">
+                              <div className="bg-red-50 border border-red-200 p-4 rounded-2xl text-xs text-red-800 leading-relaxed space-y-1 animate-pulse-attention">
                                 <div className="font-bold flex items-center gap-1.5">
                                   <XCircle className="w-4 h-4 text-red-600" />
                                   <span>{('Repair deadline exceeded')}</span>
@@ -1912,7 +1912,7 @@ export default function PageManagerDashboard() {
                             {selectedIssueDetail.staffCompleted && (
                               <div className="bg-emerald-50/70 border border-emerald-200 p-4.5 rounded-2xl space-y-4">
                                 <div className="text-xs font-bold text-emerald-800 flex items-center gap-1.5">
-                                  <CheckCircle2 className="w-4.5 h-4.5 text-emerald-600 animate-bounce" />
+                                  <CheckCircle2 className="w-4.5 h-4.5 text-emerald-600 animate-bounce-attention" />
                                   <span>Technician Marked Task Completed!</span>
                                 </div>
                                 <div className="text-xs text-emerald-900 leading-relaxed space-y-1">
@@ -1952,7 +1952,7 @@ export default function PageManagerDashboard() {
                                   type="button"
                                   onClick={() => handleCloseIssue(selectedIssueDetail.id, "Verified and signed off by hostel desk.")}
                                   disabled={closingIssueState || (selectedIssueDetail.requiresResidentSignoff) && !selectedIssueDetail.studentConfirmed}
-                                  className="w-full py-3 bg-emerald-600 hover:bg-emerald-700 disabled:bg-emerald-600/40 disabled:cursor-not-allowed text-white font-bold text-xs rounded-xl shadow-md transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                                  className="w-full py-3 bg-emerald-600 hover:bg-emerald-700 disabled:bg-emerald-600/40 disabled:cursor-not-allowed text-white font-bold text-xs rounded-xl shadow-md transition flex items-center justify-center gap-1.5 cursor-pointer"
                                   title="Archive & Close Work Order"
                                 >
                                   {closingIssueState ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
@@ -2100,7 +2100,7 @@ export default function PageManagerDashboard() {
                   <>
                     {/* OFFICIAL WELCOME BANNER FOR APPROVED MANAGERS */}
                     {!isWelcomeBannerDismissed ? (
-                      <div className="bg-gradient-to-br from-emerald-700 via-teal-800 to-blue-950 border border-emerald-400/40 p-6 md:p-8 rounded-3xl shadow-2xl shadow-emerald-950/20 text-white relative overflow-hidden transition-all duration-300">
+                      <div className="bg-gradient-to-br from-emerald-700 via-teal-800 to-blue-950 border border-emerald-400/40 p-6 md:p-8 rounded-3xl shadow-2xl shadow-emerald-950/20 text-white relative overflow-hidden transition duration-300">
                         <div className="absolute top-0 right-0 -mr-16 -mt-16 w-64 h-64 bg-white/10 rounded-full blur-3xl mix-blend-overlay pointer-events-none"></div>
                         <div className="absolute bottom-0 left-0 -ml-16 -mb-16 w-64 h-64 bg-teal-400/10 rounded-full blur-3xl mix-blend-overlay pointer-events-none"></div>
                         
@@ -2113,7 +2113,7 @@ export default function PageManagerDashboard() {
                             <button
                               onClick={handleDismissWelcomeBanner}
                               title="Dismiss welcome notice"
-                              className="px-3 py-1 bg-white/10 hover:bg-white/25 border border-white/20 rounded-xl text-xs font-bold text-emerald-100 hover:text-white transition-all cursor-pointer inline-flex items-center gap-1.5 shrink-0"
+                              className="px-3 py-1 bg-white/10 hover:bg-white/25 border border-white/20 rounded-xl text-xs font-bold text-emerald-100 hover:text-white transition cursor-pointer inline-flex items-center gap-1.5 shrink-0"
                             >
                               <X className="w-3.5 h-3.5" />
                               <span className="hidden sm:inline">Dismiss Notice</span>
@@ -2131,14 +2131,14 @@ export default function PageManagerDashboard() {
                           <div className="pt-2 flex flex-wrap items-center gap-3">
                             <button
                               onClick={() => setActiveTab('overview')}
-                              className="px-5 py-2.5 bg-white text-emerald-950 font-black text-xs rounded-xl shadow-lg hover:bg-emerald-50 hover:scale-[1.02] transition-all cursor-pointer inline-flex items-center gap-2"
+                              className="px-5 py-2.5 bg-white text-emerald-950 font-black text-xs rounded-xl shadow-lg hover:bg-emerald-50 hover:scale-[1.02] transition cursor-pointer inline-flex items-center gap-2"
                             >
                               <ShieldCheck className="w-4 h-4 text-emerald-700" />
                               <span>Go to Operations Overview</span>
                             </button>
                             <button
                               onClick={() => setActiveTab('blocks')}
-                              className="px-5 py-2.5 bg-white/20 hover:bg-white/30 border border-white/30 text-white font-bold text-xs rounded-xl transition-all cursor-pointer inline-flex items-center gap-2"
+                              className="px-5 py-2.5 bg-white/20 hover:bg-white/30 border border-white/30 text-white font-bold text-xs rounded-xl transition cursor-pointer inline-flex items-center gap-2"
                             >
                               <Layers className="w-4 h-4" />
                               <span>Explore Blocks & Room Rates</span>
@@ -2154,7 +2154,7 @@ export default function PageManagerDashboard() {
                         </div>
                         <button
                           onClick={handleRestoreWelcomeBanner}
-                          className="text-emerald-700 hover:text-emerald-950 hover:underline transition-all cursor-pointer text-xs font-extrabold"
+                          className="text-emerald-700 hover:text-emerald-950 hover:underline transition cursor-pointer text-xs font-extrabold"
                         >
                           View Accreditation Welcome Notice →
                         </button>
@@ -2169,7 +2169,7 @@ export default function PageManagerDashboard() {
                         <span>System Notifications & Operational Alerts</span>
                       </span>
                       {(systemNotifications || []).filter(n => !n.read).length > 0 && (
-                        <span className="px-3 py-1 bg-red-600 text-white text-xs font-black rounded-full animate-pulse ring-2 ring-red-300">
+                        <span className="px-3 py-1 bg-red-600 text-white text-xs font-black rounded-full animate-pulse-attention ring-2 ring-red-300">
                           {(systemNotifications || []).filter(n => !n.read).length} New Alerts
                         </span>
                       )}
@@ -2187,7 +2187,7 @@ export default function PageManagerDashboard() {
                             onClick={() => {
                               (systemNotifications || []).filter(n => !n.read).forEach(n => markAsRead(n.id));
                             }}
-                            className="text-xs font-bold text-blue-600 hover:text-blue-800 px-3 py-1.5 bg-blue-50 hover:bg-blue-100 rounded-xl transition-all cursor-pointer"
+                            className="text-xs font-bold text-blue-600 hover:text-blue-800 px-3 py-1.5 bg-blue-50 hover:bg-blue-100 rounded-xl transition cursor-pointer"
                           >
                             Mark All as Read
                           </button>
@@ -2215,15 +2215,15 @@ export default function PageManagerDashboard() {
                                   setActiveTab('maintenance');
                                 }
                               }}
-                              className="p-3.5 rounded-2xl border transition-all flex items-start justify-between gap-3 cursor-pointer"
+                              className="p-3.5 rounded-2xl border transition flex items-start justify-between gap-3 cursor-pointer"
                               style={{background:!n.read?'var(--pv-secondary)':'var(--pv-panel)',borderColor:'var(--pv-edge)'}}
                             >
                               <div className="flex items-start gap-3">
-                                <div className={`w-2.5 h-2.5 rounded-full mt-1.5 shrink-0 ${!n.read ? 'bg-red-500 animate-ping ring-2 ring-red-300' : 'bg-slate-300'}`} />
+                                <div className={`w-2.5 h-2.5 rounded-full mt-1.5 shrink-0 ${!n.read ? 'bg-red-500 animate-ping-attention ring-2 ring-red-300' : 'bg-slate-300'}`} />
                                 <div className="space-y-0.5">
                                   <div className="flex items-center gap-2 flex-wrap">
                                     <h4 className="text-xs font-black" style={{color:'var(--pv-heading)'}}>{n.title}</h4>
-                                    <span className={`text-[9px] font-extrabold px-2 py-0.5 rounded-full ${
+                                    <span className={`text-[11px] font-extrabold px-2 py-0.5 rounded-full ${
 
                                       n.type === 'issue_report' ? 'bg-amber-100 text-amber-800 border border-amber-200' :
                                       'bg-slate-200 text-slate-700'
@@ -2232,7 +2232,7 @@ export default function PageManagerDashboard() {
                                     </span>
                                   </div>
                                   <p className="text-xs leading-snug" style={{color:'var(--pv-text)'}}>{n.message}</p>
-                                  <span className="text-[10px]" style={{color:'var(--pv-muted)'}}>{n.date || 'Today'}</span>
+                                  <span className="text-[11px]" style={{color:'var(--pv-muted)'}}>{n.date || 'Today'}</span>
                                 </div>
                               </div>
                               <div className="shrink-0 flex items-center gap-1.5">
@@ -2244,7 +2244,7 @@ export default function PageManagerDashboard() {
                                       if (!n.read) markAsRead(n.id);
                                       setActiveTab('maintenance');
                                     }}
-                                    className="px-2.5 py-1 bg-amber-600 text-white font-bold text-[10px] rounded-lg hover:bg-amber-700 transition-all"
+                                    className="px-2.5 py-1 bg-amber-600 text-white font-bold text-xs rounded-lg hover:bg-amber-700 transition"
                                   >
                                     View Fix
                                   </button>
@@ -2275,7 +2275,7 @@ export default function PageManagerDashboard() {
       {/* ======================================================== */}
       {dispatchModalOpen && selectedKeyForDispatch && (
         <DashboardOverlay aria-label="Send Room Key to PineVela Notifications" onClose={() => { if (!dispatchPendingRef.current) setDispatchModalOpen(false); }} className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-md animate-fadeIn">
-          <div data-popup-card className="max-h-[calc(100dvh-2rem)] overflow-y-auto bg-white/95 rounded-[2rem] max-w-lg w-full p-6 sm:p-8 shadow-2xl border border-blue-100 backdrop-blur-2xl space-y-5 animate-scaleUp">
+          <div data-popup-card className="max-h-[calc(100dvh-2rem)] overflow-y-auto bg-white/95 rounded-[2rem] max-w-lg w-full p-6 sm:p-8 shadow-2xl border border-blue-100 space-y-5 animate-scaleIn">
             
             {/* Modal Header */}
             <div className="flex items-start justify-between border-b border-slate-100 pb-4">
@@ -2358,7 +2358,7 @@ export default function PageManagerDashboard() {
                 <input aria-label="Recipient’s verified email" type="email" autoComplete="off" required maxLength={254}
                   disabled={dispatchSending || Boolean(dispatchSuccessMsg)}
                   value={dispatchRecipientEmail} onChange={(e) => setDispatchRecipientEmail(e.target.value)}
-                  className="w-full text-xs font-semibold p-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-blue-500 transition-all" />
+                  className="w-full text-xs font-semibold p-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-blue-500 transition" />
               </div>
 
               <div>
@@ -2370,7 +2370,7 @@ export default function PageManagerDashboard() {
                   rows={2}
                   value={dispatchCustomNote}
                   onChange={(e) => setDispatchCustomNote(e.target.value)}
-                  className="w-full text-xs font-medium p-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-blue-500 transition-all"
+                  className="w-full text-xs font-medium p-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-blue-500 transition"
                 />
               </div>
 
@@ -2386,7 +2386,7 @@ export default function PageManagerDashboard() {
                 <button
                   type="submit"
                   disabled={(dispatchSending) || Boolean(dispatchSuccessMsg)}
-                  className="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white font-black text-xs rounded-xl shadow-lg shadow-blue-500/20 transition-all flex items-center gap-2 cursor-pointer"
+                  className="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white font-black text-xs rounded-xl shadow-lg shadow-blue-500/20 transition flex items-center gap-2 cursor-pointer"
                 >
                   {dispatchSending ? (
                     <>
@@ -2599,7 +2599,7 @@ export default function PageManagerDashboard() {
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 15 }}
               transition={{ duration: 0.3, ease: "easeOut" }}
-              className="relative max-w-md w-full backdrop-blur-2xl rounded-3xl p-8 border shadow-2xl text-center space-y-6"
+              className="relative max-w-md w-full rounded-3xl p-8 border shadow-2xl text-center space-y-6"
               style={{ background: 'var(--pv-dialog-glass)', borderColor: 'var(--pv-dialog-edge)', color: 'var(--pv-text)' }}
             >
               <button
@@ -2611,7 +2611,7 @@ export default function PageManagerDashboard() {
                 <XCircle size={20} />
               </button>
 
-              <div className="pv-onboarding-action mx-auto w-16 h-16 rounded-2xl flex items-center justify-center shadow-lg animate-pulse">
+              <div className="pv-onboarding-action mx-auto w-16 h-16 rounded-2xl flex items-center justify-center shadow-lg animate-pulse-attention">
                 <Building2 className="w-8 h-8" />
               </div>
 
@@ -2636,7 +2636,7 @@ export default function PageManagerDashboard() {
                   onClick={hasApprovedProperty
                     ? () => { dismissManagerWelcome(); setActiveTab('overview'); }
                     : propertyReview.kind === 'setup' ? openPropertyRegistration : openRegistrationTab}
-                  className="pv-onboarding-action w-full py-4 active:scale-98 font-black rounded-2xl text-sm shadow-xl transition-all flex items-center justify-center gap-2 cursor-pointer"
+                  className="pv-onboarding-action w-full py-4 active:scale-98 font-black rounded-2xl text-sm shadow-xl transition flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <Building2 className="w-5 h-5" />
                   <span>{hasApprovedProperty ? 'Open Manager Dashboard' : propertyReview.kind === 'setup' ? 'Register Your Property' : 'View Property Status'}</span>
@@ -2706,7 +2706,7 @@ export default function PageManagerDashboard() {
             <button
               aria-label="Close image preview"
               onClick={() => setZoomedImage(null)}
-              className="absolute top-6 right-6 p-2 bg-white/10 hover:bg-white/20 text-white rounded-full transition-all"
+              className="absolute top-6 right-6 p-2 bg-white/10 hover:bg-white/20 text-white rounded-full transition"
             >
               <XCircle className="w-6 h-6" />
             </button>

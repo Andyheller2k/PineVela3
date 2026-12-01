@@ -11,6 +11,13 @@ export function formatMarketOfferPrice(price: number, currency: string) {
   return `${currency} ${price.toLocaleString('en-GH', { maximumFractionDigits: 2 })}`;
 }
 
+export function marketDiscountPercent(price: number, regularPrice: number | null) {
+  const priceCents = Math.round(price * 100);
+  const regularCents = Math.round((regularPrice ?? 0) * 100);
+  if (!Number.isSafeInteger(priceCents) || !Number.isSafeInteger(regularCents) || priceCents < 0 || regularCents <= priceCents) return null;
+  return Math.floor(100 * (regularCents - priceCents) / regularCents);
+}
+
 export type MarketOffer = {
   id: string;
   listingId: string;

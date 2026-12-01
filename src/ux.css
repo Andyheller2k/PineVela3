@@ -17,7 +17,7 @@ input, select, textarea { scroll-margin-block: 100px 24px; }
 .ux-mobile-navigation .ux-mobile-destination { min-width: 44px !important; }
 .ux-mobile-destination > span:first-child { overflow: visible !important; display: inline-flex !important; }
 .ux-nav-update-dot { position: absolute; top: -4px; right: -6px; width: 8px; height: 8px; background: #dc2626; border-radius: 50%; }
-.ux-nav-badge { position: absolute; top: -8px; right: -12px; min-width: 18px; padding: 1px 4px; border-radius: 999px; background: #dc2626; color: white; font-size: 10px; line-height: 16px; font-weight: 700; }
+.ux-nav-badge { position: absolute; top: -8px; right: -12px; min-width: 18px; padding: 1px 4px; border-radius: 999px; background: #dc2626; color: white; font-size: 11px; line-height: 16px; font-weight: 700; }
 .ux-nav-urgent { color: #b91c1c; }
 html[data-theme="dark"] .ux-nav-urgent { color: #fca5a5; }
 html[data-theme="dark"] .ux-more-panel { background: var(--pv-panel); border-color: var(--pv-edge); color: var(--pv-text); }
@@ -39,5 +39,16 @@ html[data-theme="dark"] .ux-more-panel { background: var(--pv-panel); border-col
   .ux-action-group > button { flex: 1 1 auto; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .sos-glow, .sos-text-pulse, .hostel-radiant-glow:hover { animation: none !important; }
+  /* App-wide fallback for portals without their own motion rules. Entrances
+     finish at once, loops stop after one pass and transitions are instant.
+     Loading spinners keep turning because they show that work is in progress. */
+  *:not(.animate-spin, .pv-companion-spin), *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    transition-delay: 0s !important;
+    scroll-behavior: auto !important;
+  }
+  .hostel-radiant-glow:hover { transform: none; }
 }

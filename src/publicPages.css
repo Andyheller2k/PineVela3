@@ -339,7 +339,7 @@ html[data-theme] .landing-peak-hero :is(button, a[href]):focus-visible { outline
   justify-content: flex-start;
 }
 .public-catalog-track [data-residence-id] .grid { gap: 6px; }
-.public-catalog-track [data-residence-id] .grid button { padding-inline: 4px; font-size: 10px; }
+.public-catalog-track [data-residence-id] .grid button { padding-inline: 4px; font-size: 11px; }
 .public-catalog-track [data-residence-id] .grid svg { flex-shrink: 0; }
 .public-catalog-track [data-residence-id] .grid span { min-width: 0; }
 .public-catalog-track [data-residence-id] .max-w-\[150px\] { max-width: 55%; }

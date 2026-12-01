@@ -213,6 +213,18 @@
   --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.04), 0 4px 6px -2px rgba(0, 0, 0, 0.01);
   --shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.04), 0 10px 10px -5px rgba(0, 0, 0, 0.01);
   --shadow-2xl: 0 25px 50px -12px rgba(0, 0, 0, 0.04);
+
+  /* Attention cues play a few times and then rest instead of looping forever.
+     Loading spinners and skeletons keep the standard looping animations. */
+  --animate-ping-attention: ping 1s cubic-bezier(0, 0, 0.2, 1) 3;
+  --animate-pulse-attention: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) 3;
+  --animate-bounce-attention: attention-bounce 1s 2;
+
+  /* Starts and ends at rest, so the element does not jump when it stops. */
+  @keyframes attention-bounce {
+    0%, 100% { transform: translateY(0); animation-timing-function: cubic-bezier(0, 0, 0.2, 1); }
+    50% { transform: translateY(-25%); animation-timing-function: cubic-bezier(0.8, 0, 1, 1); }
+  }
 }
 
 /* Custom global overrides for pristine Clean Minimalism feel */
@@ -248,22 +260,6 @@ html.marketplace-scrollbar-hidden::-webkit-scrollbar {
   display: none;
 }
 
-/* Glowing red SOS alert styling */
-@keyframes sos-pulse {
-  0%, 100% {
-    box-shadow: 0 0 4px #ef4444, inset 0 0 4px #ef4444;
-    border-color: #ef4444;
-  }
-  50% {
-    box-shadow: 0 0 20px #ef4444, inset 0 0 10px #ef4444;
-    border-color: #f87171;
-  }
-}
-
-.sos-glow {
-  animation: sos-pulse 1.5s infinite ease-in-out;
-}
-
 /* Legacy display classes now use clean, theme-aware ink. */
 .text-3d {
   color: var(--pv-heading);
@@ -286,9 +282,6 @@ html.marketplace-scrollbar-hidden::-webkit-scrollbar {
 }
 
 
-.sos-text-pulse {
-  animation: text-pulse 1.5s infinite ease-in-out;
-}
 
 .hostel-radiant-glow {
   transition: border-color .2s ease, box-shadow .2s ease, transform .2s ease;
@@ -332,6 +325,16 @@ html.marketplace-scrollbar-hidden::-webkit-scrollbar {
   animation: scaleIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
 }
 
+/* Full-screen backdrops fade without moving, so no edge is uncovered. */
+@keyframes overlayIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.animate-overlayIn {
+  animation: overlayIn 0.15s ease-out both;
+}
+
 /* Keep constrained dashboard tab content visually centered in the available
    desktop canvas without changing any component dimensions. */
 @media (min-width: 1024px) {
@@ -357,4 +360,12 @@ dialog[data-dashboard-overlay]::backdrop { background: transparent; }
 .onboarding-fields :is(input, select, textarea):focus-visible {
   outline: 2px solid var(--pv-blue-primary);
   outline-offset: 2px;
+}
+
+/* Wide backdrop blurs are the costliest effect in mobile WebViews. On touch and
+   small screens, cap the larger blur utilities: surfaces stay frosted and text
+   stays legible at a fraction of the GPU cost. Hand-tuned glass keeps its own values. */
+@media (max-width: 1023px), (pointer: coarse) {
+  :is([class*="backdrop-blur-md"], [class*="backdrop-blur-lg"]) { --tw-backdrop-blur: blur(8px) !important; }
+  :is([class*="backdrop-blur-xl"], [class*="backdrop-blur-2xl"], [class*="backdrop-blur-3xl"]) { --tw-backdrop-blur: blur(10px) !important; }
 }

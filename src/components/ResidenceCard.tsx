@@ -9,13 +9,13 @@ export default function ResidenceCard({ hostel, onInspect, onActivate }: { hoste
   const coverImg = source === failedCover ? undefined : source;
   const contact = publicResidenceContact(hostel);
   return (
-    <div data-residence-id={hostel.id} className="bg-slate-50/80 border border-slate-200/80 rounded-2xl overflow-hidden shadow-xs hover:shadow-md transition-all flex flex-col justify-between">
+    <div data-residence-id={hostel.id} className="bg-slate-50/80 border border-slate-200/80 rounded-2xl overflow-hidden shadow-xs hover:shadow-md transition flex flex-col justify-between">
       <div>
         <div className="relative h-36 w-full bg-slate-200 overflow-hidden">
           {coverImg ? <img src={optimizeImageDisplayUrl(coverImg)} alt={hostel.name} loading="lazy" decoding="async" fetchPriority="low" referrerPolicy="no-referrer" onError={() => setFailedCover(coverImg)} className="w-full h-full object-cover" /> : <div className="h-full flex flex-col items-center justify-center gap-2 text-slate-500"><Building2 size={28} /><span className="text-xs">No residence photos uploaded</span></div>}
           <div className="absolute top-2.5 left-2.5 flex items-center gap-1.5">
             {hostel.hostelType && (
-              <span className="px-2.5 py-0.5 bg-white/90 backdrop-blur-sm text-slate-800 text-[10px] font-black rounded-full shadow-xs">
+              <span className="px-2.5 py-0.5 bg-white/90 backdrop-blur-sm text-slate-800 text-[11px] font-black rounded-full shadow-xs">
                 {hostel.hostelType}
               </span>
             )}
@@ -42,7 +42,7 @@ export default function ResidenceCard({ hostel, onInspect, onActivate }: { hoste
         <button
           type="button"
           onClick={() => onInspect(hostel)}
-          className="py-2 px-2.5 bg-white border border-slate-200 hover:bg-slate-100 text-slate-800 text-xs font-bold rounded-xl transition-all flex items-center justify-center gap-1 cursor-pointer shadow-xs"
+          className="py-2 px-2.5 bg-white border border-slate-200 hover:bg-slate-100 text-slate-800 text-xs font-bold rounded-xl transition flex items-center justify-center gap-1 cursor-pointer shadow-xs"
         >
           <Eye size={13} className="text-slate-600" />
           <span>View Details</span>
@@ -50,7 +50,7 @@ export default function ResidenceCard({ hostel, onInspect, onActivate }: { hoste
         <button
           type="button"
           onClick={() => onActivate(hostel)}
-          className="py-2 px-2.5 bg-blue-900 hover:bg-blue-800 text-white text-xs font-extrabold rounded-xl transition-all flex items-center justify-center gap-1 cursor-pointer shadow-xs"
+          className="py-2 px-2.5 bg-blue-900 hover:bg-blue-800 text-white text-xs font-extrabold rounded-xl transition flex items-center justify-center gap-1 cursor-pointer shadow-xs"
         >
           <Key size={13} className="text-amber-300" />
           <span>Activate Key</span>

@@ -51,7 +51,7 @@ html[data-theme] .market-price-toggle[data-filtered="true"] {
     min-width: 0;
   }
   .marketplace-filter-controls > .market-price-toggle { padding-inline: 8px; white-space: nowrap; }
-  .marketplace-filter-controls > .market-item-count { padding: 4px 6px; font-size: 10px; }
+  .marketplace-filter-controls > .market-item-count { padding: 4px 6px; font-size: 11px; }
   .marketplace-filter-controls .market-sort-control { width: 100%; }
   .marketplace-filter-controls .market-sort-control select { padding-left: 28px; font-size: 11px; }
   html[data-theme] .market-price-heading button { min-height: 44px; min-width: 44px; }

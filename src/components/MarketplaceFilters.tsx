@@ -26,7 +26,7 @@ export default function MarketplaceFilters({ catalogSearch, setCatalogSearch, ca
   const hasActiveFilters = isPriceFiltered || (compactCatalog && priceSortOption !== 'featured');
   return <>
   {/* STICKY SEARCH & FILTER CONTROL BAR - Stays locked at top while scrolling cards */}
-  <div data-compact-catalog={compactCatalog || undefined} style={{ top: stickyTop }} className="marketplace-filter-bar sticky z-30 py-2.5 px-3.5 bg-white/45 backdrop-blur-xl border border-white/70 rounded-2xl shadow-[0_10px_30px_rgba(37,99,235,0.12)] transition-all flex flex-wrap items-center justify-between gap-2.5">
+  <div data-compact-catalog={compactCatalog || undefined} style={{ top: stickyTop }} className="marketplace-filter-bar sticky z-30 py-2.5 px-3.5 bg-white/45 backdrop-blur-xl border border-white/70 rounded-2xl shadow-[0_10px_30px_rgba(37,99,235,0.12)] transition flex flex-wrap items-center justify-between gap-2.5">
     {/* Search Bar inside Marketplace */}
     <div className="market-search-field relative w-full sm:w-64 group">
       <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -36,7 +36,7 @@ export default function MarketplaceFilters({ catalogSearch, setCatalogSearch, ca
         placeholder={compactCatalog ? 'Search items, services…' : 'Search marketplace items...'}
         value={catalogSearch}
         onChange={e => setCatalogSearch(e.target.value)}
-        className="w-full pl-8 pr-8 py-1.5 bg-white/65 border border-blue-300/70 rounded-xl text-xs font-semibold text-slate-800 placeholder-slate-400 shadow-[0_0_0_1px_rgba(59,130,246,0.18),0_0_18px_rgba(59,130,246,0.18)] focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-400 focus:shadow-[0_0_0_2px_rgba(96,165,250,0.24),0_0_28px_rgba(59,130,246,0.42)] transition-all"
+        className="w-full pl-8 pr-8 py-1.5 bg-white/65 border border-blue-300/70 rounded-xl text-xs font-semibold text-slate-800 placeholder-slate-400 shadow-[0_0_0_1px_rgba(59,130,246,0.18),0_0_18px_rgba(59,130,246,0.18)] focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-400 focus:shadow-[0_0_0_2px_rgba(96,165,250,0.24),0_0_28px_rgba(59,130,246,0.42)] transition"
       />
       {catalogSearch && (
         <button aria-label="Clear search"
@@ -59,7 +59,7 @@ export default function MarketplaceFilters({ catalogSearch, setCatalogSearch, ca
         data-filtered={hasActiveFilters}
         aria-controls={showPriceFilterPanel ? pricePanelId : undefined}
         onClick={() => setShowPriceFilterPanel(!showPriceFilterPanel)}
-        className={`market-price-toggle px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer border ${
+        className={`market-price-toggle px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer border ${
           showPriceFilterPanel || hasActiveFilters
             ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
             : 'bg-white/55 text-slate-700 border-white/80 hover:bg-white/85'

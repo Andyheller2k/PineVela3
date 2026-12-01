@@ -144,14 +144,14 @@ export default function TestimonialsCarousel() {
           {/* Navigation buttons */}
           <button
             onClick={handlePrev}
-            className="absolute left-0 p-2.5 rounded-full bg-white border border-slate-100 hover:border-slate-200 text-slate-600 hover:text-blue-900 shadow-sm hover:shadow-md transition-all cursor-pointer focus:outline-none"
+            className="absolute left-0 p-2.5 rounded-full bg-white border border-slate-100 hover:border-slate-200 text-slate-600 hover:text-blue-900 shadow-sm hover:shadow-md transition cursor-pointer focus:outline-none"
             aria-label="Previous testimonial"
           >
             <ChevronLeft size={18} />
           </button>
           <button
             onClick={handleNext}
-            className="absolute right-0 p-2.5 rounded-full bg-white border border-slate-100 hover:border-slate-200 text-slate-600 hover:text-blue-900 shadow-sm hover:shadow-md transition-all cursor-pointer focus:outline-none"
+            className="absolute right-0 p-2.5 rounded-full bg-white border border-slate-100 hover:border-slate-200 text-slate-600 hover:text-blue-900 shadow-sm hover:shadow-md transition cursor-pointer focus:outline-none"
             aria-label="Next testimonial"
           >
             <ChevronRight size={18} />
@@ -167,7 +167,7 @@ export default function TestimonialsCarousel() {
                 setDirection(index > currentIndex ? 1 : -1);
                 setCurrentIndex(index);
               }}
-              className={`h-2 rounded-full transition-all duration-300 cursor-pointer ${
+              className={`h-2 rounded-full transition-[width,background-color] duration-300 cursor-pointer ${
                 index === currentIndex ? 'w-6 bg-blue-900' : 'w-2 bg-slate-200 hover:bg-slate-300'
               }`}
               aria-label={`Go to testimonial slide ${index + 1}`}

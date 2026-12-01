@@ -392,7 +392,7 @@ export default function MapLocationSelector({
 
       {/* Quick Campus Hub Chips */}
       <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-[11px]">
-        <span className="text-slate-400 font-bold text-[10px] uppercase shrink-0 flex items-center gap-1">
+        <span className="text-slate-400 font-bold text-[11px] uppercase shrink-0 flex items-center gap-1">
           <Building size={11} /> Quick Hubs:
         </span>
         {GHANA_CAMPUS_PRESETS.map((hub) => (
@@ -427,8 +427,8 @@ export default function MapLocationSelector({
           <div className="flex items-start justify-between gap-3">
             <div className="space-y-1">
               <div className="flex items-center gap-1.5">
-                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                <p className="text-[10px] font-black uppercase tracking-wider text-slate-500">
+                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse-attention" />
+                <p className="text-[11px] font-black uppercase tracking-wider text-slate-500">
                   {isReverseGeocoding ? 'Reverse-geocoding Pin...' : 'Selected Location Coordinates'}
                 </p>
               </div>
@@ -462,7 +462,7 @@ export default function MapLocationSelector({
             Pin accurately positioned on campus. Address fields in Step 2 will be automatically synchronized.
           </span>
         </div>
-        <span className="font-mono text-[10px] font-bold text-blue-900 bg-white px-2 py-0.5 rounded border border-blue-200 shrink-0">
+        <span className="font-mono text-[11px] font-bold text-blue-900 bg-white px-2 py-0.5 rounded border border-blue-200 shrink-0">
           Precision: ±2m
         </span>
       </div>

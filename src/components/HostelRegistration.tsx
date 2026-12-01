@@ -82,6 +82,7 @@ interface HostelRegistrationProps {
 }
 
 import { useAuth } from '../context/AuthContext';
+import { preferredScrollBehavior } from '../lib/motionPreference';
 
 export default function HostelRegistration({
   onSuccess,
@@ -283,7 +284,7 @@ export default function HostelRegistration({
     if (validateStep(currentStep)) {
       if (currentStep < STEPS.length) {
         setCurrentStep((prev) => prev + 1);
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        window.scrollTo({ top: 0, behavior: preferredScrollBehavior() });
       }
     }
   };
@@ -291,7 +292,7 @@ export default function HostelRegistration({
   const handleBack = () => {
     if (currentStep > 1) {
       setCurrentStep((prev) => prev - 1);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      window.scrollTo({ top: 0, behavior: preferredScrollBehavior() });
     }
   };
 
@@ -638,11 +639,11 @@ export default function HostelRegistration({
 
           <div className="border-t border-slate-100 pt-3 grid grid-cols-2 gap-2 text-xs">
             <div>
-              <span className="text-slate-400 block text-[10px] uppercase font-bold">Assigned Manager</span>
+              <span className="text-slate-400 block text-[11px] uppercase font-bold">Assigned Manager</span>
               <span className="font-bold text-slate-800">{registeredResult.managerName}</span>
             </div>
             <div>
-              <span className="text-slate-400 block text-[10px] uppercase font-bold">Database ID</span>
+              <span className="text-slate-400 block text-[11px] uppercase font-bold">Database ID</span>
               <span className="font-mono text-[11px] text-slate-600">{registeredResult.id}</span>
             </div>
           </div>
@@ -651,7 +652,7 @@ export default function HostelRegistration({
         <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-4">
           <button
             onClick={onCancel}
-            className="w-full sm:w-auto px-6 py-3 bg-blue-900 hover:bg-blue-800 text-white rounded-xl text-xs font-bold shadow-md transition-all flex items-center justify-center gap-2"
+            className="w-full sm:w-auto px-6 py-3 bg-blue-900 hover:bg-blue-800 text-white rounded-xl text-xs font-bold shadow-md transition flex items-center justify-center gap-2"
           >
             <span>Return to Hostels Portfolio</span>
             <ArrowRight size={16} />
@@ -661,7 +662,7 @@ export default function HostelRegistration({
               {onCancel();return;}
 
             }}
-            className="w-full sm:w-auto px-6 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition-all"
+            className="w-full sm:w-auto px-6 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition"
           >
             {('Return to Dashboard')}
           </button>
@@ -1005,7 +1006,7 @@ export default function HostelRegistration({
                       type="button"
                       onClick={handleAddBlock}
                       disabled={formData.blocksList.length >= 10}
-                      className="flex items-center gap-1.5 px-3.5 py-2 bg-blue-900 hover:bg-blue-800 text-white rounded-xl text-xs font-bold transition-all shadow-xs cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
+                      className="flex items-center gap-1.5 px-3.5 py-2 bg-blue-900 hover:bg-blue-800 text-white rounded-xl text-xs font-bold transition shadow-xs cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       <Plus size={14} />
                       <span>{formData.blocksList.length === 0 ? 'Add Block' : 'Add Another Block'}</span>
@@ -1022,7 +1023,7 @@ export default function HostelRegistration({
                       return (
                         <div
                           key={block.id}
-                          className="bg-slate-50/80 border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-4 text-left transition-all hover:border-blue-200 hover:shadow-xs"
+                          className="bg-slate-50/80 border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-4 text-left transition hover:border-blue-200 hover:shadow-xs"
                         >
                           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/60 pb-3">
                             <div className="flex items-center gap-2.5">
@@ -1032,7 +1033,7 @@ export default function HostelRegistration({
                               <div>
                                 <div className="flex items-center gap-2">
                                   <span className="text-xs font-bold text-slate-900">{block.name || `Block ${String.fromCharCode(65 + idx)}`}</span>
-                                  <span className={`text-[10px] font-black px-2 py-0.5 rounded-md border ${
+                                  <span className={`text-[11px] font-black px-2 py-0.5 rounded-md border ${
                                     block.gender === 'Female' ? 'bg-pink-50 text-pink-700 border-pink-200' :
                                     block.gender === 'Male' ? 'bg-blue-50 text-blue-700 border-blue-200' :
                                     'bg-purple-50 text-purple-700 border-purple-200'
@@ -1040,7 +1041,7 @@ export default function HostelRegistration({
                                     {block.gender || 'Mixed'} Block
                                   </span>
                                 </div>
-                                <span className="text-[10px] text-slate-500 block">Prefix: {block.roomPrefix}{block.startNum || (idx + 1) * 100 + 1}+ • {block.floors || 1} Floors</span>
+                                <span className="text-[11px] text-slate-500 block">Prefix: {block.roomPrefix}{block.startNum || (idx + 1) * 100 + 1}+ • {block.floors || 1} Floors</span>
                               </div>
                             </div>
 
@@ -1064,7 +1065,7 @@ export default function HostelRegistration({
                           <button
                             type="button"
                             onClick={() => handleAddRoomType(block.id)}
-                            className="pv-onboarding-action flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border px-4 py-2.5 text-xs font-bold shadow-sm transition-all cursor-pointer"
+                            className="pv-onboarding-action flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border px-4 py-2.5 text-xs font-bold shadow-sm transition cursor-pointer"
                           >
                             <Plus size={16} />
                             <span>{roomTypes.length ? 'Add Another Room Type / Bedspace' : 'Add Room Type / Bedspace'}</span>
@@ -1073,7 +1074,7 @@ export default function HostelRegistration({
                           <div className="grid grid-cols-1 sm:grid-cols-12 gap-3.5 items-start">
                             {/* Block Name */}
                             <div className="sm:col-span-4 space-y-1">
-                              <label className="text-[10px] font-bold text-slate-600 uppercase tracking-wider">
+                              <label className="text-[11px] font-bold text-slate-600 uppercase tracking-wider">
                                 Block / Section Name
                               </label>
                               <input aria-label="Block / Section Name"
@@ -1087,7 +1088,7 @@ export default function HostelRegistration({
 
                             {/* Block Gender Designation */}
                             <div className="sm:col-span-4 space-y-1">
-                              <label className="text-[10px] font-bold text-slate-600 uppercase tracking-wider flex items-center gap-1">
+                              <label className="text-[11px] font-bold text-slate-600 uppercase tracking-wider flex items-center gap-1">
                                 Block Gender Designation <span className="text-rose-500">*</span>
                               </label>
                               <select aria-label="Block Gender Designation"
@@ -1103,7 +1104,7 @@ export default function HostelRegistration({
 
                             {/* Floors */}
                             <div className="sm:col-span-2 space-y-1">
-                              <label className="text-[10px] font-bold text-slate-600 uppercase tracking-wider">
+                              <label className="text-[11px] font-bold text-slate-600 uppercase tracking-wider">
                                 Floors
                               </label>
                               <input aria-label="Floors"
@@ -1118,14 +1119,14 @@ export default function HostelRegistration({
 
                             {/* Room Prefix */}
                             {(<div className="sm:col-span-2 space-y-1">
-                              <label className="text-[10px] font-bold text-slate-600 uppercase tracking-wider">Starting room number
+                              <label className="text-[11px] font-bold text-slate-600 uppercase tracking-wider">Starting room number
                                 <input type="number" min="1" max="999999" value={renderNumberInputValue(block.startNum)}
                                   onChange={e => handleBlockChange(block.id,'startNum',parseCleanNumberInput(e.target.value))}
                                   className="mt-1 block w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-800" />
                               </label>
                             </div>)}
                             <div className="sm:col-span-2 space-y-1">
-                              <label className="text-[10px] font-bold text-slate-600 uppercase tracking-wider">
+                              <label className="text-[11px] font-bold text-slate-600 uppercase tracking-wider">
                                 Room Prefix
                               </label>
                               <input aria-label="Room Prefix"
@@ -1156,7 +1157,7 @@ export default function HostelRegistration({
                                 <div key={rt.id} className="bg-white p-3.5 rounded-xl border border-slate-200 shadow-2xs grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
                                   {/* Room Type Selector / Name */}
                                   <div className="sm:col-span-7 space-y-1">
-                                    <label className="text-[10px] font-bold text-slate-600 uppercase tracking-wider">
+                                    <label className="text-[11px] font-bold text-slate-600 uppercase tracking-wider">
                                       Room Type / Bedspace #{rtIdx + 1}
                                     </label>
                                     <select aria-label="Room Type / Bedspace #"
@@ -1178,7 +1179,7 @@ export default function HostelRegistration({
 
                                   {/* Total Rooms of this type */}
                                   <div className="sm:col-span-4 space-y-1">
-                                    <label className="text-[10px] font-bold text-slate-600 uppercase tracking-wider">
+                                    <label className="text-[11px] font-bold text-slate-600 uppercase tracking-wider">
                                       No. of Rooms
                                     </label>
                                     <input aria-label="No. of Rooms"
@@ -1227,7 +1228,7 @@ export default function HostelRegistration({
                     </span>
                   </div>
                   <div className="text-right shrink-0">
-                    <span className="text-[10px] font-bold uppercase text-blue-700 block">Total Residential Capacity</span>
+                    <span className="text-[11px] font-bold uppercase text-blue-700 block">Total Residential Capacity</span>
                     <span className="text-lg font-black text-blue-950">{formData.maximumCapacity} Bedspaces</span>
                   </div>
                 </div>
@@ -1276,7 +1277,7 @@ export default function HostelRegistration({
               <button
                 type="button"
                 onClick={handleNext}
-                className="w-full sm:w-auto flex items-center justify-center gap-2 px-6 py-2.5 bg-blue-900 hover:bg-blue-800 text-white rounded-xl text-xs font-bold shadow-md transition-all hover:scale-102"
+                className="w-full sm:w-auto flex items-center justify-center gap-2 px-6 py-2.5 bg-blue-900 hover:bg-blue-800 text-white rounded-xl text-xs font-bold shadow-md transition hover:scale-102"
               >
                 <span>Continue to {STEPS[currentStep].title}</span>
                 <ArrowRight size={15} />
@@ -1286,7 +1287,7 @@ export default function HostelRegistration({
                 type="button"
                 onClick={handleFinalSubmit}
                 disabled={isSubmitting || ((!hasLoadedDraft))}
-                className={`pv-onboarding-action w-full sm:w-auto flex items-center justify-center gap-2 px-8 py-3 rounded-xl text-xs font-extrabold transition-all ${
+                className={`pv-onboarding-action w-full sm:w-auto flex items-center justify-center gap-2 px-8 py-3 rounded-xl text-xs font-extrabold transition ${
                   isSubmitting
                     ? 'bg-slate-200 text-slate-400 border border-slate-300 cursor-not-allowed shadow-none'
                     : 'bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-600/30 hover:scale-102 cursor-pointer'

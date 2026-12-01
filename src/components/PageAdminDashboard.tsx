@@ -740,7 +740,7 @@ function AdministratorDashboard() {
         </div>
         <div className="flex shrink-0 items-center gap-1">
           <HelpLink compact className="!px-2" />
-          <button onClick={() => setShowLogoutConfirm(true)} className="flex items-center gap-1.5 px-2 py-1.5 text-[10px] font-bold text-rose-600 hover:bg-rose-50 rounded-lg" title="Sign Out">
+          <button onClick={() => setShowLogoutConfirm(true)} className="flex items-center gap-1.5 px-2 py-1.5 text-xs font-bold text-rose-600 hover:bg-rose-50 rounded-lg" title="Sign Out">
             <LogOutIcon className="w-4 h-4" />
             <span className="hidden sm:inline">Sign Out</span>
           </button>
@@ -853,7 +853,7 @@ function AdministratorDashboard() {
                         <div className="w-2 h-2 rounded-full bg-blue-600 mt-2" />
                         <div className="flex-1">
                           <p className="text-xs lg:text-sm text-slate-800 font-medium text-outline-sm">{act.text}</p>
-                          <time dateTime={act.time} className="text-[10px] text-blue-700 font-semibold">{new Date(act.time).toLocaleString()}</time>
+                          <time dateTime={act.time} className="text-[11px] text-blue-700 font-semibold">{new Date(act.time).toLocaleString()}</time>
                         </div>
                       </div>
                     ))
@@ -872,7 +872,7 @@ function AdministratorDashboard() {
                   <div className="space-y-3">
                     <button
                       onClick={() => setShowAddResidenceModal(true)}
-                      className="w-full flex items-center justify-between px-5 py-3.5 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs shadow-lg shadow-blue-500/25 transition-all cursor-pointer"
+                      className="w-full flex items-center justify-between px-5 py-3.5 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs shadow-lg shadow-blue-500/25 transition cursor-pointer"
                     >
                       <span className="flex items-center space-x-2">
                         <Building2 className="w-4 h-4" />
@@ -883,7 +883,7 @@ function AdministratorDashboard() {
 
                     <button
                       onClick={() => setActiveTab('managers')}
-                      className="w-full flex items-center justify-between px-5 py-3.5 rounded-2xl bg-sky-100/40 hover:bg-sky-100/70 border border-sky-200/60 text-blue-900 font-semibold text-xs transition-all cursor-pointer backdrop-blur-md"
+                      className="w-full flex items-center justify-between px-5 py-3.5 rounded-2xl bg-sky-100/40 hover:bg-sky-100/70 border border-sky-200/60 text-blue-900 font-semibold text-xs transition cursor-pointer backdrop-blur-md"
                     >
                       <span className="flex items-center space-x-2">
                         <Users className="w-4 h-4 text-blue-600" />
@@ -970,7 +970,7 @@ function AdministratorDashboard() {
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   onClick={() => setApprovalTabFilter('all')}
-                  className={`px-4 py-2 rounded-2xl text-xs font-bold transition-all cursor-pointer ${
+                  className={`px-4 py-2 rounded-2xl text-xs font-bold transition cursor-pointer ${
                     approvalTabFilter === 'all'
                       ? 'bg-blue-900 text-white shadow-md shadow-blue-900/20'
                       : 'bg-white/80 text-slate-700 border border-slate-200 hover:bg-slate-50'
@@ -980,7 +980,7 @@ function AdministratorDashboard() {
                 </button>
                 <button
                   onClick={() => setApprovalTabFilter('pending')}
-                  className={`flex items-center gap-1.5 px-4 py-2 rounded-2xl text-xs font-bold transition-all cursor-pointer ${
+                  className={`flex items-center gap-1.5 px-4 py-2 rounded-2xl text-xs font-bold transition cursor-pointer ${
                     approvalTabFilter === 'pending'
                       ? 'bg-amber-500 text-white shadow-md shadow-amber-500/20'
                       : 'bg-amber-50/80 text-amber-900 border border-amber-200 hover:bg-amber-100/70'
@@ -989,7 +989,7 @@ function AdministratorDashboard() {
                   <Clock className="w-3.5 h-3.5" />
                   <span>Pending Approvals</span>
                   {pendingHostelsCount > 0 && (
-                    <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-black ${
+                    <span className={`px-1.5 py-0.2 rounded-full text-xs font-black ${
                       approvalTabFilter === 'pending' ? 'bg-white text-amber-600' : 'bg-amber-500 text-white'
                     }`}>
                       {pendingHostelsCount}
@@ -998,7 +998,7 @@ function AdministratorDashboard() {
                 </button>
                 <button
                   onClick={() => setApprovalTabFilter('approved')}
-                  className={`flex items-center gap-1.5 px-4 py-2 rounded-2xl text-xs font-bold transition-all cursor-pointer ${
+                  className={`flex items-center gap-1.5 px-4 py-2 rounded-2xl text-xs font-bold transition cursor-pointer ${
                     approvalTabFilter === 'approved'
                       ? 'bg-emerald-600 text-white shadow-md shadow-emerald-600/20'
                       : 'bg-emerald-50/80 text-emerald-900 border border-emerald-200 hover:bg-emerald-100/70'
@@ -1006,7 +1006,7 @@ function AdministratorDashboard() {
                 >
                   <CheckCircle2 className="w-3.5 h-3.5" />
                   <span>Approved Hostels</span>
-                  <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-black ${
+                  <span className={`px-1.5 py-0.2 rounded-full text-xs font-black ${
                     approvalTabFilter === 'approved' ? 'bg-white text-emerald-700' : 'bg-emerald-600 text-white'
                   }`}>
                     {residences.filter(r => (residenceReviewStatus(r) === 'approved')).length}
@@ -1024,7 +1024,7 @@ function AdministratorDashboard() {
                   <button
                     key={cat}
                     onClick={() => setResidenceFilter(cat as any)}
-                    className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+                    className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer ${
                       residenceFilter === cat
                         ? 'bg-blue-600 text-white shadow-sm border border-blue-500'
                         : 'bg-white/80 text-slate-600 border border-blue-200 hover:bg-blue-50'
@@ -1108,7 +1108,7 @@ function AdministratorDashboard() {
                           </div>
 
                           <div className="flex flex-wrap items-baseline gap-x-2 border-t border-blue-100 pt-2 text-xs">
-                            <span className="text-[10px] font-semibold uppercase text-slate-500">Capacity</span>
+                            <span className="text-[11px] font-semibold uppercase text-slate-500">Capacity</span>
                             <span className="font-semibold text-slate-800">{residence.totalRooms} rooms · {residence.totalBeds} beds</span>
                           </div>
 
@@ -1124,14 +1124,14 @@ function AdministratorDashboard() {
                                 <span title={residence.managerName} className="truncate text-xs font-bold text-slate-900">
                                   {residence.managerName || (('Not provided'))}
                                 </span>
-                                {managerVerified && <span className="px-1.5 py-0.2 rounded text-[9px] font-black bg-emerald-100 text-emerald-800 border border-emerald-300 shrink-0">
+                                {managerVerified && <span className="px-1.5 py-0.2 rounded text-[11px] font-black bg-emerald-100 text-emerald-800 border border-emerald-300 shrink-0">
                                   Verified
                                 </span>}
                               </div>
-                              <p title={residence.managerEmail} className="truncate text-[10px] text-slate-500">
+                              <p title={residence.managerEmail} className="truncate text-[11px] text-slate-500">
                                 {residence.managerEmail || (('Email not provided'))}
                               </p>
-                              <p title={residence.managerPhone} className="truncate text-[10px] font-semibold text-slate-700">
+                              <p title={residence.managerPhone} className="truncate text-[11px] font-semibold text-slate-700">
                                 {residence.managerPhone || (('Phone not provided'))}
                               </p>
                             </div>
@@ -1148,7 +1148,7 @@ function AdministratorDashboard() {
                                 {setInspectingResidenceModal(residence);return;}
 
                               }}
-                              className="text-xs bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 px-4 rounded-xl transition-all cursor-pointer shadow-md flex items-center gap-1.5"
+                              className="text-xs bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 px-4 rounded-xl transition cursor-pointer shadow-md flex items-center gap-1.5"
                             >
                               <CheckCircle2 className="w-3.5 h-3.5" />
                               <span>{(pendingResidenceReview(residence) ? 'Review Registration' : 'View Registration')}</span>
@@ -1161,7 +1161,7 @@ function AdministratorDashboard() {
                                 setInspectingResidenceModal(residence);
                                 setInspectActiveImage('');
                               }}
-                              className="px-3.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-800 font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer border border-indigo-200"
+                              className="px-3.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-800 font-bold text-xs flex items-center gap-1.5 transition cursor-pointer border border-indigo-200"
                               title="Inspect actual photos, GPS location, block structure & verify on-site"
                             >
                               <Eye className="w-3.5 h-3.5 text-indigo-600" />
@@ -1171,7 +1171,7 @@ function AdministratorDashboard() {
                           <button
                             aria-label={`Propose deletion of ${residence.name}`}
                             onClick={() => setDeletingResidence(residence)}
-                            className="text-rose-600 hover:text-rose-700 p-2 rounded-xl bg-rose-50 hover:bg-rose-100 transition-all cursor-pointer"
+                            className="text-rose-600 hover:text-rose-700 p-2 rounded-xl bg-rose-50 hover:bg-rose-100 transition cursor-pointer"
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>
@@ -1215,7 +1215,7 @@ function AdministratorDashboard() {
                 <button
                   type="button"
                   onClick={() => setManagerSubTab('inspections')}
-                  className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+                  className={`px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-1.5 ${
                     managerSubTab === 'inspections'
                       ? 'bg-blue-900 text-white shadow-sm'
                       : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
@@ -1223,7 +1223,7 @@ function AdministratorDashboard() {
                 >
                   <MapPin className="w-3.5 h-3.5" />
                   <span>Physical Inspections</span>
-                  <span className="ml-1 px-1.5 py-0.2 rounded-full text-[10px] bg-blue-700/80 text-white">
+                  <span className="ml-1 px-1.5 py-0.2 rounded-full text-xs bg-blue-700/80 text-white">
                     {managerRequests.length}
                   </span>
                 </button>
@@ -1231,7 +1231,7 @@ function AdministratorDashboard() {
                 <button
                   type="button"
                   onClick={() => setManagerSubTab('officers')}
-                  className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+                  className={`px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-1.5 ${
                     managerSubTab === 'officers'
                       ? 'bg-blue-900 text-white shadow-sm'
                       : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
@@ -1240,7 +1240,7 @@ function AdministratorDashboard() {
                   <ShieldCheck className="w-3.5 h-3.5" />
                   <span>Field Officers ({verificationTeams.length})</span>
                 </button>
-                <button type="button" onClick={() => setManagerSubTab("cooldowns")} className="px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-all cursor-pointer flex items-center gap-1.5">
+                <button type="button" onClick={() => setManagerSubTab("cooldowns")} className="px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition cursor-pointer flex items-center gap-1.5">
                   <Clock className="w-3.5 h-3.5" />
                   <span>Restrictions ({managerRestrictions.filter(r => (r.isActive)).length})</span>
                 </button>
@@ -1359,7 +1359,7 @@ function AdministratorDashboard() {
                             </div>
 
                             <div className="text-right">
-                              <span className="text-[10px] text-slate-500 font-bold block">Submission Date</span>
+                              <span className="text-[11px] text-slate-500 font-bold block">Submission Date</span>
                               <span className="text-xs font-semibold text-slate-700">
                                 {req.createdAt ? new Date(req.createdAt).toLocaleDateString() : 'Recent Request'}
                               </span>
@@ -1369,15 +1369,15 @@ function AdministratorDashboard() {
                           {/* Contact & Location Details */}
                           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs bg-white/70 p-4 rounded-2xl border border-sky-200/50">
                             <div>
-                              <span className="text-[10px] uppercase font-bold text-slate-400 block">Work Email</span>
+                              <span className="text-[11px] uppercase font-bold text-slate-400 block">Work Email</span>
                               <span className="font-semibold text-slate-900 break-all">{req.managerEmail}</span>
                             </div>
                             <div>
-                              <span className="text-[10px] uppercase font-bold text-slate-400 block">Phone / WhatsApp</span>
+                              <span className="text-[11px] uppercase font-bold text-slate-400 block">Phone / WhatsApp</span>
                               <span className="font-semibold text-slate-900">{req.managerPhone || 'Not provided'}</span>
                             </div>
                             <div>
-                              <span className="text-[10px] uppercase font-bold text-slate-400 block">Precise Property Location</span>
+                              <span className="text-[11px] uppercase font-bold text-slate-400 block">Precise Property Location</span>
                               <span className="font-bold text-slate-800">{req.location || req.preciseLocation || req.physicalAddress || 'Not provided'}</span>
                             </div>
                           </div>
@@ -1439,7 +1439,7 @@ function AdministratorDashboard() {
                                 <button
                                   type="button"
                                   onClick={() => handleUnblockManager(req.id, req.managerEmail)}
-                                  className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs rounded-xl shadow-md cursor-pointer transition-all flex items-center gap-1.5"
+                                  className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs rounded-xl shadow-md cursor-pointer transition flex items-center gap-1.5"
                                 >
                                   <Unlock className="w-3.5 h-3.5" />
                                   <span>Unblock Access & Restore Listings</span>
@@ -1456,7 +1456,7 @@ function AdministratorDashboard() {
                                     setDispatchPriority('medium');
                                     setDispatchNotes('');
                                   }}
-                                  className="px-4 py-2.5 bg-blue-900 hover:bg-blue-800 text-white font-black text-xs rounded-xl shadow-md cursor-pointer transition-all flex items-center gap-1.5"
+                                  className="px-4 py-2.5 bg-blue-900 hover:bg-blue-800 text-white font-black text-xs rounded-xl shadow-md cursor-pointer transition flex items-center gap-1.5"
                                 >
                                   <MapPin className="w-3.5 h-3.5 text-sky-300" />
                                   <span>Dispatch Verification Team</span>
@@ -1483,7 +1483,7 @@ function AdministratorDashboard() {
                                       report: actualReport
                                     });
                                   }}
-                                  className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs rounded-xl shadow-md cursor-pointer transition-all flex items-center gap-1.5"
+                                  className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs rounded-xl shadow-md cursor-pointer transition flex items-center gap-1.5"
                                 >
                                   <FileCheck className="w-3.5 h-3.5" />
                                   <span>Review On-Site Report</span>
@@ -1500,7 +1500,7 @@ function AdministratorDashboard() {
                                   <button
                                     type="button"
                                     onClick={() => handleApproveManager(req.id, req.managerEmail)}
-                                    className="px-3.5 py-2.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 font-bold text-xs rounded-xl cursor-pointer transition-all flex items-center gap-1"
+                                    className="px-3.5 py-2.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 font-bold text-xs rounded-xl cursor-pointer transition flex items-center gap-1"
                                   >
                                     <Check className="w-3.5 h-3.5" />
                                     <span>Approve</span>
@@ -1508,7 +1508,7 @@ function AdministratorDashboard() {
                                   <button
                                     type="button"
                                     onClick={() => handleRejectManager(req.id, req.managerName, req.managerEmail)}
-                                    className="px-3.5 py-2.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-300 font-bold text-xs rounded-xl cursor-pointer transition-all flex items-center gap-1"
+                                    className="px-3.5 py-2.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-300 font-bold text-xs rounded-xl cursor-pointer transition flex items-center gap-1"
                                   >
                                     <XCircle className="w-3.5 h-3.5" />
                                     <span>Reject</span>
@@ -1521,7 +1521,7 @@ function AdministratorDashboard() {
                                 <button
                                   type="button"
                                   onClick={() => handleBlockManager(req.id, req.managerEmail, req.managerName)}
-                                  className="px-3.5 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-300 font-bold text-xs rounded-xl cursor-pointer transition-all flex items-center gap-1.5"
+                                  className="px-3.5 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-300 font-bold text-xs rounded-xl cursor-pointer transition flex items-center gap-1.5"
                                 >
                                   <Lock className="w-3.5 h-3.5 text-rose-600" />
                                   <span>Block Access</span>
@@ -1538,7 +1538,7 @@ function AdministratorDashboard() {
                                 Active Account Restriction Notice Sent to Manager:
                               </strong>
                               <p className="font-semibold text-rose-950">"{req.blockReason || req.adminNotes}"</p>
-                              <p className="text-[10px] text-rose-600">This notice is delivered to their primary user account. Manager console access and live hostel search listings are frozen.</p>
+                              <p className="text-[11px] text-rose-600">This notice is delivered to their primary user account. Manager console access and live hostel search listings are frozen.</p>
                             </div>
                           )}
 
@@ -1580,21 +1580,21 @@ function AdministratorDashboard() {
 
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                   {verificationTeams.map((officer, oIdx) => (
-                    <div key={officer.id || officer.officerId || oIdx} className="bg-white/90 border border-slate-200 p-5 rounded-3xl shadow-sm space-y-4 hover:shadow-md transition-all">
+                    <div key={officer.id || officer.officerId || oIdx} className="bg-white/90 border border-slate-200 p-5 rounded-3xl shadow-sm space-y-4 hover:shadow-md transition">
                       <div className="flex items-start justify-between gap-3">
                         <div className="flex items-center gap-3">
                           <div className="w-12 h-12 rounded-2xl bg-blue-900 text-sky-400 font-black text-sm flex items-center justify-center shadow-md">
                             <ShieldCheck className="w-6 h-6" />
                           </div>
                           <div>
-                            <span className="px-2 py-0.5 rounded text-[10px] font-black uppercase bg-blue-100 text-blue-900">
+                            <span className="px-2 py-0.5 rounded text-[11px] font-black uppercase bg-blue-100 text-blue-900">
                               {officer.officerId}
                             </span>
                             <h5 className="text-sm font-black text-slate-900 mt-1">{officer.fullName}</h5>
                           </div>
                         </div>
 
-                        <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase ${
+                        <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-black uppercase ${
                           officer.status === 'active'
                             ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
                             : 'bg-rose-100 text-rose-800 border border-rose-300'
@@ -1615,7 +1615,7 @@ function AdministratorDashboard() {
                         <button
                           type="button"
                           onClick={() => handleToggleOfficerStatus(officer.id || officer.officerId, officer.status || 'active')}
-                          className={`py-2 px-3 text-xs font-bold rounded-xl cursor-pointer transition-all ${
+                          className={`py-2 px-3 text-xs font-bold rounded-xl cursor-pointer transition ${
                             officer.status === 'active'
                               ? 'bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200'
                               : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200'
@@ -1685,7 +1685,7 @@ function AdministratorDashboard() {
 
             </div>
 
-            {notifications.length > 0 && <section className="rounded-3xl border border-blue-100 bg-white/75 p-5 shadow-sm backdrop-blur-xl"><div className="mb-3 flex flex-wrap items-center justify-between gap-3"><p className="flex min-w-0 flex-wrap items-center gap-2 text-sm font-extrabold text-slate-900"><Bell className="h-4 w-4 text-blue-600" />Live operational alerts {unreadCount > 0 && <span className="rounded-full bg-blue-600 px-2 py-0.5 text-[10px] text-white">{unreadCount} new</span>}</p><button onClick={() => refreshNotifications()} className="text-xs font-bold text-blue-700">Refresh</button></div><div className="space-y-2">{notifications.map((notification: any) => <button key={notification.id} data-notification-id={notification.id} onClick={() => { void markAsRead(notification.id); if (support && notification.category === 'support' && /^\/(?:help\?ticket=[a-f0-9-]{36}|customer-service(?:\?ticket=[a-f0-9-]{36})?)$/.test(notification.link || '')) { navigate(notification.link); return; } if (housing && notification.link === 'verification-officers') { setActiveTab('managers'); setManagerSubTab('officers'); } else if (notification.link === 'residence_changes') setActiveTab('notifications'); else if (notification.module === 'admin_governance') setActiveTab('governance'); else if (notification.module === 'admin_settings') setActiveTab(workspace === 'platform' ? 'platform' : workspace === 'finance' ? 'finance' : 'settings'); }} className="block w-full rounded-2xl border border-blue-100 bg-blue-50/60 p-3 text-left"><p className="text-xs font-bold text-slate-900">{notification.title}{!notification.read && <span className="ml-2 text-blue-600">• New</span>}</p><p className="mt-1 text-xs text-slate-600">{notification.message}</p></button>)}</div></section>}
+            {notifications.length > 0 && <section className="rounded-3xl border border-blue-100 bg-white/75 p-5 shadow-sm backdrop-blur-xl"><div className="mb-3 flex flex-wrap items-center justify-between gap-3"><p className="flex min-w-0 flex-wrap items-center gap-2 text-sm font-extrabold text-slate-900"><Bell className="h-4 w-4 text-blue-600" />Live operational alerts {unreadCount > 0 && <span className="rounded-full bg-blue-600 px-2 py-0.5 text-[11px] text-white">{unreadCount} new</span>}</p><button onClick={() => refreshNotifications()} className="text-xs font-bold text-blue-700">Refresh</button></div><div className="space-y-2">{notifications.map((notification: any) => <button key={notification.id} data-notification-id={notification.id} onClick={() => { void markAsRead(notification.id); if (support && notification.category === 'support' && /^\/(?:help\?ticket=[a-f0-9-]{36}|customer-service(?:\?ticket=[a-f0-9-]{36})?)$/.test(notification.link || '')) { navigate(notification.link); return; } if (housing && notification.link === 'verification-officers') { setActiveTab('managers'); setManagerSubTab('officers'); } else if (notification.link === 'residence_changes') setActiveTab('notifications'); else if (notification.module === 'admin_governance') setActiveTab('governance'); else if (notification.module === 'admin_settings') setActiveTab(workspace === 'platform' ? 'platform' : workspace === 'finance' ? 'finance' : 'settings'); }} className="block w-full rounded-2xl border border-blue-100 bg-blue-50/60 p-3 text-left"><p className="text-xs font-bold text-slate-900">{notification.title}{!notification.read && <span className="ml-2 text-blue-600">• New</span>}</p><p className="mt-1 text-xs text-slate-600">{notification.message}</p></button>)}</div></section>}
             {/* PENDING RESIDENCE VERIFICATION ALERTS */}
             {housing && pendingHostelsCount > 0 && (
               <div className="bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200 p-6 rounded-3xl backdrop-blur-xl shadow-lg space-y-4">
@@ -1732,7 +1732,7 @@ function AdministratorDashboard() {
                               setInspectingResidenceModal(res);
                               setInspectActiveImage('');
                             }}
-                            className="text-xs bg-indigo-50 hover:bg-indigo-100 text-indigo-800 font-bold py-2 px-3 rounded-xl transition-all cursor-pointer border border-indigo-200 flex items-center gap-1"
+                            className="text-xs bg-indigo-50 hover:bg-indigo-100 text-indigo-800 font-bold py-2 px-3 rounded-xl transition cursor-pointer border border-indigo-200 flex items-center gap-1"
                             title="Inspect full details, uploaded photos & GPS location"
                           >
                             <Eye className="w-3.5 h-3.5 text-indigo-600" />
@@ -1754,7 +1754,7 @@ function AdministratorDashboard() {
               <button
                 type="button"
                 onClick={() => setNotifSubTab('manager_requests')}
-                className={`flex items-center gap-2 px-5 py-2.5 rounded-xl font-extrabold text-xs transition-all cursor-pointer ${
+                className={`flex items-center gap-2 px-5 py-2.5 rounded-xl font-extrabold text-xs transition cursor-pointer ${
                   notifSubTab === 'manager_requests'
                     ? 'bg-blue-900 text-white shadow-md'
                     : 'text-slate-700 hover:text-slate-900 hover:bg-white/50'
@@ -1762,7 +1762,7 @@ function AdministratorDashboard() {
               >
                 <MessageSquare className="w-4 h-4 text-indigo-400" />
                 <span>Manager Requests to Board</span>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-indigo-100 text-indigo-800">
+                <span className="px-2 py-0.5 rounded-full text-xs font-black bg-indigo-100 text-indigo-800">
                   {boardRequests.length}
                 </span>
               </button>
@@ -1865,7 +1865,7 @@ function AdministratorDashboard() {
                   <div className="min-w-0 flex-1">
                     <h3 className="text-lg font-black text-slate-900 flex flex-wrap items-center gap-2">
                       Student Digital Market Control Desk
-                      <span className="px-2.5 py-0.5 bg-emerald-100 text-emerald-800 text-[10px] font-extrabold rounded-full uppercase">
+                      <span className="px-2.5 py-0.5 bg-emerald-100 text-emerald-800 text-[11px] font-extrabold rounded-full uppercase">
                         PineVela P2P
                       </span>
                     </h3>
@@ -1880,14 +1880,14 @@ function AdministratorDashboard() {
                   <button
                     type="button"
                     onClick={() => setAdminMarketSubTab('applications')}
-                    className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
+                    className={`px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 cursor-pointer ${
                       adminMarketSubTab === 'applications' ? 'bg-blue-900 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
                     <FileCheck className="w-4 h-4" />
                     <span>Merchant Applications</span>
                     {digitalMarketApps.filter(a => a.status === 'pending').length > 0 && (
-                      <span className="px-1.5 py-0.5 bg-amber-500 text-white text-[10px] font-black rounded-full">
+                      <span className="px-1.5 py-0.5 bg-amber-500 text-white text-xs font-black rounded-full">
                         {digitalMarketApps.filter(a => a.status === 'pending').length}
                       </span>
                     )}
@@ -1895,13 +1895,13 @@ function AdministratorDashboard() {
                   <button
                     type="button"
                     onClick={() => setAdminMarketSubTab('stores')}
-                    className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
+                    className={`px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 cursor-pointer ${
                       adminMarketSubTab === 'stores' ? 'bg-blue-900 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
                     <Store className="w-4 h-4" />
                     <span>Digital Stores</span>
-                    <span className="px-1.5 py-0.5 bg-slate-200 text-slate-700 text-[10px] font-bold rounded-full">
+                    <span className="px-1.5 py-0.5 bg-slate-200 text-slate-700 text-xs font-bold rounded-full">
                       {digitalMarketStores.length}
                     </span>
                   </button>
@@ -1913,23 +1913,23 @@ function AdministratorDashboard() {
               {/* Stats Summary */}
               <div className={"grid grid-cols-1 gap-4 pt-2 sm:grid-cols-2 " + (founder ? "xl:grid-cols-5" : "xl:grid-cols-4")}>
                 <div className="p-4 bg-slate-50 border border-slate-200 rounded-2xl">
-                  <div className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">Total Applications</div>
+                  <div className="text-[11px] font-extrabold text-slate-400 uppercase tracking-wider">Total Applications</div>
                   <div className="text-2xl font-black text-slate-900 mt-1">{digitalMarketApps.length}</div>
                 </div>
                 <div className="p-4 bg-amber-50 border border-amber-200 rounded-2xl">
-                  <div className="text-[10px] font-extrabold text-amber-800 uppercase tracking-wider">Pending Approvals</div>
+                  <div className="text-[11px] font-extrabold text-amber-800 uppercase tracking-wider">Pending Approvals</div>
                   <div className="text-2xl font-black text-amber-900 mt-1">{digitalMarketApps.filter(a => a.status === 'pending').length}</div>
                 </div>
                 <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-2xl">
-                  <div className="text-[10px] font-extrabold text-emerald-800 uppercase tracking-wider">Active Stores</div>
+                  <div className="text-[11px] font-extrabold text-emerald-800 uppercase tracking-wider">Active Stores</div>
                   <div className="text-2xl font-black text-emerald-900 mt-1">{digitalMarketStores.filter(s => (s.isActive)).length}</div>
                 </div>
                 <div className="p-4 bg-rose-50 border border-rose-200 rounded-2xl">
-                  <div className="text-[10px] font-extrabold text-rose-800 uppercase tracking-wider">Banned / Disabled Stores</div>
+                  <div className="text-[11px] font-extrabold text-rose-800 uppercase tracking-wider">Banned / Disabled Stores</div>
                   <div className="text-2xl font-black text-rose-900 mt-1">{digitalMarketStores.filter(s => s.isBanned).length}</div>
                 </div>
                 {founder && <div className="p-4 bg-amber-50 border border-amber-200 rounded-2xl">
-                  <div className="text-[10px] font-extrabold text-amber-900 uppercase tracking-wider">Recent marketplace fees</div>
+                  <div className="text-[11px] font-extrabold text-amber-900 uppercase tracking-wider">Recent marketplace fees</div>
                   <div className="text-2xl font-black text-amber-950 mt-1">GHS {totalMerchantFeesCollected.toLocaleString()}</div>
                 </div>}
               </div>
@@ -1949,7 +1949,7 @@ function AdministratorDashboard() {
                 {digitalMarketApps.length > 0 ? (
                   <div className="overflow-x-auto">
                     <table className="w-full text-left text-xs">
-                      <thead className="bg-slate-50 text-slate-600 font-bold uppercase text-[10px] tracking-wider border-b border-slate-200">
+                      <thead className="bg-slate-50 text-slate-600 font-bold uppercase text-[11px] tracking-wider border-b border-slate-200">
                         <tr>
                           <th className="p-3">Applicant Name</th>
                           <th className="p-3">Accredited University</th>
@@ -1971,7 +1971,7 @@ function AdministratorDashboard() {
                             <td className="p-3 text-slate-600 text-xs">{app.categoryToSell}</td>
                             <td className="p-3 font-bold text-emerald-800 text-xs">50 GHS + 300/sem</td>
                             <td className="p-3">
-                              <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
+                              <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
                                 app.status === 'approved' ? 'bg-emerald-100 text-emerald-800' : (app.status === 'rejected' ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800')
                               }`}>
                                 {app.status?.toUpperCase()}
@@ -1983,14 +1983,14 @@ function AdministratorDashboard() {
                                   <button
                                     type="button"
                                     onClick={() => handleRejectMarketApp(app.id)}
-                                    className="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold rounded-xl transition-all cursor-pointer text-xs"
+                                    className="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold rounded-xl transition cursor-pointer text-xs"
                                   >
                                     Reject
                                   </button>
                                   <button
                                     type="button"
                                     onClick={() => handleApproveMarketApp(app.id)}
-                                    className="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl shadow-md transition-all cursor-pointer text-xs"
+                                    className="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl shadow-md transition cursor-pointer text-xs"
                                   >
                                     Approve Application
                                   </button>
@@ -2024,7 +2024,7 @@ function AdministratorDashboard() {
                 {!marketStoreError && digitalMarketStores.length > 0 ? (
                   <div className="overflow-x-auto">
                     <table className="w-full text-left text-xs">
-                      <thead className="bg-slate-50 text-slate-600 font-bold uppercase text-[10px] tracking-wider border-b border-slate-200">
+                      <thead className="bg-slate-50 text-slate-600 font-bold uppercase text-[11px] tracking-wider border-b border-slate-200">
                         <tr>
                           <th className="p-3">Store Name</th>
                           <th className="p-3">Owner</th>
@@ -2042,7 +2042,7 @@ function AdministratorDashboard() {
                             <td className="p-3 text-blue-900 font-semibold">{store.university}</td>
                             <td className="p-3 text-slate-600">{store.category}</td>
                             <td className="p-3">
-                              <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
+                              <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
                                 store.isBanned ? 'bg-rose-100 text-rose-800' : (!store.isActive) ? 'bg-slate-100 text-slate-600' : 'bg-emerald-100 text-emerald-800'
                               }`}>
                                 {(store.statusLabel)}
@@ -2062,7 +2062,7 @@ function AdministratorDashboard() {
                                   }
 
                                 }}
-                                className={`px-3 py-1.5 font-bold rounded-xl transition-all cursor-pointer ${
+                                className={`px-3 py-1.5 font-bold rounded-xl transition cursor-pointer ${
                                   store.isBanned
                                     ? 'bg-emerald-100 hover:bg-emerald-200 text-emerald-800'
                                     : 'bg-rose-100 hover:bg-rose-200 text-rose-800'
@@ -2313,7 +2313,7 @@ function AdministratorDashboard() {
 
         return (
           <DashboardOverlay aria-label="Review identity document" onClose={() => setDocPreviewModal(null)} className="fixed inset-0 z-[100] bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4 md:p-6">
-            <div data-popup-card className="bg-white border border-slate-100 rounded-3xl p-6 max-w-6xl w-full max-h-[96vh] flex flex-col space-y-4 shadow-2xl animate-in fade-in zoom-in-95 duration-150 overflow-hidden">
+            <div data-popup-card className="bg-white border border-slate-100 rounded-3xl p-6 max-w-6xl w-full max-h-[96vh] flex flex-col space-y-4 shadow-2xl animate-scaleIn overflow-hidden">
               
               {/* Header block */}
               <div className="flex items-center justify-between border-b pb-3">
@@ -2348,7 +2348,7 @@ function AdministratorDashboard() {
                       <span className="bg-slate-800 px-2 py-0.5 rounded text-slate-400">PDF READER v1.2</span>
                       <span className="hidden sm:inline">|</span>
                       <span className="hidden sm:inline text-emerald-400 flex items-center gap-1">
-                        <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                        <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse-attention"></span>
                         Secure Rendering Sandboxed
                       </span>
                     </div>
@@ -2364,7 +2364,7 @@ function AdministratorDashboard() {
                         >
                           -
                         </button>
-                        <span className="px-2 py-1 font-mono text-[10px] font-bold w-12 text-center">{pdfZoom}%</span>
+                        <span className="px-2 py-1 font-mono text-[11px] font-bold w-12 text-center">{pdfZoom}%</span>
                         <button
                           type="button"
                           onClick={() => setPdfZoom(prev => Math.min(prev + 25, 150))}
@@ -2375,7 +2375,7 @@ function AdministratorDashboard() {
                       </div>
 
                       <span className="text-slate-500">|</span>
-                      <span className="text-[10px] font-mono font-bold bg-slate-800 px-2 py-1 rounded text-slate-300">Page 1 of 1</span>
+                      <span className="text-[11px] font-mono font-bold bg-slate-800 px-2 py-1 rounded text-slate-300">Page 1 of 1</span>
                     </div>
                   </div>
 
@@ -2392,7 +2392,7 @@ function AdministratorDashboard() {
                           {parsedIdData && (parsedIdData.front || parsedIdData.back) ? (
                             <div className="space-y-4 max-w-md w-[450px]">
                               <div className="p-4 bg-white rounded-2xl border border-slate-300 shadow-lg text-left space-y-2">
-                                <span className="text-[10px] font-black text-slate-700 uppercase tracking-widest block">FRONT SIDE</span>
+                                <span className="text-[11px] font-black text-slate-700 uppercase tracking-widest block">FRONT SIDE</span>
                                 {parsedIdData.front && (parsedIdData.front.startsWith('data:') || parsedIdData.front.startsWith('http')) ? (
                                   <img src={parsedIdData.front} alt="ID Front" className="w-full h-44 object-contain rounded-xl border bg-slate-50" referrerPolicy="no-referrer" />
                                 ) : (
@@ -2401,7 +2401,7 @@ function AdministratorDashboard() {
                               </div>
 
                               <div className="p-4 bg-white rounded-2xl border border-slate-300 shadow-lg text-left space-y-2">
-                                <span className="text-[10px] font-black text-slate-700 uppercase tracking-widest block">BACK SIDE</span>
+                                <span className="text-[11px] font-black text-slate-700 uppercase tracking-widest block">BACK SIDE</span>
                                 {parsedIdData.back && (parsedIdData.back.startsWith('data:') || parsedIdData.back.startsWith('http')) ? (
                                   <img src={parsedIdData.back} alt="ID Back" className="w-full h-44 object-contain rounded-xl border bg-slate-50" referrerPolicy="no-referrer" />
                                 ) : (
@@ -2428,7 +2428,7 @@ function AdministratorDashboard() {
                           {/* Official Header layout */}
                           <div className="border-b-4 border-double border-slate-300 pb-4 mb-6 text-center">
                             <h5 className="font-sans font-black uppercase tracking-widest text-slate-900 text-[13px]">{docPreviewModal.title}</h5>
-                            <span className="text-[9px] font-sans text-slate-500 font-extrabold tracking-wider uppercase block mt-1">Official PineVela Secured Record — Handled Inline</span>
+                            <span className="text-[11px] font-sans text-slate-500 font-extrabold tracking-wider uppercase block mt-1">Official PineVela Secured Record — Handled Inline</span>
                           </div>
 
                           {displayText ? (
@@ -2444,19 +2444,19 @@ function AdministratorDashboard() {
                                 <h6 className="text-xs font-extrabold uppercase text-blue-900 mb-2 border-b pb-1">2. VERIFIED CREDENTIAL METADATA</h6>
                                 <div className="grid grid-cols-2 gap-3 text-xs bg-slate-50 p-3 rounded-lg border border-slate-100">
                                   <div>
-                                    <span className="text-[10px] text-slate-400 uppercase font-black block">Applicant Name</span>
+                                    <span className="text-[11px] text-slate-400 uppercase font-black block">Applicant Name</span>
                                     <span className="font-black text-slate-800">{docPreviewModal.name || 'Manager Applicant'}</span>
                                   </div>
                                   <div>
-                                    <span className="text-[10px] text-slate-400 uppercase font-black block">Document Identifier</span>
+                                    <span className="text-[11px] text-slate-400 uppercase font-black block">Document Identifier</span>
                                     <span className="font-mono text-slate-800">{resolvedFileName}</span>
                                   </div>
                                   <div>
-                                    <span className="text-[10px] text-slate-400 uppercase font-black block">System Verification Status</span>
+                                    <span className="text-[11px] text-slate-400 uppercase font-black block">System Verification Status</span>
                                     <span className="font-extrabold text-blue-900 uppercase">{ 'Pending approval'}</span>
                                   </div>
                                   <div>
-                                    <span className="text-[10px] text-slate-400 uppercase font-black block">Origin Host</span>
+                                    <span className="text-[11px] text-slate-400 uppercase font-black block">Origin Host</span>
                                     <span className="font-mono text-slate-600">secure-gateway.pinevela.com</span>
                                   </div>
                                 </div>
@@ -2464,14 +2464,14 @@ function AdministratorDashboard() {
 
                               <div className="pt-8 border-t border-dashed mt-8 flex justify-between items-end">
                                 <div className="space-y-1">
-                                  <span className="text-[9px] text-slate-400 uppercase font-black block">System Verification QR Signature</span>
-                                  <div className="w-14 h-14 bg-slate-100 border border-slate-200 flex items-center justify-center text-[8px] text-slate-400 font-mono">
+                                  <span className="text-[11px] text-slate-400 uppercase font-black block">System Verification QR Signature</span>
+                                  <div className="w-14 h-14 bg-slate-100 border border-slate-200 flex items-center justify-center text-[11px] text-slate-400 font-mono">
                                     [ SIGNED QR ]
                                   </div>
                                 </div>
                                 <div className="text-right space-y-1">
                                   <div className="font-serif italic text-xs text-slate-600 border-b border-slate-400 w-32 pb-1 inline-block">Digitally Approved</div>
-                                  <span className="text-[9px] text-slate-400 uppercase font-black block">PineVela Compliance Officer</span>
+                                  <span className="text-[11px] text-slate-400 uppercase font-black block">PineVela Compliance Officer</span>
                                 </div>
                               </div>
                             </div>
@@ -2488,7 +2488,7 @@ function AdministratorDashboard() {
                   <div className="space-y-4">
                     {/* Specifications List */}
                     <div className="space-y-2 border-b pb-3">
-                      <span className="text-[10px] font-black uppercase text-slate-400 block tracking-widest">Document Specs</span>
+                      <span className="text-[11px] font-black uppercase text-slate-400 block tracking-widest">Document Specs</span>
                       <div className="space-y-1.5 text-xs">
                         <div className="flex justify-between">
                           <span className="text-slate-500 font-medium">Type:</span>
@@ -2518,14 +2518,14 @@ function AdministratorDashboard() {
                         href={previewBlobUrl || docPreviewModal.endpoint || resolvedData || '#'}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="flex-1 py-2 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-[10.5px] font-bold text-center flex items-center justify-center gap-1 cursor-pointer transition-colors"
+                        className="flex-1 py-2 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold text-center flex items-center justify-center gap-1 cursor-pointer transition-colors"
                       >
                         <ExternalLink size={13} /> Browser Tab
                       </a>
                       <button
                         type="button"
                         onClick={() => downloadPdfDocument(resolvedData, resolvedFileName, docPreviewModal.name || 'Applicant')}
-                        className="flex-1 py-2 px-3 bg-blue-50 hover:bg-blue-100 text-blue-900 rounded-xl text-[10.5px] font-bold flex items-center justify-center gap-1 cursor-pointer transition-colors"
+                        className="flex-1 py-2 px-3 bg-blue-50 hover:bg-blue-100 text-blue-900 rounded-xl text-xs font-bold flex items-center justify-center gap-1 cursor-pointer transition-colors"
                       >
                         <Download size={13} /> Save PDF
                       </button>
@@ -2534,7 +2534,7 @@ function AdministratorDashboard() {
                     <button
                       type="button"
                       onClick={() => setDocPreviewModal(null)}
-                      className="w-full py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs rounded-xl shadow-md transition-all cursor-pointer text-center"
+                      className="w-full py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs rounded-xl shadow-md transition cursor-pointer text-center"
                     >
                       Close Preview
                     </button>
@@ -2580,7 +2580,7 @@ function AdministratorDashboard() {
 
             <form onSubmit={handleDispatchVerificationTeam} className="space-y-4 text-xs">
               <div className="p-3 bg-slate-50 rounded-2xl border border-slate-200 space-y-1">
-                <span className="text-[10px] uppercase font-bold text-slate-400 block">Hostel Location & Manager Contact</span>
+                <span className="text-[11px] uppercase font-bold text-slate-400 block">Hostel Location & Manager Contact</span>
                 <p className="font-bold text-slate-900">📍 {dispatchModalManager.location || dispatchModalManager.preciseLocation || dispatchModalManager.physicalAddress || 'Not provided'}</p>
                 <p className="text-slate-600">👤 {dispatchModalManager.managerName} ({dispatchModalManager.managerPhone || 'Phone unavailable'})</p>
               </div>
@@ -2651,7 +2651,7 @@ function AdministratorDashboard() {
                 <button
                   type="submit"
                   disabled={dispatchingLoading || !dispatchOfficerId}
-                  className="px-5 py-2.5 bg-blue-900 hover:bg-blue-850 text-white text-xs font-black rounded-xl shadow-md transition-all cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
+                  className="px-5 py-2.5 bg-blue-900 hover:bg-blue-850 text-white text-xs font-black rounded-xl shadow-md transition cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
                 >
                   <MapPin className="w-4 h-4 text-sky-300" />
                   <span>{dispatchingLoading ? 'Dispatching...' : 'Dispatch Officer Now'}</span>
@@ -2718,20 +2718,20 @@ function AdministratorDashboard() {
             {/* Live GPS & Timestamp Banner */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-4 bg-emerald-50 border border-emerald-200 rounded-2xl text-xs">
               <div>
-                <span className="text-[10px] text-emerald-700 font-black uppercase block">Reported GPS Coordinates</span>
+                <span className="text-[11px] text-emerald-700 font-black uppercase block">Reported GPS Coordinates</span>
                 <span className="font-extrabold text-slate-900">
                   📍 {reviewedInspectionGps ? `${reviewedInspectionGps.lat.toFixed(4)}, ${reviewedInspectionGps.lng.toFixed(4)}` : 'GPS coordinates not recorded'}
                 </span>
-                <p className="text-[10px] text-slate-600 mt-0.5">
+                <p className="text-[11px] text-slate-600 mt-0.5">
                   {reviewReportInspection.report?.gpsCoordinates?.capturedAddress || reviewReportInspection.report?.verifiedAddress || reviewReportInspection.preciseLocation || 'Address not recorded'}
                 </p>
               </div>
               <div>
-                <span className="text-[10px] text-emerald-700 font-black uppercase block">Inspection Timestamp</span>
+                <span className="text-[11px] text-emerald-700 font-black uppercase block">Inspection Timestamp</span>
                 <span className="font-bold text-slate-900">
                   {reviewReportInspection.report?.submittedAt ? new Date(reviewReportInspection.report.submittedAt).toLocaleString() : 'Submission time not recorded'}
                 </span>
-                <p className="text-[10px] text-slate-600 font-bold mt-0.5">Review the officer’s evidence before making a decision.</p>
+                <p className="text-[11px] text-slate-600 font-bold mt-0.5">Review the officer’s evidence before making a decision.</p>
               </div>
             </div>
 
@@ -2763,7 +2763,7 @@ function AdministratorDashboard() {
                         {item.label}
                       </span>
                     </div>
-                    <span className={`text-[9.5px] font-black uppercase px-2 py-0.5 rounded-full border ${
+                    <span className={`text-[11px] font-black uppercase px-2 py-0.5 rounded-full border ${
                       missing ? 'bg-slate-50 text-slate-600 border-slate-200' : passed ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-rose-50 text-rose-700 border-rose-200'
                     }`}>
                       {missing ? 'Not recorded' : passed ? 'Passed' : 'Failed'}
@@ -2803,7 +2803,7 @@ function AdministratorDashboard() {
                             name: reviewReportInspection.assignedOfficerName || 'Verification Officer'
                           });
                         }}
-                        className="rounded-2xl overflow-hidden border border-slate-200 bg-white p-2 shadow-xs cursor-pointer hover:border-blue-400 hover:shadow-md transition-all space-y-1.5 group"
+                        className="rounded-2xl overflow-hidden border border-slate-200 bg-white p-2 shadow-xs cursor-pointer hover:border-blue-400 hover:shadow-md transition space-y-1.5 group"
                       >
                         <div className="aspect-video rounded-xl overflow-hidden bg-slate-900 relative">
                           <img src={photoUrl} alt={photoTitle} className="w-full h-full object-cover group-hover:scale-105 transition-transform" />
@@ -2813,7 +2813,7 @@ function AdministratorDashboard() {
                         </div>
                         <div className="flex items-center justify-between text-[11px] px-1">
                           <span className="font-bold text-slate-900 truncate" title={photoTitle}>{photoTitle}</span>
-                          {photoTime && <span className="text-[10px] text-slate-400 font-mono">{photoTime}</span>}
+                          {photoTime && <span className="text-[11px] text-slate-400 font-mono">{photoTime}</span>}
                         </div>
                       </div>
                     );
@@ -2829,8 +2829,8 @@ function AdministratorDashboard() {
             {/* Officer Notes & Recommendation */}
             <div className="p-4 bg-sky-50 rounded-2xl border border-sky-200 text-xs space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-[10px] font-black uppercase text-blue-900 tracking-wider">Officer Field Notes</span>
-                <span className={`px-2.5 py-0.5 border rounded-full font-black text-[10px] uppercase ${
+                <span className="text-[11px] font-black uppercase text-blue-900 tracking-wider">Officer Field Notes</span>
+                <span className={`px-2.5 py-0.5 border rounded-full font-black text-[11px] uppercase ${
                   reviewedInspectionRecommendation === 'recommend_approval'
                     ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
                     : 'bg-rose-100 text-rose-800 border-rose-300'
@@ -2866,7 +2866,7 @@ function AdministratorDashboard() {
                     handleRejectManager(reviewReportInspection.managerVerificationId || reviewReportInspection.id, reviewReportInspection.managerName, reviewReportInspection.managerEmail);
                     setReviewReportInspection(null);
                   }}
-                  className="px-4 py-2.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-black rounded-xl cursor-pointer transition-all flex items-center gap-1.5"
+                  className="px-4 py-2.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-black rounded-xl cursor-pointer transition flex items-center gap-1.5"
                 >
                   <XCircle className="w-4 h-4" />
                   <span>Reject Manager</span>
@@ -2878,7 +2878,7 @@ function AdministratorDashboard() {
                     handleApproveManager(reviewReportInspection.managerVerificationId || reviewReportInspection.id, reviewReportInspection.managerEmail || '');
                     setReviewReportInspection(null);
                   }}
-                  className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black rounded-xl shadow-md transition-all cursor-pointer flex items-center gap-1.5"
+                  className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black rounded-xl shadow-md transition cursor-pointer flex items-center gap-1.5"
                 >
                   <Check className="w-4 h-4" />
                   <span>Approve & Authorize Manager</span>
@@ -2930,7 +2930,7 @@ function AdministratorDashboard() {
                 onChange={(e) => setRejectManagerReason(e.target.value)}
                 className="w-full p-3.5 border border-slate-300 rounded-2xl text-sm font-medium focus:ring-2 focus:ring-blue-500 focus:outline-none bg-slate-50 text-slate-900 dark:bg-slate-800 dark:text-slate-100 dark:border-slate-600"
               />
-              <p className="text-[10px] text-slate-500 leading-normal">
+              <p className="text-[11px] text-slate-500 leading-normal">
                 {managerReviewAction==='request-info'?'The primary owner can use this feedback to correct the same application. Manager access stays locked until a fresh physical inspection and approval.':'The primary owner will receive this feedback in their registration status and notifications. Rejection is a final decision for this application.'}
               </p>
             </div>
@@ -2948,7 +2948,7 @@ function AdministratorDashboard() {
                 type="button"
                 disabled={rejectingManagerLoading}
                 onClick={handleConfirmRejectManager}
-                className={`min-h-11 px-5 py-2.5 ${managerReviewAction==='request-info'?'bg-blue-700 hover:bg-blue-800':'bg-rose-600 hover:bg-rose-700'} text-white text-xs font-bold rounded-xl shadow-md transition-all cursor-pointer flex items-center gap-1.5 disabled:opacity-50`}
+                className={`min-h-11 px-5 py-2.5 ${managerReviewAction==='request-info'?'bg-blue-700 hover:bg-blue-800':'bg-rose-600 hover:bg-rose-700'} text-white text-xs font-bold rounded-xl shadow-md transition cursor-pointer flex items-center gap-1.5 disabled:opacity-50`}
               >
                 <X className="w-4 h-4" />
                 <span>{rejectingManagerLoading ? 'Saving feedback…' : managerReviewAction==='request-info'?'Send correction request':'Confirm Rejection & Send Feedback'}</span>
@@ -3000,7 +3000,7 @@ function AdministratorDashboard() {
                 placeholder="e.g. Failure to comply with KNUST fire safety standards, unverified student complaints regarding utilities, or pending credential re-audit. Account frozen pending investigation."
                 className="w-full p-3.5 border-2 border-slate-300 rounded-2xl text-xs font-medium focus:ring-2 focus:ring-rose-500 focus:border-rose-500 focus:outline-none bg-slate-50 text-slate-900"
               />
-              <p className="text-[10px] text-slate-500 leading-normal">
+              <p className="text-[11px] text-slate-500 leading-normal">
                 Minimum 5 characters. This explanation is immediately delivered to the manager's account and displayed on their manager card.
               </p>
             </div>
@@ -3018,7 +3018,7 @@ function AdministratorDashboard() {
                 type="button"
                 disabled={blockingManagerLoading}
                 onClick={handleConfirmBlockManager}
-                className="px-5 py-2.5 bg-rose-600 hover:bg-rose-700 text-white text-xs font-black rounded-xl shadow-md transition-all cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
+                className="px-5 py-2.5 bg-rose-600 hover:bg-rose-700 text-white text-xs font-black rounded-xl shadow-md transition cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
               >
                 <Lock className="w-4 h-4" />
                 <span>{blockingManagerLoading ? 'Restricting Access...' : 'Confirm & Block Manager'}</span>

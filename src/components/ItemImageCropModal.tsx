@@ -177,7 +177,7 @@ export default function ItemImageCropModal({
             <div>
               <h3 className="text-sm sm:text-base font-black tracking-tight text-white flex items-center gap-2">
                 <span>Crop & Frame Item Photo</span>
-                <span className="px-2 py-0.5 bg-blue-500/20 text-blue-300 text-[10px] font-extrabold rounded-md border border-blue-400/30">Vendor Tool</span>
+                <span className="px-2 py-0.5 bg-blue-500/20 text-blue-300 text-[11px] font-extrabold rounded-md border border-blue-400/30">Vendor Tool</span>
               </h3>
               <p className="text-[11px] text-slate-300 font-medium">Position and scale your photo to fit PineVela product cards perfectly.</p>
             </div>
@@ -186,7 +186,7 @@ export default function ItemImageCropModal({
           <button aria-label="Close dialog"
             type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-slate-300 flex items-center justify-center cursor-pointer transition-all"
+            className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-slate-300 flex items-center justify-center cursor-pointer transition"
           >
             <X className="w-4 h-4" />
           </button>
@@ -198,7 +198,7 @@ export default function ItemImageCropModal({
             <button
               type="button"
               onClick={() => setActiveTab('adjust')}
-              className={`px-4 py-2 text-xs font-black rounded-t-xl transition-all flex items-center gap-1.5 border-b-2 cursor-pointer ${
+              className={`px-4 py-2 text-xs font-black rounded-t-xl transition flex items-center gap-1.5 border-b-2 cursor-pointer ${
                 activeTab === 'adjust'
                   ? 'bg-white text-blue-600 border-blue-600 shadow-xs'
                   : 'text-slate-500 hover:text-slate-800 border-transparent'
@@ -210,7 +210,7 @@ export default function ItemImageCropModal({
             <button
               type="button"
               onClick={handleGeneratePreview}
-              className={`px-4 py-2 text-xs font-black rounded-t-xl transition-all flex items-center gap-1.5 border-b-2 cursor-pointer ${
+              className={`px-4 py-2 text-xs font-black rounded-t-xl transition flex items-center gap-1.5 border-b-2 cursor-pointer ${
                 activeTab === 'preview'
                   ? 'bg-white text-blue-600 border-blue-600 shadow-xs'
                   : 'text-slate-500 hover:text-slate-800 border-transparent'
@@ -269,7 +269,7 @@ export default function ItemImageCropModal({
                   <button
                     type="button"
                     onClick={() => setAspect(1)}
-                    className={`py-2 px-3 text-xs font-bold rounded-xl border transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+                    className={`py-2 px-3 text-xs font-bold rounded-xl border transition flex items-center justify-center gap-1.5 cursor-pointer ${
                       aspect === 1
                         ? 'bg-blue-50 border-blue-600 text-blue-700 font-black shadow-xs'
                         : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
@@ -282,7 +282,7 @@ export default function ItemImageCropModal({
                   <button
                     type="button"
                     onClick={() => setAspect(4 / 3)}
-                    className={`py-2 px-3 text-xs font-bold rounded-xl border transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+                    className={`py-2 px-3 text-xs font-bold rounded-xl border transition flex items-center justify-center gap-1.5 cursor-pointer ${
                       aspect === 4 / 3
                         ? 'bg-blue-50 border-blue-600 text-blue-700 font-black shadow-xs'
                         : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
@@ -295,7 +295,7 @@ export default function ItemImageCropModal({
                   <button
                     type="button"
                     onClick={() => setAspect(3 / 4)}
-                    className={`py-2 px-3 text-xs font-bold rounded-xl border transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+                    className={`py-2 px-3 text-xs font-bold rounded-xl border transition flex items-center justify-center gap-1.5 cursor-pointer ${
                       aspect === 3 / 4
                         ? 'bg-blue-50 border-blue-600 text-blue-700 font-black shadow-xs'
                         : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
@@ -398,7 +398,7 @@ export default function ItemImageCropModal({
                       <span>Generating card preview...</span>
                     </div>
                   )}
-                  <span className="absolute top-2.5 left-2.5 px-2.5 py-1 bg-slate-900/80 backdrop-blur-md text-white font-black text-[10px] rounded-lg tracking-wider">
+                  <span className="absolute top-2.5 left-2.5 px-2.5 py-1 bg-slate-900/80 backdrop-blur-md text-white font-black text-[11px] rounded-lg tracking-wider">
                     {productCategory}
                   </span>
                 </div>
@@ -408,13 +408,13 @@ export default function ItemImageCropModal({
                   
                   <div className="flex items-center justify-between pt-1">
                     <div className="flex items-baseline gap-0.5">
-                      <span className="text-[10px] font-bold text-slate-400">GH₵</span>
+                      <span className="text-[11px] font-bold text-slate-400">GH₵</span>
                       <span className="text-base font-black text-blue-600">
                         {parseFloat(String(productPrice) || '0').toFixed(2)}
                       </span>
                     </div>
 
-                    <div className="px-3 py-1.5 bg-blue-600 text-white font-extrabold text-[10px] rounded-xl shadow-xs">
+                    <div className="px-3 py-1.5 bg-blue-600 text-white font-extrabold text-[11px] rounded-xl shadow-xs">
                       Buy Now
                     </div>
                   </div>
@@ -429,7 +429,7 @@ export default function ItemImageCropModal({
           <button
             type="button"
             onClick={onClose}
-            className="px-5 py-2.5 bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 font-bold text-xs rounded-xl transition-all cursor-pointer"
+            className="px-5 py-2.5 bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 font-bold text-xs rounded-xl transition cursor-pointer"
           >
             Cancel
           </button>
@@ -439,7 +439,7 @@ export default function ItemImageCropModal({
               <button
                 type="button"
                 onClick={handleGeneratePreview}
-                className="px-4 py-2.5 bg-sky-100 hover:bg-sky-200 text-blue-900 font-extrabold text-xs rounded-xl transition-all flex items-center gap-1.5 cursor-pointer"
+                className="px-4 py-2.5 bg-sky-100 hover:bg-sky-200 text-blue-900 font-extrabold text-xs rounded-xl transition flex items-center gap-1.5 cursor-pointer"
               >
                 <Eye className="w-3.5 h-3.5" />
                 <span>Preview Card</span>
@@ -450,7 +450,7 @@ export default function ItemImageCropModal({
               type="button"
               disabled={isProcessing}
               onClick={handleSave}
-              className="px-6 py-2.5 bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 hover:from-blue-500 hover:to-indigo-500 text-white font-black text-xs rounded-xl shadow-lg shadow-blue-600/30 transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              className="px-6 py-2.5 bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 hover:from-blue-500 hover:to-indigo-500 text-white font-black text-xs rounded-xl shadow-lg shadow-blue-600/30 transition flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
             >
               {isProcessing ? (
                 <span>Processing Crop...</span>

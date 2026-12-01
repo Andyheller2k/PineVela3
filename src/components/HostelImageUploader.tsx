@@ -199,7 +199,7 @@ export default function HostelImageUploader({
                 <button
                   type="button"
                   onClick={() => setIsCropModalOpen(true)}
-                  className="px-3.5 py-1.5 rounded-xl bg-blue-900 hover:bg-blue-800 text-white text-xs font-black shadow-md transition-all flex items-center gap-1.5 cursor-pointer"
+                  className="px-3.5 py-1.5 rounded-xl bg-blue-900 hover:bg-blue-800 text-white text-xs font-black shadow-md transition flex items-center gap-1.5 cursor-pointer"
                   title="Crop and frame exterior image"
                 >
                   <Crop size={14} className="text-sky-300" />
@@ -209,7 +209,7 @@ export default function HostelImageUploader({
                 <button
                   type="button"
                   onClick={() => exteriorInputRef.current?.click()}
-                  className="px-3 py-1.5 rounded-xl bg-white/95 hover:bg-white text-slate-800 text-xs font-bold shadow-md transition-all cursor-pointer"
+                  className="px-3 py-1.5 rounded-xl bg-white/95 hover:bg-white text-slate-800 text-xs font-bold shadow-md transition cursor-pointer"
                 >
                   Replace Photo
                 </button>
@@ -222,7 +222,7 @@ export default function HostelImageUploader({
                     setPendingFile(null);
                     onImageRemoved();
                   }}
-                  className="p-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-md transition-all cursor-pointer"
+                  className="p-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-md transition cursor-pointer"
                   title="Remove exterior photo"
                 >
                   <Trash2 size={16} />
@@ -251,7 +251,7 @@ export default function HostelImageUploader({
               }
             }}
             onClick={() => exteriorInputRef.current?.click()}
-            className={`border-2 border-dashed rounded-2xl p-7 text-center cursor-pointer transition-all ${
+            className={`border-2 border-dashed rounded-2xl p-7 text-center cursor-pointer transition ${
               isDraggingExterior
                 ? 'border-blue-600 bg-blue-50/60 scale-[1.01]'
                 : 'border-slate-300 bg-slate-50/70 hover:bg-slate-100/70 hover:border-blue-400'
@@ -317,7 +317,7 @@ export default function HostelImageUploader({
                 className="w-full h-full object-cover group-hover:scale-105 transition-transform"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
-              <span className="absolute bottom-1.5 left-1.5 text-[10px] font-bold text-white bg-black/50 px-1.5 py-0.5 rounded backdrop-blur-xs">
+              <span className="absolute bottom-1.5 left-1.5 text-[11px] font-bold text-white bg-black/50 px-1.5 py-0.5 rounded backdrop-blur-xs">
                 Photo #{idx + 1}
               </span>
               <button
@@ -343,7 +343,7 @@ export default function HostelImageUploader({
                 }
               }}
               onClick={() => galleryInputRef.current?.click()}
-              className={`aspect-4/3 rounded-xl border-2 border-dashed flex flex-col items-center justify-center p-3 text-center cursor-pointer transition-all ${
+              className={`aspect-4/3 rounded-xl border-2 border-dashed flex flex-col items-center justify-center p-3 text-center cursor-pointer transition ${
                 isDraggingGallery
                   ? 'border-blue-600 bg-blue-50/60'
                   : 'border-slate-300 bg-slate-50/60 hover:bg-blue-50/40 hover:border-blue-400'
@@ -353,7 +353,7 @@ export default function HostelImageUploader({
                 <Plus size={18} />
               </div>
               <span className="text-[11px] font-bold text-slate-700">Add Photo</span>
-              <span className="text-[9px] text-slate-400">({3 - galleryUrls.length} remaining • Max 2MB)</span>
+              <span className="text-[11px] text-slate-400">({3 - galleryUrls.length} remaining • Max 2MB)</span>
             </div>
           )}
         </div>

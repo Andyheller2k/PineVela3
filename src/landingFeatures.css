@@ -226,7 +226,7 @@ html[data-theme] .landing-feature-select:focus-visible {
   .landing-feature-stage { --feature-side: clamp(44px, 13%, 68px); --feature-gap: 7px; height: clamp(19.25rem, 85vw, 23rem); }
   .landing-feature-card:not([data-position="active"]) { border-radius: 13px; }
   .landing-feature-preview { inset-inline: 4px; min-height: 34px; padding-inline: 0; border-radius: 8px; }
-  .landing-feature-preview > span { overflow-wrap: anywhere; font-size: .65rem; }
+  .landing-feature-preview > span { overflow-wrap: anywhere; font-size: .6875rem; }
   .landing-feature-card[data-position="active"] .landing-feature-artwork { inset-block-end: 38px; }
 }
 @media (max-width: 360px) {

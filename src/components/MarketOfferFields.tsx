@@ -1,4 +1,5 @@
 import { MARKET_OFFER_DAYS, MARKET_OFFER_KINDS, marketOfferLabels, type MarketOfferKind } from '../../marketOffers';
+import { optimizeImageDisplayUrl } from '../lib/imageOptimizer';
 import MarketPhotoUpload from './MarketPhotoUpload';
 
 export type MarketOfferDraft = {
@@ -32,7 +33,7 @@ export function offerFieldError(draft: MarketOfferDraft, price: number | undefin
   return null;
 }
 
-export default function MarketOfferFields({ draft, onChange, price, premium, onUpgrade, onBusy, newListing }: {
+export default function MarketOfferFields({ draft, onChange, price, premium, onUpgrade, onBusy, newListing, listingPhoto }: {
   draft: MarketOfferDraft;
   onChange: (changes: Partial<MarketOfferDraft>) => void;
   price?: number;
@@ -40,6 +41,7 @@ export default function MarketOfferFields({ draft, onChange, price, premium, onU
   onUpgrade: () => void;
   onBusy: (busy: boolean) => void;
   newListing?: boolean;
+  listingPhoto?: string;
 }) {
   const minimumRegularPrice = price !== undefined && Number.isFinite(price) ? (Math.round(price * 100) + 1) / 100 : .01;
   return <>
@@ -74,9 +76,12 @@ export default function MarketOfferFields({ draft, onChange, price, premium, onU
       </select>
       <small>This sets how long the card is shown. Your listing keeps the price you set.</small>
     </label>
-    <div className="market-offer-photo-field" data-feedback-field="Offer photograph (required)">
+    {listingPhoto ? <div className="market-offer-photo-field flex items-center gap-3">
+      <img src={optimizeImageDisplayUrl(listingPhoto, 160)} alt="" className="h-16 w-16 shrink-0 rounded-lg object-cover" />
+      <p>Using the listing’s cover photo.</p>
+    </div> : <div className="market-offer-photo-field" data-feedback-field="Offer photograph (required)">
       <MarketPhotoUpload value={draft.photoUrl} label="Offer photograph (required)" onBusyChange={onBusy}
         onChange={photoUrl => onChange({ photoUrl })} />
-    </div>
+    </div>}
   </>;
 }

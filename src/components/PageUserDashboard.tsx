@@ -122,6 +122,7 @@ import SupabaseSellerRegistration from './SupabaseSellerRegistration';
 import UserAvatarSelector,{ renderAvatarGraphic } from './UserAvatarSelector';
 import '../userDashboard.css';
 import '../userAccountApp.css';
+import { preferredScrollBehavior } from '../lib/motionPreference';
 
 export interface PageUserDashboardProps {
   initialTab?: 'home' | 'notifications' | 'options' | 'overview' | 'issues' | 'announcements' | 'settings' | 'register-resident' | 'login-room' | 'digital-market';
@@ -579,7 +580,7 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
         const offsetTop = element.offsetTop - container.offsetTop;
         container.scrollTo({
           top: Math.max(0, offsetTop - 12),
-          behavior: 'smooth'
+          behavior: preferredScrollBehavior()
         });
       }
     }, 60);
@@ -1349,7 +1350,7 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
                     <div className="flex flex-wrap items-center gap-3">
                     <RegistrationStatusButton kind="manager" status={managerStatus} loading={managerRegistration.isPending || checkingManager}
                       error={managerRegistration.isError} onClick={() => void openManagerRegistration()} />
-                    {residenceFeed.query.data && <span className="px-3 py-1 bg-blue-100/70 text-blue-900 border border-blue-200/70 font-black text-xs rounded-full animate-pulse-subtle">
+                    {residenceFeed.query.data && <span className="px-3 py-1 bg-blue-100/70 text-blue-900 border border-blue-200/70 font-black text-xs rounded-full">
                       {filteredHostels.length}{residenceFeed.query.hasNextPage ? '+' : ''} {filteredHostels.length === 1 && !residenceFeed.query.hasNextPage ? 'Residence' : 'Residences'} Found
                     </span>}
                     </div>
@@ -1359,7 +1360,7 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
                     : residenceFeed.query.isError && !residenceFeed.query.data ? <p role="alert">Residences could not load. <button type="button" className="market-text-button" onClick={() => void residenceFeed.query.refetch()}>Try again</button></p>
                     : filteredHostels.length === 0 ? (
                     <div className="p-8 text-center bg-slate-50/60 rounded-2xl border border-dashed border-slate-200 space-y-2">
-                      <Building2 className="w-8 h-8 text-slate-400 mx-auto animate-bounce-subtle" />
+                      <Building2 className="w-8 h-8 text-slate-400 mx-auto" />
                       <div className="text-sm font-bold text-slate-700">No matching residences found</div>
                       <p className="text-xs text-slate-500 font-medium">{residenceSearch.trim() ? 'Try another residence name or area.' : 'Verified residences will appear here when available.'}</p>
                     </div>
@@ -1419,7 +1420,7 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
                     <div className="space-y-1 w-full">
                       <div className="flex items-center justify-between">
                         <h4 className="text-xs font-black text-slate-900">{notif.title}</h4>
-                        <span className="text-[10px] text-slate-400">{notif.date || 'Recently'}</span>
+                        <span className="text-[11px] text-slate-400">{notif.date || 'Recently'}</span>
                       </div>
                       <p className="text-xs text-slate-600 font-medium leading-relaxed">
                         {notif.message}
@@ -1485,7 +1486,7 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
                     <div
                       key={rKey || idx}
                       data-active-room-status=""
-                      className="bg-white/95 border border-blue-200/90 hover:border-blue-400 rounded-3xl p-6 shadow-xl space-y-5 backdrop-blur-md transition-all flex flex-col justify-between"
+                      className="bg-white/95 border border-blue-200/90 hover:border-blue-400 rounded-3xl p-6 shadow-xl space-y-5 backdrop-blur-md transition flex flex-col justify-between"
                     >
                       <div className="space-y-4">
                         <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-4">
@@ -1503,7 +1504,7 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
                             </div>
                           </div>
 
-                          <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-emerald-100 text-emerald-800 border border-emerald-200 rounded-full text-[10px] font-black shrink-0">
+                          <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-emerald-100 text-emerald-800 border border-emerald-200 rounded-full text-[11px] font-black shrink-0">
                             <CheckCircle2 className="w-3 h-3 text-emerald-600" />
                             <span>Active</span>
                           </span>
@@ -1537,26 +1538,26 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
                                 className="inline-flex items-center gap-1 p-1 rounded bg-slate-200 hover:bg-slate-300 text-slate-700 cursor-pointer"
                                 title={clipboard.copiedId === `room:${roomItem.id || roomItem.roomKey}` ? 'Copied' : 'Copy Key'}
                               >
-                                <Copy className="w-3 h-3" />{clipboard.copiedId === `room:${roomItem.id || roomItem.roomKey}` && <span className="text-[10px]">Copied</span>}
+                                <Copy className="w-3 h-3" />{clipboard.copiedId === `room:${roomItem.id || roomItem.roomKey}` && <span className="text-xs">Copied</span>}
                               </button>}
                             </div>
                           </div>
 
                           <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-200/60">
                             <div>
-                              <span className="text-slate-400 block font-medium text-[10px]">Resident Name</span>
+                              <span className="text-slate-400 block font-medium text-[11px]">Resident Name</span>
                               <span className="font-bold text-slate-800">{resName}</span>
                             </div>
                             <div>
-                              <span className="text-slate-400 block font-medium text-[10px]">Phone Number</span>
+                              <span className="text-slate-400 block font-medium text-[11px]">Phone Number</span>
                               <span className="font-bold text-slate-800">{roomItem.assignedStudentPhone || roomItem.phone || 'Not specified'}</span>
                             </div>
                             <div>
-                              <span className="text-slate-400 block font-medium text-[10px]">Resident Email</span>
+                              <span className="text-slate-400 block font-medium text-[11px]">Resident Email</span>
                               <span className="font-bold text-slate-800 truncate block">{roomItem.assignedStudentEmail || roomItem.email || 'Not specified'}</span>
                             </div>
                             <div>
-                              <span className="text-slate-400 block font-medium text-[10px]">Hostel Manager</span>
+                              <span className="text-slate-400 block font-medium text-[11px]">Hostel Manager</span>
                               <span className="font-bold text-slate-800 truncate block">{managerName}{managerPhone ? ` (${managerPhone})` : ''}</span>
                             </div>
                           </div>
@@ -1577,7 +1578,7 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
                             {openDeleteAccountModal('resident','');return;}
 
                           }}
-                          className="px-3 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-xs rounded-xl transition-all flex items-center gap-1.5 cursor-pointer"
+                          className="px-3 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-xs rounded-xl transition flex items-center gap-1.5 cursor-pointer"
                         >
                           <Trash2 className="w-3.5 h-3.5 text-rose-600" />
                           <span>{('Resident room access')}</span>
@@ -1587,7 +1588,7 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
                           <button
                             type="button"
                             onClick={() => setActiveTab('home')}
-                            className="px-3 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs rounded-xl transition-all flex items-center gap-1.5 cursor-pointer"
+                            className="px-3 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs rounded-xl transition flex items-center gap-1.5 cursor-pointer"
                           >
                             <span>Overview</span>
                             <ArrowRight className="w-3.5 h-3.5 text-slate-500" />
@@ -1621,7 +1622,7 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
                     setClaimError(null);
                     setClaimStep(1);
                   }}
-                  className="user-room-key-action pv-primary-action min-w-0 min-h-11 w-full sm:w-auto px-4 sm:px-8 py-3.5 bg-gradient-to-r from-blue-900 to-indigo-900 hover:from-blue-850 hover:to-indigo-850 text-white font-black text-xs rounded-xl shadow-lg shadow-blue-900/20 transition-all inline-flex items-center justify-center gap-2 cursor-pointer"
+                  className="user-room-key-action pv-primary-action min-w-0 min-h-11 w-full sm:w-auto px-4 sm:px-8 py-3.5 bg-gradient-to-r from-blue-900 to-indigo-900 hover:from-blue-850 hover:to-indigo-850 text-white font-black text-xs rounded-xl shadow-lg shadow-blue-900/20 transition inline-flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <ShieldCheck size={16} className="shrink-0" />
                   <span className="user-room-key-label-full min-w-0">Verify Room Key &amp; Start Onboarding</span>
@@ -1689,7 +1690,7 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
                                       <button
                                         type="button"
                                         onClick={() => setViewingOrderMap(order)}
-                                        className="inline-flex items-center gap-1 px-2 py-0.5 bg-blue-100 hover:bg-blue-200 text-blue-800 rounded-md text-[10px] font-extrabold cursor-pointer transition-colors"
+                                        className="inline-flex items-center gap-1 px-2 py-0.5 bg-blue-100 hover:bg-blue-200 text-blue-800 rounded-md text-xs font-extrabold cursor-pointer transition-colors"
                                       >
                                         <Compass className="w-3 h-3 text-blue-700" />
                                         <span>View Map ({order.meetingLatitude.toFixed(3)}, {order.meetingLongitude.toFixed(3)})</span>
@@ -1704,21 +1705,21 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
                                 <div className="w-full sm:w-auto bg-white border border-slate-200 rounded-2xl p-3.5 text-center shadow-xs">
                                   {isBuyer ? (
                                     <div>
-                                      <div className="text-[10px] font-extrabold uppercase text-slate-400">Delivery handover PIN</div>
+                                      <div className="text-[11px] font-extrabold uppercase text-slate-400">Delivery handover PIN</div>
                                       {order.otpPin && order.deliveryPinExpiresAt && Date.parse(order.deliveryPinExpiresAt) > Date.now() ? (
                                         <>
                                           <div className="text-2xl font-black text-blue-700 tracking-widest my-0.5">{order.otpPin}</div>
-                                          <div className="text-[10px] text-slate-500">Expires {new Date(order.deliveryPinExpiresAt).toLocaleString()}</div>
+                                          <div className="text-[11px] text-slate-500">Expires {new Date(order.deliveryPinExpiresAt).toLocaleString()}</div>
                                         </>
                                       ) : <div className="text-xs text-slate-600 my-1">{order.deliveryPinState === 'locked' ? 'PIN locked after failed attempts.' : 'Request a new delivery PIN.'}</div>}
-                                      <div className="text-[10px] text-slate-500 font-medium">Share only after inspecting the delivery.</div>
+                                      <div className="text-[11px] text-slate-500 font-medium">Share only after inspecting the delivery.</div>
                                       <button type="button" disabled={renewingPinOrderId === order.id} onClick={() => handleRenewDeliveryPin(order.id)} className="mt-2 text-xs font-bold text-blue-700 underline disabled:opacity-50">
                                         {renewingPinOrderId === order.id ? 'Renewing…' : 'Get a new PIN'}
                                       </button>
                                     </div>
                                   ) : (
                                     <div className="space-y-2">
-                                      <div className="text-[10px] font-extrabold uppercase text-slate-400">Verify Delivery PIN</div>
+                                      <div className="text-[11px] font-extrabold uppercase text-slate-400">Verify Delivery PIN</div>
                                       <button
                                         type="button"
                                         disabled={order.status === 'Awaiting Seller Confirmation'}
@@ -1726,7 +1727,7 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
                                           setVerifyingOrderTarget(order);
                                           setInputPinValue('');
                                         }}
-                                        className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold text-xs rounded-xl shadow-xs transition-all cursor-pointer"
+                                        className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold text-xs rounded-xl shadow-xs transition cursor-pointer"
                                       >
                                         Verify Buyer PIN & Complete
                                       </button>
@@ -1737,7 +1738,7 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
                                 <div className="w-full sm:w-auto bg-amber-50/80 border border-amber-200 rounded-2xl p-3 text-center shadow-xs shrink-0 min-w-[150px]">
                                   {(order as any).userRating ? (
                                     <div className="space-y-1">
-                                      <div className="text-[9.5px] font-extrabold uppercase text-amber-800">Your Store Rating</div>
+                                      <div className="text-[11px] font-extrabold uppercase text-amber-800">Your Store Rating</div>
                                       <div className="flex items-center justify-center gap-1 text-amber-600 font-black text-sm">
                                         <Star className="w-4 h-4 fill-amber-400 text-amber-500" />
                                         <span>{(order as any).userRating.rating}.0 / 5.0</span>
@@ -1745,18 +1746,18 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
                                       <button
                                         type="button"
                                         onClick={() => handleOpenRatingModal(order)}
-                                        className="text-[10px] text-amber-900 font-bold underline hover:text-amber-950 cursor-pointer"
+                                        className="text-xs text-amber-900 font-bold underline hover:text-amber-950 cursor-pointer"
                                       >
                                         Edit Store Rating
                                       </button>
                                     </div>
                                   ) : (
                                     <div className="space-y-1.5">
-                                      <div className="text-[9.5px] font-extrabold uppercase text-amber-800">Successful Purchase</div>
+                                      <div className="text-[11px] font-extrabold uppercase text-amber-800">Successful Purchase</div>
                                       <button
                                         type="button"
                                         onClick={() => handleOpenRatingModal(order)}
-                                        className="px-3.5 py-1.5 bg-amber-500 hover:bg-amber-600 text-white font-extrabold text-xs rounded-xl shadow-xs transition-all flex items-center gap-1.5 mx-auto cursor-pointer"
+                                        className="px-3.5 py-1.5 bg-amber-500 hover:bg-amber-600 text-white font-extrabold text-xs rounded-xl shadow-xs transition flex items-center gap-1.5 mx-auto cursor-pointer"
                                       >
                                         <Star className="w-3.5 h-3.5 fill-amber-200 text-amber-100" />
                                         <span>Rate Store & Seller</span>
@@ -1787,7 +1788,7 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
                                     <button
                                       type="button"
                                       onClick={() => setViewingOrderMap(order)}
-                                      className="px-3 py-1.5 bg-white hover:bg-amber-100/70 border border-amber-300 text-amber-900 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-2xs"
+                                      className="px-3 py-1.5 bg-white hover:bg-amber-100/70 border border-amber-300 text-amber-900 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-2xs"
                                     >
                                       <Compass className="w-3.5 h-3.5 text-amber-700" />
                                       <span>Inspect on Campus Map</span>
@@ -1797,7 +1798,7 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
                                     type="button"
                                     disabled={confirmingLocationId === order.id}
                                     onClick={() => handleAgreeToMeetupLocation(order.id)}
-                                    className="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-black transition-all flex items-center gap-1.5 cursor-pointer shadow-xs disabled:opacity-50"
+                                    className="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-black transition flex items-center gap-1.5 cursor-pointer shadow-xs disabled:opacity-50"
                                   >
                                     <CheckCircle className="w-3.5 h-3.5" />
                                     <span>{confirmingLocationId === order.id ? 'Confirming...' : 'Agree & Confirm Purchase'}</span>
@@ -1806,7 +1807,7 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
                                     type="button"
                                     disabled={confirmingLocationId === order.id}
                                     onClick={() => handleDeclineMeetupLocation(order.id)}
-                                    className="px-3 py-1.5 bg-rose-100 hover:bg-rose-200 text-rose-800 rounded-xl text-xs font-bold transition-all cursor-pointer disabled:opacity-50"
+                                    className="px-3 py-1.5 bg-rose-100 hover:bg-rose-200 text-rose-800 rounded-xl text-xs font-bold transition cursor-pointer disabled:opacity-50"
                                   >
                                     Decline Spot
                                   </button>
@@ -1817,7 +1818,7 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
                             {isBuyer && order.status === 'Awaiting Seller Confirmation' && (
                               <div className="p-3 bg-blue-50 border border-blue-200 rounded-2xl flex flex-wrap items-center justify-between gap-3">
                                 <div className="flex items-center gap-2">
-                                  <Clock className="w-4 h-4 text-blue-600 animate-spin-slow shrink-0" />
+                                  <Clock className="w-4 h-4 text-blue-600 shrink-0" />
                                   <p className="text-xs text-blue-900 font-semibold">
                                     Map coordinates sent to merchant. Awaiting seller's confirmation on the meetup location before handover.
                                   </p>
@@ -1826,7 +1827,7 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
                                   <button
                                     type="button"
                                     onClick={() => setViewingOrderMap(order)}
-                                    className="px-3 py-1 bg-white hover:bg-blue-100 border border-blue-200 text-blue-700 rounded-lg text-xs font-bold transition-all cursor-pointer"
+                                    className="px-3 py-1 bg-white hover:bg-blue-100 border border-blue-200 text-blue-700 rounded-lg text-xs font-bold transition cursor-pointer"
                                   >
                                     View Pinned Spot
                                   </button>
@@ -1902,7 +1903,7 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
                 <button aria-label="Close dialog"
                   type="button"
                   onClick={() => setShowMerchantStoreLoginModal(false)}
-                  className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center cursor-pointer transition-all"
+                  className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center cursor-pointer transition"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -1971,7 +1972,7 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
                   <button
                     type="submit"
                     disabled={storeLoginLoading}
-                    className="px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-black shadow-lg shadow-blue-600/30 transition-all cursor-pointer disabled:opacity-50 flex items-center gap-1.5"
+                    className="px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-black shadow-lg shadow-blue-600/30 transition cursor-pointer disabled:opacity-50 flex items-center gap-1.5"
                   >
                     <LogIn className="w-4 h-4 text-white" />
                     <span>{storeLoginLoading ? "Validating..." : "Log In to Digital Store"}</span>
@@ -2108,7 +2109,7 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
                     <h3 className="text-base font-black text-slate-900">
                       {isOrderService ? 'Request Campus Service' : 'Request to Buy'}
                     </h3>
-                    <p className="text-[10px] text-slate-500 font-bold">{selectedProdForOrder.title}</p>
+                    <p className="text-[11px] text-slate-500 font-bold">{selectedProdForOrder.title}</p>
                   </div>
                   <button aria-label="Close dialog" type="button" onClick={() => setOrderListingId(null)} className="text-slate-400 hover:text-slate-600 cursor-pointer">
                     <X className="w-5 h-5" />
@@ -2151,7 +2152,7 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
                         onChange={e => setOrderQtyInput(Math.min(isOrderService ? 50 : (selectedProdForOrder.stockQuantity || 1), Math.max(1, Number(e.target.value) || 1)))}
                         className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
                       />
-                      <span className="text-[10px] text-slate-400 font-medium">
+                      <span className="text-[11px] text-slate-400 font-medium">
                         {isOrderService ? 'Open for student bookings' : `Stock: ${selectedProdForOrder.stockQuantity} available`}
                       </span>
                     </div>
@@ -2182,7 +2183,7 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
                       <button
                         type="button"
                         onClick={() => setShowMeetupMapModal(true)}
-                        className="px-2.5 py-1 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded-lg text-[10px] font-bold transition-all flex items-center gap-1 cursor-pointer shadow-2xs"
+                        className="px-2.5 py-1 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded-lg text-xs font-bold transition flex items-center gap-1 cursor-pointer shadow-2xs"
                       >
                         <Compass className="w-3 h-3 text-blue-600" />
                         <span>{buyerChoosesLocation ? (orderMeetupLat ? '📍 Update Map Coordinates' : '🗺️ Select on Campus Map') : '🗺️ View on Map'}</span>
@@ -2208,13 +2209,13 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
                         {buyerChoosesLocation && <button
                           type="button"
                           onClick={() => setShowMeetupMapModal(true)}
-                          className="text-[10px] text-emerald-700 underline font-bold hover:text-emerald-900 cursor-pointer"
+                          className="text-xs text-emerald-700 underline font-bold hover:text-emerald-900 cursor-pointer"
                         >
                           Adjust Pin
                         </button>}
                       </div>
                     ) : (
-                      <p className="text-[10px] text-slate-400 font-medium">{buyerChoosesLocation ? <>Click <strong>"🗺️ Select on Campus Map"</strong> to pin the exact place and transmit coordinates to the provider.</> : 'This provider requires bookings at their pinned service location. You can view it on the map.'}</p>
+                      <p className="text-[11px] text-slate-400 font-medium">{buyerChoosesLocation ? <>Click <strong>"🗺️ Select on Campus Map"</strong> to pin the exact place and transmit coordinates to the provider.</> : 'This provider requires bookings at their pinned service location. You can view it on the map.'}</p>
                     )}
                   </div>
 
@@ -2228,21 +2229,21 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
                       placeholder="Enter your active mobile number"
                       className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
                     />
-                    <p className="text-[10px] text-slate-400 font-medium">Make sure your phone number is correct so the provider can reach you directly.</p>
+                    <p className="text-[11px] text-slate-400 font-medium">Make sure your phone number is correct so the provider can reach you directly.</p>
                   </div>
 
                   <div className={`pt-3 border-t border-slate-100 flex items-center justify-end gap-2 ${isOrderService ? 'lg:col-span-2' : ''}`}>
                     <button
                       type="button"
                       onClick={() => setOrderListingId(null)}
-                      className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-xs rounded-xl transition-all cursor-pointer"
+                      className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-xs rounded-xl transition cursor-pointer"
                     >
                       Cancel
                     </button>
                     <button
                       type="submit"
                       disabled={submittingOrder}
-                      className="px-5 py-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white font-bold text-xs rounded-xl shadow-md transition-all cursor-pointer flex items-center gap-1.5"
+                      className="px-5 py-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white font-bold text-xs rounded-xl shadow-md transition cursor-pointer flex items-center gap-1.5"
                     >
                       {submittingOrder ? 'Submitting Request...' : (isOrderService ? `Confirm ${orderActionVerb}` : 'Initiate Buy Request')}
                       <ChevronRight className="w-3.5 h-3.5" />
@@ -2371,7 +2372,7 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
                   <button
                     type="submit"
                     disabled={pinSubmitting || inputPinValue.length !== 6}
-                    className="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black shadow-lg shadow-emerald-600/20 transition-all cursor-pointer disabled:opacity-50"
+                    className="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black shadow-lg shadow-emerald-600/20 transition cursor-pointer disabled:opacity-50"
                   >
                     {pinSubmitting ? "Verifying..." : "Verify & Complete"}
                   </button>
@@ -2392,12 +2393,12 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
                   </div>
                   <div className="min-w-0">
                     <h4 className="text-xs font-black text-slate-900">My Saved Wishlist</h4>
-                    <p className="text-[10px] text-slate-500">
+                    <p className="text-[11px] text-slate-500">
                       Your saved marketplace products and room gear.
                     </p>
                   </div>
                 </div>
-                <span className="px-2.5 py-1 bg-rose-100 text-rose-800 text-[10px] font-black uppercase rounded-lg">
+                <span className="px-2.5 py-1 bg-rose-100 text-rose-800 text-[11px] font-black uppercase rounded-lg">
                   {wishlist.length} {wishlist.length === 1 ? 'Item' : 'Items'} Saved
                 </span>
               </div>
@@ -2416,7 +2417,7 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
                       setHomeFilterType('market');
                       scrollToSection('home-market-section', 'market');
                     }}
-                    className="px-3.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-[10px] font-bold rounded-lg transition-colors cursor-pointer"
+                    className="px-3.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-lg transition-colors cursor-pointer"
                   >
                     Explore Marketplace
                   </button>
@@ -2430,7 +2431,7 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
                     <div
                       key={product.id}
                       data-market-plan={product.subscriptionPlan || 'default'}
-                      className="market-plan-card bg-white/75 border border-slate-200/60 rounded-3xl overflow-hidden shadow-2xs hover:bg-white/90 hover:border-rose-400 hover:shadow-xs transition-all duration-200 flex flex-col justify-between transform-gpu"
+                      className="market-plan-card bg-white/75 border border-slate-200/60 rounded-3xl overflow-hidden shadow-2xs hover:bg-white/90 hover:border-rose-400 hover:shadow-xs transition duration-200 flex flex-col justify-between transform-gpu"
                     >
                       <div className="relative h-28 bg-slate-900/5 overflow-hidden flex items-center justify-center p-1 shrink-0">
                         <ListingPlanBadge plan={product.subscriptionPlan} />
@@ -2447,21 +2448,21 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
                         >
                           <Heart data-semantic-icon="favorite" className="w-3 h-3" fill="currentColor" strokeWidth={0} />
                         </button>
-                        <div className="absolute bottom-1.5 left-1.5 px-1.5 py-0.5 bg-emerald-600 text-white text-[9px] font-black rounded-md shadow-xs">
+                        <div className="absolute bottom-1.5 left-1.5 px-1.5 py-0.5 bg-emerald-600 text-white text-[11px] font-black rounded-md shadow-xs">
                           GHS {product.price}
                         </div>
                       </div>
                       <div className="p-3 flex-1 flex flex-col justify-between gap-2">
                         <div>
                           <h5 className="text-[11px] font-black text-slate-900 line-clamp-1">{product.title}</h5>
-                          <p className="text-[9px] text-slate-500 line-clamp-1 mt-0.5">{product.storeName}</p>
+                          <p className="text-[11px] text-slate-500 line-clamp-1 mt-0.5">{product.storeName}</p>
                         </div>
                         <button
                           type="button"
                           onClick={() => {
                             openListing(product);
                           }}
-                          className="w-full py-1 bg-rose-50 hover:bg-rose-100 text-rose-700 text-[10px] font-black rounded-lg transition-colors text-center border border-rose-100 cursor-pointer"
+                          className="w-full py-1 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-black rounded-lg transition-colors text-center border border-rose-100 cursor-pointer"
                         >
                           {(product.isService || product.category === 'Services' || (product as any).serviceCategory || product.category?.toLowerCase().includes('service'))
                             ? getServiceActionLabel(product as any)
@@ -2511,10 +2512,10 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
                     {renderAvatarGraphic(currentUser?.avatar, "w-10 h-10 text-xs")}
                     <div>
                       <div className="text-xs font-black text-slate-900">{currentUser?.name || 'PineVela Resident'}</div>
-                      <div className="text-[10px] text-slate-500">{currentUser?.email || 'resident@pinevela.com'}</div>
+                      <div className="text-[11px] text-slate-500">{currentUser?.email || 'resident@pinevela.com'}</div>
                     </div>
                   </div>
-                  <span className="px-2.5 py-1 bg-emerald-100 text-emerald-800 text-[10px] font-black uppercase rounded-lg">Verified Account</span>
+                  <span className="px-2.5 py-1 bg-emerald-100 text-emerald-800 text-[11px] font-black uppercase rounded-lg">Verified Account</span>
                 </div>
 
               </div>
@@ -2564,27 +2565,27 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
                     </div>
                     <div>
                       <h4 className="text-xs font-black text-slate-900">Registered Resident Account</h4>
-                      <p className="text-[10px] text-blue-700 font-bold">
+                      <p className="text-[11px] text-blue-700 font-bold">
                         {roomKeyDetails?.hostelName || registeredAccounts.residentAccount?.hostelName || 'PineVela Student Residence'}
                       </p>
                     </div>
                   </div>
-                  <span className="px-2 py-0.5 bg-emerald-100 text-emerald-800 border border-emerald-200 rounded-full text-[10px] font-black">
+                  <span className="px-2 py-0.5 bg-emerald-100 text-emerald-800 border border-emerald-200 rounded-full text-[11px] font-black">
                     Room Active
                   </span>
                 </div>
 
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs bg-white/70 p-3 rounded-xl border border-blue-100">
                   <div>
-                    <span className="text-slate-400 block text-[10px]">Room & Block</span>
+                    <span className="text-slate-400 block text-[11px]">Room & Block</span>
                     <span className="font-bold text-slate-800">{roomKeyDetails?.blockName || 'Block A'}, Room {roomKeyDetails?.roomNumber || '101'}</span>
                   </div>
                   <div>
-                    <span className="text-slate-400 block text-[10px]">Digital Room Key</span>
+                    <span className="text-slate-400 block text-[11px]">Digital Room Key</span>
                     <span className="font-bold text-slate-800 font-mono text-[11px]">{roomKeyDetails?.roomKey || currentUser?.roomKey}</span>
                   </div>
                   <div>
-                    <span className="text-slate-400 block text-[10px]">Student / Resident ID</span>
+                    <span className="text-slate-400 block text-[11px]">Student / Resident ID</span>
                     <span className="font-bold text-slate-800">{roomKeyDetails?.assignedStudentId || currentUser?.studentId || 'Resident'}</span>
                   </div>
                 </div>
@@ -2593,7 +2594,7 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
                   <button
                     type="button"
                     onClick={() => setActiveTab('login-room')}
-                    className="px-3.5 py-1.5 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 font-bold text-xs rounded-xl transition-all flex items-center gap-1 cursor-pointer"
+                    className="px-3.5 py-1.5 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 font-bold text-xs rounded-xl transition flex items-center gap-1 cursor-pointer"
                   >
                     <KeyRound className="w-3.5 h-3.5" />
                     <span>Manage active room</span>
@@ -2601,7 +2602,7 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
                   <button
                     type="button"
                     onClick={() => openDeleteAccountModal('resident', registeredAccounts.residentAccount?.email || currentUser?.email || '')}
-                    className="px-3.5 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-xs rounded-xl transition-all flex items-center gap-1 cursor-pointer"
+                    className="px-3.5 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-xs rounded-xl transition flex items-center gap-1 cursor-pointer"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                     <span>{('Resident room access')}</span>
@@ -2626,7 +2627,7 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
       {/* ========================================================================= */}
       {showNewIssueModal && (
         <DashboardOverlay aria-label="Report Room Maintenance Issue" onClose={() => setShowNewIssueModal(false)} className="fixed inset-0 bg-slate-950/80 backdrop-blur-xl flex items-center justify-center p-4">
-          <div className="bg-white/95 backdrop-blur-2xl rounded-3xl max-w-xl w-full p-6 sm:p-7 shadow-2xl border border-sky-200/80 space-y-5 animate-in fade-in zoom-in-95 duration-150 max-h-[90vh] overflow-y-auto">
+          <div className="bg-white/95 rounded-3xl max-w-xl w-full p-6 sm:p-7 shadow-2xl border border-sky-200/80 space-y-5 animate-scaleIn max-h-[90vh] overflow-y-auto">
             
             {/* Header */}
             <div className="flex items-start justify-between gap-3 pb-3 border-b border-blue-100">
@@ -2655,19 +2656,19 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
               {/* Readonly Auto-filled Room & Student Details */}
               <div className="p-3.5 bg-blue-50/70 border border-blue-200/80 rounded-2xl grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
                 <div>
-                  <div className="text-[10px] font-bold text-slate-400 uppercase">Student</div>
+                  <div className="text-[11px] font-bold text-slate-400 uppercase">Student</div>
                   <div className="font-bold text-slate-900 truncate">{currentUser?.name || 'Resident'}</div>
                 </div>
                 <div>
-                  <div className="text-[10px] font-bold text-slate-400 uppercase">Student ID</div>
+                  <div className="text-[11px] font-bold text-slate-400 uppercase">Student ID</div>
                   <div className="font-bold text-slate-900 truncate">{currentUser?.studentId || 'STU-2026'}</div>
                 </div>
                 <div>
-                  <div className="text-[10px] font-bold text-slate-400 uppercase">Block</div>
+                  <div className="text-[11px] font-bold text-slate-400 uppercase">Block</div>
                   <div className="font-bold text-slate-900 truncate">{currentUser?.blockName || 'Block A'}</div>
                 </div>
                 <div>
-                  <div className="text-[10px] font-bold text-slate-400 uppercase">Room</div>
+                  <div className="text-[11px] font-bold text-slate-400 uppercase">Room</div>
                   <div className="font-bold text-slate-900 truncate">{currentUser?.roomNumber || 'Room 101'}</div>
                 </div>
               </div>
@@ -2710,7 +2711,7 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
                         key={lvl}
                         type="button"
                         onClick={() => setIssueUrgency(lvl)}
-                        className={`py-2 rounded-xl text-xs font-black transition-all cursor-pointer border ${
+                        className={`py-2 rounded-xl text-xs font-black transition cursor-pointer border ${
                           issueUrgency === lvl
                             ? lvl === 'High'
                               ? 'bg-rose-600 text-white border-rose-600 shadow-xs'
@@ -2749,16 +2750,16 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
                     <Camera className="w-4 h-4 text-blue-600" />
                     <span>Upload Picture Proof & Evidence</span>
                   </label>
-                  <span className="text-[10px] font-bold text-slate-400 uppercase">
+                  <span className="text-[11px] font-bold text-slate-400 uppercase">
                     Max 5MB each
                   </span>
                 </div>
 
                 {/* Upload Button Box */}
-                <label className="border-2 border-dashed border-blue-200 hover:border-blue-400 rounded-xl p-4 flex flex-col items-center justify-center gap-1.5 bg-white cursor-pointer transition-all text-center">
+                <label className="border-2 border-dashed border-blue-200 hover:border-blue-400 rounded-xl p-4 flex flex-col items-center justify-center gap-1.5 bg-white cursor-pointer transition text-center">
                   <Upload className="w-6 h-6 text-blue-600" />
                   <span className="text-xs font-bold text-blue-900">Click or drag photos here</span>
-                  <span className="text-[10px] text-slate-400">Supports JPG, PNG, WEBP</span>
+                  <span className="text-[11px] text-slate-400">Supports JPG, PNG, WEBP</span>
                   <input
                     type="file"
                     accept="image/*"
@@ -2796,7 +2797,7 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
                       key={method}
                       type="button"
                       onClick={() => setIssueContactMethod(method)}
-                      className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+                      className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer ${
                         issueContactMethod === method
                           ? 'bg-blue-50 text-blue-900 border-blue-300 ring-1 ring-blue-300'
                           : 'bg-white text-slate-600 border-slate-200'
@@ -2814,14 +2815,14 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
                   type="button"
                   onClick={() => setShowNewIssueModal(false)}
                   disabled={submittingIssue}
-                  className="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 font-bold text-xs hover:bg-slate-50 transition-all cursor-pointer"
+                  className="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 font-bold text-xs hover:bg-slate-50 transition cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={submittingIssue || !issueTitle.trim() || !issueDescription.trim()}
-                  className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 hover:from-blue-700 hover:to-indigo-800 text-white font-black text-xs shadow-md shadow-blue-600/30 transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50"
+                  className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 hover:from-blue-700 hover:to-indigo-800 text-white font-black text-xs shadow-md shadow-blue-600/30 transition flex items-center gap-2 cursor-pointer disabled:opacity-50"
                 >
                   {submittingIssue ? (
                     <>
@@ -2846,7 +2847,7 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
       {/* ========================================================================= */}
       {selectedIssueForConfirm && (
         <DashboardOverlay aria-label="Verify & Confirm Resolution" onClose={() => setSelectedIssueForConfirm(null)} className="fixed inset-0 bg-slate-950/80 backdrop-blur-xl flex items-center justify-center p-4">
-          <div className="bg-white/95 backdrop-blur-2xl rounded-3xl max-w-lg w-full p-6 sm:p-7 shadow-2xl border border-emerald-200 space-y-5 animate-in fade-in zoom-in-95 duration-150">
+          <div className="bg-white/95 rounded-3xl max-w-lg w-full p-6 sm:p-7 shadow-2xl border border-emerald-200 space-y-5 animate-scaleIn">
             <div className="flex items-start justify-between gap-3 pb-3 border-b border-emerald-100">
               <div className="flex items-start gap-3">
                 <div className="w-11 h-11 rounded-2xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-md shadow-emerald-600/30">
@@ -2907,7 +2908,7 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
                 type="button"
                 disabled={submittingConfirm}
                 onClick={() => handleConfirmResolution(false)}
-                className="px-4 py-2.5 rounded-xl border border-rose-300 text-rose-700 hover:bg-rose-50 font-bold text-xs transition-all cursor-pointer"
+                className="px-4 py-2.5 rounded-xl border border-rose-300 text-rose-700 hover:bg-rose-50 font-bold text-xs transition cursor-pointer"
               >
                 Issue Still Persists
               </button>
@@ -2915,7 +2916,7 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
                 type="button"
                 disabled={submittingConfirm}
                 onClick={() => handleConfirmResolution(true)}
-                className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs shadow-md shadow-emerald-600/30 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs shadow-md shadow-emerald-600/30 transition flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 {submittingConfirm ? (
                   <RefreshCw className="w-4 h-4 animate-spin" />
@@ -2945,7 +2946,7 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
       {/* MODAL: RESET REGISTERED ACCOUNT PASSWORD */}
       {/* ========================================================================= */}
       {showResetPasswordModal && registeredAccounts.residentAccount?.active && (
-        <DashboardOverlay aria-label={registeredAccounts.residentAccount.residentPinLogin?'Reset room PIN':'Resident account security'} onClose={() => setShowResetPasswordModal(false)} className="fixed inset-0 bg-slate-950/80 backdrop-blur-xl flex items-center justify-center p-4 animate-in fade-in duration-150">
+        <DashboardOverlay aria-label={registeredAccounts.residentAccount.residentPinLogin?'Reset room PIN':'Resident account security'} onClose={() => setShowResetPasswordModal(false)} className="fixed inset-0 bg-slate-950/80 backdrop-blur-xl flex items-center justify-center p-4 animate-overlayIn">
           <div data-popup-card="" className="bg-white rounded-3xl min-w-0 max-w-md w-full max-h-[calc(100dvh-2rem)] overflow-y-auto p-6 sm:p-7 shadow-2xl border border-slate-200 space-y-5">
             <div className="flex min-w-0 items-start justify-between gap-3 pb-3 border-b border-slate-100">
               <div className="flex min-w-0 flex-1 items-start gap-3">
@@ -2985,7 +2986,7 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
       {/* MODAL: DELETE REGISTERED ACCOUNT (ALLOWS RE-REGISTRATION) */}
       {/* ========================================================================= */}
       {showDeleteAccountModal && (
-        <DashboardOverlay aria-label="Delete Registered Account" onClose={() => setShowDeleteAccountModal(false)} className="fixed inset-0 bg-slate-950/80 backdrop-blur-xl flex items-center justify-center p-4 animate-in fade-in duration-150">
+        <DashboardOverlay aria-label="Delete Registered Account" onClose={() => setShowDeleteAccountModal(false)} className="fixed inset-0 bg-slate-950/80 backdrop-blur-xl flex items-center justify-center p-4 animate-overlayIn">
           <div className="bg-white rounded-3xl max-w-md w-full p-6 sm:p-7 shadow-2xl border border-rose-200 space-y-5">
             <div className="flex items-start justify-between gap-3 pb-3 border-b border-rose-100">
               <div className="flex items-start gap-3">
@@ -3055,14 +3056,14 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
                 <button
                   type="button"
                   onClick={() => setShowDeleteAccountModal(false)}
-                  className="py-2.5 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold text-xs rounded-xl transition-all cursor-pointer"
+                  className="py-2.5 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold text-xs rounded-xl transition cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={deletingAccount}
-                  className="py-2.5 px-4 bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-xs rounded-xl shadow-md transition-all cursor-pointer flex items-center justify-center gap-1.5 disabled:opacity-50"
+                  className="py-2.5 px-4 bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-xs rounded-xl shadow-md transition cursor-pointer flex items-center justify-center gap-1.5 disabled:opacity-50"
                 >
                   {deletingAccount ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
                   <span>Delete & Restart</span>
@@ -3085,7 +3086,7 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
             <img src={zoomedImage} alt="Zoomed Proof" className="w-full h-full object-contain max-h-[85vh]" />
             <button aria-label="Close dialog"
               onClick={() => setZoomedImage(null)}
-              className="absolute top-3 right-3 bg-black/60 hover:bg-black text-white p-2 rounded-full cursor-pointer transition-all"
+              className="absolute top-3 right-3 bg-black/60 hover:bg-black text-white p-2 rounded-full cursor-pointer transition"
             >
               <X className="w-5 h-5" />
             </button>
@@ -3097,7 +3098,7 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
       {/* ========================================================================= */}
       {showSignoutConfirmModal && (
         <DashboardOverlay aria-label="Sign Out Confirmation" onClose={() => setShowSignoutConfirmModal(false)} className="pv-signout-overlay fixed inset-0 bg-slate-950/80 backdrop-blur-xl flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-sm w-full p-6 text-center space-y-5 border border-slate-100 shadow-2xl animate-in fade-in zoom-in-95 duration-150">
+          <div className="bg-white rounded-3xl max-w-sm w-full p-6 text-center space-y-5 border border-slate-100 shadow-2xl animate-scaleIn">
             <div className="w-16 h-16 rounded-2xl bg-amber-50 border border-amber-200/60 flex items-center justify-center shadow-xs mx-auto">
               <PineLogo size={36} hideText={true} />
             </div>
@@ -3114,7 +3115,7 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
                 type="button"
                 onClick={() => setShowSignoutConfirmModal(false)}
                 data-signout-action="cancel"
-                className="py-2.5 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold text-xs rounded-xl transition-all cursor-pointer"
+                className="py-2.5 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold text-xs rounded-xl transition cursor-pointer"
               >
                 Cancel
               </button>
@@ -3126,7 +3127,7 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
                   navigate('/login');
                 }}
                 data-signout-action="confirm"
-                className="py-2.5 px-4 bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-xs rounded-xl shadow-md shadow-rose-600/20 transition-all cursor-pointer"
+                className="py-2.5 px-4 bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-xs rounded-xl shadow-md shadow-rose-600/20 transition cursor-pointer"
               >
                 Sign Out
               </button>
@@ -3176,7 +3177,7 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
               />
               <div>
                 <div className="text-xs font-black text-slate-900">{ratingOrderTarget.productTitle}</div>
-                <div className="text-[10px] text-amber-800 font-semibold">
+                <div className="text-[11px] text-amber-800 font-semibold">
                   Purchased on {new Date(ratingOrderTarget.createdAt).toLocaleDateString()}
                 </div>
               </div>
@@ -3240,7 +3241,7 @@ export default function PageUserDashboard({ initialTab, initialMarketMode }: Pag
                 type="button"
                 disabled={isSubmittingRating}
                 onClick={handleSubmitStoreRating}
-                className="px-5 py-2 bg-amber-500 hover:bg-amber-600 disabled:opacity-50 text-white font-extrabold text-xs rounded-xl shadow-md transition-all flex items-center gap-1.5 cursor-pointer"
+                className="px-5 py-2 bg-amber-500 hover:bg-amber-600 disabled:opacity-50 text-white font-extrabold text-xs rounded-xl shadow-md transition flex items-center gap-1.5 cursor-pointer"
               >
                 <Star className="w-3.5 h-3.5 fill-white text-white" />
                 <span>{isSubmittingRating ? 'Submitting...' : 'Submit Store Rating'}</span>

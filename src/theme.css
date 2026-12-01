@@ -307,7 +307,8 @@ html[data-theme="dark"] .mobile-bottom-nav:not([data-curved-navigation]) button[
   content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 35;
   border: 2px solid #f9d572; box-shadow: inset 0 0 9px #ffd46b70;
   background: linear-gradient(120deg, transparent 28%, #fff6bc66 48%, transparent 68%) 180% 0 / 300% 100%;
-  animation: pine-gold-shine 7s ease-in-out infinite;
+  /* Two passes, then still: a grid of pro cards does not repaint forever. */
+  animation: pine-gold-shine 7s ease-in-out 2;
   mask-image: linear-gradient(#000,#000), linear-gradient(#000,#000); mask-clip: border-box, content-box; mask-composite: exclude;
   padding: 2px;
 }
@@ -315,7 +316,7 @@ html[data-theme="dark"] .mobile-bottom-nav:not([data-curved-navigation]) button[
   position: absolute; top: 2rem; left: .5rem; z-index: 20;
   display: inline-flex; align-items: center; gap: .25rem;
   padding: .2rem .4rem; border: 1px solid #ffe5a0; border-radius: 999px;
-  background: linear-gradient(135deg, #fff1ad, #f2bd3b 55%, #db951d); color: #593500; font-size: 8px; font-weight: 800;
+  background: linear-gradient(135deg, #fff1ad, #f2bd3b 55%, #db951d); color: #593500; font-size: 11px; font-weight: 800;
   box-shadow: 0 0 7px #ffdd78b3, 0 0 15px #edb93766; pointer-events: none;
 }
 .pinevela-listing-star svg { fill: #fbd05d; color: #875714; filter: drop-shadow(0 0 3px #fff0ab); }

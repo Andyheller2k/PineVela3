@@ -22,7 +22,7 @@ export default function ResidenceDetails({ hostel, onClose, onActivate, publicMo
   return (
     <DashboardOverlay aria-label="Hostel Accommodation Details" onClose={() => onClose()} className="fixed inset-0 bg-slate-950/80 backdrop-blur-xl flex items-center justify-center p-4">
       <Panel {...slideProps} inert={publicMotion && !isPresent}
-        className={`bg-white rounded-3xl max-w-xl w-full max-h-[90vh] overflow-y-auto border border-slate-100 shadow-2xl${publicMotion ? '' : ' animate-in fade-in zoom-in-95 duration-150'}`}>
+        className={`bg-white rounded-3xl max-w-xl w-full max-h-[90vh] overflow-y-auto border border-slate-100 shadow-2xl${publicMotion ? '' : ' animate-scaleIn'}`}>
         
         {/* Gallery header */}
         {(() => {
@@ -32,10 +32,10 @@ export default function ResidenceDetails({ hostel, onClose, onActivate, publicMo
           return (
             <div className="space-y-2 p-4 bg-slate-900 rounded-t-3xl">
               <div className="relative h-56 w-full rounded-2xl overflow-hidden bg-slate-800 border border-slate-700">
-                {displayImg ? <img src={displayImg} alt={hostel.name} referrerPolicy="no-referrer" className="w-full h-full object-cover transition-all" /> : <div className="h-full flex flex-col items-center justify-center gap-2 text-slate-300"><Building2 size={32} /><span className="text-xs">No residence photos uploaded</span></div>}
+                {displayImg ? <img src={displayImg} alt={hostel.name} referrerPolicy="no-referrer" className="w-full h-full object-cover transition" /> : <div className="h-full flex flex-col items-center justify-center gap-2 text-slate-300"><Building2 size={32} /><span className="text-xs">No residence photos uploaded</span></div>}
                 <button aria-label="Close dialog"
                   onClick={() => onClose()}
-                  className="absolute top-3 right-3 bg-black/70 hover:bg-black text-white p-2 rounded-full cursor-pointer transition-all border border-white/20"
+                  className="absolute top-3 right-3 bg-black/70 hover:bg-black text-white p-2 rounded-full cursor-pointer transition border border-white/20"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -47,7 +47,7 @@ export default function ResidenceDetails({ hostel, onClose, onActivate, publicMo
                     <button
                       key={gIdx}
                       onClick={() => setActiveImage(gUrl)}
-                      className={`relative w-16 h-12 rounded-xl overflow-hidden border-2 shrink-0 cursor-pointer transition-all ${
+                      className={`relative w-16 h-12 rounded-xl overflow-hidden border-2 shrink-0 cursor-pointer transition ${
                         displayImg === gUrl ? 'border-amber-400 ring-2 ring-amber-400/30 scale-105' : 'border-slate-700 opacity-60 hover:opacity-100'
                       }`}
                     >
@@ -63,7 +63,7 @@ export default function ResidenceDetails({ hostel, onClose, onActivate, publicMo
         <div className="p-6 space-y-4">
           <div>
             <div className="flex items-center gap-2">
-              <span className="text-[10px] font-black uppercase tracking-wider text-blue-800 bg-blue-50 px-2.5 py-0.5 rounded-md border border-blue-200">
+              <span className="text-[11px] font-black uppercase tracking-wider text-blue-800 bg-blue-50 px-2.5 py-0.5 rounded-md border border-blue-200">
                 {hostel?.hostelType || hostel?.wing || 'Student Residence'}
               </span>
             </div>
@@ -86,7 +86,7 @@ export default function ResidenceDetails({ hostel, onClose, onActivate, publicMo
               {hostel.managerName ? hostel.managerName.substring(0, 2).toUpperCase() : 'PV'}
             </div>
             <div className="text-xs">
-              <span className="text-[10px] font-bold uppercase text-slate-400 block">{contact.label}</span>
+              <span className="text-[11px] font-bold uppercase text-slate-400 block">{contact.label}</span>
               <p className="font-black text-slate-900">{contact.value}</p>
               {secondaryContact && <p className="text-[11px] text-slate-600 font-semibold">{secondaryContact}</p>}
             </div>
@@ -96,13 +96,13 @@ export default function ResidenceDetails({ hostel, onClose, onActivate, publicMo
           <div className="flex items-center gap-3 pt-2">
             <button
               onClick={() => onClose()}
-              className="px-4 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold text-xs rounded-2xl transition-all cursor-pointer"
+              className="px-4 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold text-xs rounded-2xl transition cursor-pointer"
             >
               Close
             </button>
             <button
               onClick={() => onActivate(hostel)}
-              className="flex-1 py-3 px-4 bg-blue-900 hover:bg-blue-800 text-white font-black text-xs rounded-2xl shadow-md transition-all cursor-pointer flex items-center justify-center gap-2"
+              className="flex-1 py-3 px-4 bg-blue-900 hover:bg-blue-800 text-white font-black text-xs rounded-2xl shadow-md transition cursor-pointer flex items-center justify-center gap-2"
             >
               <Key className="w-4 h-4 text-amber-300" />
               <span>Activate Digital Key</span>

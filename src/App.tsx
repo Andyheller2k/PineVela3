@@ -15,7 +15,7 @@ import PageDeviceNotification,{DevicePushContinuation,PageDeviceNotificationSett
 import { PlatformAccessBoundary,PlatformSettingsProvider } from './context/PlatformSettingsContext';
 import { queryClient,setupRealtimeQuerySync } from './lib/queryClient';
 
-import { AnimatePresence,motion,useReducedMotion } from 'motion/react';
+import { AnimatePresence,MotionConfig,motion,useReducedMotion } from 'motion/react';
 import AccountAccessNotice from './components/AccountAccessNotice';
 import RouteSkeleton from './components/RouteSkeleton';
 import ThemeEnvironment from './components/ThemeEnvironment';
@@ -380,6 +380,9 @@ function AppContent() {
 export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
+      {/* Every motion component follows the system reduced-motion setting:
+          movement and scaling are skipped, while fades and colors remain. */}
+      <MotionConfig reducedMotion="user">
       <AuthProvider>
         <HashRouter>
           <ThemeProvider>
@@ -411,6 +414,7 @@ export default function App() {
           </ThemeProvider>
         </HashRouter>
       </AuthProvider>
+      </MotionConfig>
     </QueryClientProvider>
   );
 }

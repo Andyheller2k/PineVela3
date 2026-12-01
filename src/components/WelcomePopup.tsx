@@ -4,7 +4,7 @@ import PineLogo from './PineLogo';
 
 export default function WelcomePopup({onClose}: {onClose: () => void}) {
   return <DashboardOverlay data-pv-onboarding aria-label="Welcome to PineVela" onClose={onClose} className="pv-welcome-overlay fixed inset-0 backdrop-blur-sm flex items-center justify-center p-4">
-    <div className="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl border border-blue-100 space-y-6 animate-in fade-in zoom-in-95 duration-200">
+    <div className="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl border border-blue-100 space-y-6 animate-scaleIn">
       <div className="flex items-start justify-between gap-3">
         <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-700 flex items-center justify-center shrink-0 shadow-lg shadow-blue-600/30">
           <PineLogo size={42} hideText />
@@ -19,7 +19,7 @@ export default function WelcomePopup({onClose}: {onClose: () => void}) {
         <p className="text-sm text-slate-600 leading-relaxed font-medium">You can also use this account to apply to become a merchant or a hostel manager.</p>
       </div>
       <div className="pt-4 border-t border-slate-100 flex items-center justify-end">
-        <button type="button" onClick={onClose} className="px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-black text-sm shadow-md transition-all cursor-pointer">Got It, Let's Go!</button>
+        <button type="button" onClick={onClose} className="px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-black text-sm shadow-md transition cursor-pointer">Got It, Let's Go!</button>
       </div>
     </div>
   </DashboardOverlay>;

@@ -383,12 +383,12 @@ export default function PageStaffDashboard() {
         <div className="flex items-center gap-2">
           <PineLogo size={24} hideText />
           <div>
-            <h1 className="text-xs font-black tracking-tight text-blue-950 leading-tight"><PineWordmark /></h1><p className="text-[10px] text-slate-500">Staff</p>
+            <h1 className="text-xs font-black tracking-tight text-blue-950 leading-tight"><PineWordmark /></h1><p className="text-[11px] text-slate-500">Staff</p>
           </div>
         </div>
         <div className="flex items-center gap-3">
           <HelpLink compact className="!px-2" />
-          <button onClick={() => setShowLogoutConfirm(true)} className="flex items-center gap-1.5 px-2 py-1.5 text-[10px] font-bold text-rose-600 hover:bg-rose-50 rounded-lg" title="Sign Out">
+          <button onClick={() => setShowLogoutConfirm(true)} className="flex items-center gap-1.5 px-2 py-1.5 text-xs font-bold text-rose-600 hover:bg-rose-50 rounded-lg" title="Sign Out">
             <LogOutIcon className="w-4 h-4" />
             <span>Sign Out</span>
           </button>
@@ -433,7 +433,7 @@ export default function PageStaffDashboard() {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-200/60">
           <div>
             <div className="flex items-center gap-2">
-              <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 bg-emerald-100 text-emerald-900 rounded-md border border-emerald-200">
+              <span className="text-[11px] font-black uppercase tracking-wider px-2.5 py-0.5 bg-emerald-100 text-emerald-900 rounded-md border border-emerald-200">
                 Staff Console
               </span>
               {employment && <span className="text-xs text-blue-900 font-semibold">Hostel: {employment.hostelName}</span>}
@@ -449,7 +449,7 @@ export default function PageStaffDashboard() {
             <button
               onClick={loadData}
               disabled={loading}
-              className="p-2.5 bg-white border border-slate-200 text-slate-700 hover:text-blue-900 rounded-xl shadow-xs hover:shadow transition-all cursor-pointer"
+              className="p-2.5 bg-white border border-slate-200 text-slate-700 hover:text-blue-900 rounded-xl shadow-xs hover:shadow transition cursor-pointer"
               title="Refresh console state"
             >
               <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
@@ -496,7 +496,7 @@ export default function PageStaffDashboard() {
                     <div
                       key={n.id}
                       data-notification-id={n.id}
-                      className={`p-5 bg-sky-50/55 backdrop-blur-xl border rounded-2xl shadow-xs transition-all space-y-2 ${
+                      className={`p-5 bg-sky-50/55 backdrop-blur-xl border rounded-2xl shadow-xs transition space-y-2 ${
                         isSuccess ? 'border-emerald-200 bg-emerald-50/30' : isWarning ? 'border-rose-200 bg-rose-50/20' : 'border-slate-200'
                       }`}
                     >
@@ -509,7 +509,7 @@ export default function PageStaffDashboard() {
                           </div>
                           <div>
                             <h4 className="text-sm font-black text-slate-900">{n.title}</h4>
-                            <span className="text-[10px] text-slate-400 font-semibold">{n.date || 'Today'}</span>
+                            <span className="text-[11px] text-slate-400 font-semibold">{n.date || 'Today'}</span>
                           </div>
                         </div>
                       </div>
@@ -559,7 +559,7 @@ export default function PageStaffDashboard() {
                 </div>
                 <div className="space-y-1">
                   <h4 className="text-xs font-bold text-slate-900">Profile Picture</h4>
-                  <p className="text-[10px] text-slate-500">{('Your saved photo appears on the manager roster.')}</p>
+                  <p className="text-[11px] text-slate-500">{('Your saved photo appears on the manager roster.')}</p>
                   {false}
                 </div>
               </div>
@@ -628,7 +628,7 @@ export default function PageStaffDashboard() {
                 <button
                   type="submit"
                   disabled={savingSettings}
-                  className="px-6 py-2.5 bg-blue-900 hover:bg-blue-800 text-white text-xs font-bold rounded-xl shadow-md transition-all cursor-pointer flex items-center gap-2 disabled:opacity-50"
+                  className="px-6 py-2.5 bg-blue-900 hover:bg-blue-800 text-white text-xs font-bold rounded-xl shadow-md transition cursor-pointer flex items-center gap-2 disabled:opacity-50"
                 >
                   {savingSettings ? (
                     <>
@@ -691,7 +691,7 @@ export default function PageStaffDashboard() {
                 }
 
                 return (
-                  <div key={issue.id} className="p-5 sm:p-6 bg-sky-50/55 backdrop-blur-xl border border-white/80 rounded-3xl shadow-xs hover:shadow-md transition-all space-y-4">
+                  <div key={issue.id} className="p-5 sm:p-6 bg-sky-50/55 backdrop-blur-xl border border-white/80 rounded-3xl shadow-xs hover:shadow-md transition space-y-4">
                     
                     {/* Urgencies, High-Contrast Status Badge & Deadline Countdown */}
                     <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
@@ -704,17 +704,17 @@ export default function PageStaffDashboard() {
                         }`}>
                           ● {isTaskCompleted ? 'Complete' : issue.status}
                         </span>
-                        <span className={`text-[10px] font-black px-2.5 py-1 rounded-lg ${
+                        <span className={`text-[11px] font-black px-2.5 py-1 rounded-lg ${
                           issue.urgency === 'Emergency' ? 'bg-rose-600 text-white' :
                           issue.urgency === 'High' ? 'bg-orange-600 text-white' :
                           'bg-slate-700 text-white'
                         }`}>
                           {issue.urgency} Urgency
                         </span>
-                        <span className="text-[10px] font-bold text-slate-700 bg-slate-100 px-2.5 py-1 rounded-lg border border-slate-200">
+                        <span className="text-[11px] font-bold text-slate-700 bg-slate-100 px-2.5 py-1 rounded-lg border border-slate-200">
                           {issue.category}
                         </span>
-                        <span className="text-[10px] font-bold text-blue-900 bg-blue-100 px-2.5 py-1 rounded-lg border border-blue-200">
+                        <span className="text-[11px] font-bold text-blue-900 bg-blue-100 px-2.5 py-1 rounded-lg border border-blue-200">
                           Room {issue.roomNumber}
                         </span>
                       </div>
@@ -731,10 +731,10 @@ export default function PageStaffDashboard() {
                         </div>
                       ) : (
                         <div className="flex items-center gap-2 bg-slate-900 text-white px-3.5 py-1.5 rounded-xl shadow-sm border border-slate-700">
-                          <Clock className="w-3.5 h-3.5 text-amber-300 animate-pulse" />
+                          <Clock className="w-3.5 h-3.5 text-amber-300 animate-pulse-attention" />
                           <div className="text-right">
-                            <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider block">Deadline Countdown:</span>
-                            <span className={`text-xs font-black ${isOverdue ? 'text-rose-400 animate-pulse' : 'text-amber-300'}`}>
+                            <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">Deadline Countdown:</span>
+                            <span className={`text-xs font-black ${isOverdue ? 'text-rose-400 animate-pulse-attention' : 'text-amber-300'}`}>
                               {countdownText}
                             </span>
                           </div>
@@ -751,14 +751,14 @@ export default function PageStaffDashboard() {
                     {/* Photos attached by Student */}
                     {issue.photos && issue.photos.length > 0 && (
                       <div className="space-y-1.5">
-                        <span className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider">Student Proof Attachments ({issue.photos.length}):</span>
+                        <span className="block text-[11px] font-bold text-slate-400 uppercase tracking-wider">Student Proof Attachments ({issue.photos.length}):</span>
                         <div className="flex gap-2 flex-wrap">
                           {issue.photos.map((photo: string, index: number) => (
                             <img role="button" tabIndex={0} aria-label="View reported issue photograph" onKeyDown={activateOnKeyboard}
                               key={index}
                               src={photo}
                               alt="Student proof"
-                              className="w-16 h-16 object-cover rounded-xl border border-slate-200 cursor-zoom-in hover:opacity-85 transition-all"
+                              className="w-16 h-16 object-cover rounded-xl border border-slate-200 cursor-zoom-in hover:opacity-85 transition"
                               onClick={() => setZoomedImage(photo)}
                             />
                           ))}
@@ -770,15 +770,15 @@ export default function PageStaffDashboard() {
                     {issue.deadline && (
                       <div className="p-3 bg-slate-50 border border-slate-200 rounded-2xl flex flex-wrap items-center justify-between gap-3">
                         <div className="text-xs">
-                          <span className="text-slate-400 font-bold block uppercase text-[9px] tracking-wider">Assigned SLA Deadline:</span>
+                          <span className="text-slate-400 font-bold block uppercase text-[11px] tracking-wider">Assigned SLA Deadline:</span>
                           <span className="font-bold text-slate-800">{new Date(issue.deadline).toLocaleString()}</span>
                         </div>
                         {isOverdue ? (
-                          <span className="text-[10px] font-black bg-rose-100 text-rose-800 border border-rose-200 px-3 py-1 rounded-full animate-pulse">
+                          <span className="text-[11px] font-black bg-rose-100 text-rose-800 border border-rose-200 px-3 py-1 rounded-full animate-pulse-attention">
                             ⚠️ SLA EXCEEDED (DELAY PENALTY ACTIVE)
                           </span>
                         ) : (
-                          <span className="text-[10px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-full">
+                          <span className="text-[11px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-full">
                             ✓ SLA Safe Limit active
                           </span>
                         )}
@@ -788,12 +788,12 @@ export default function PageStaffDashboard() {
                     {/* Pending Request Badges */}
                     <div className="flex flex-wrap gap-2">
                       {issue.staffDeclineRequested && (
-                        <span className="text-[10px] bg-rose-50 text-rose-800 border border-rose-200 px-3 py-1 rounded-full font-bold">
+                        <span className="text-[11px] bg-rose-50 text-rose-800 border border-rose-200 px-3 py-1 rounded-full font-bold">
                           🕒 Decline requested - awaiting manager reassignment
                         </span>
                       )}
                       {!issue.withdrawn && issue.rescheduleRequested && (
-                        <span className="text-[10px] bg-amber-50 text-amber-800 border border-amber-200 px-3 py-1 rounded-full font-bold">
+                        <span className="text-[11px] bg-amber-50 text-amber-800 border border-amber-200 px-3 py-1 rounded-full font-bold">
                           🕒 SLA Timeframe Extension pending manager approval
                         </span>
                       )}
@@ -808,7 +808,7 @@ export default function PageStaffDashboard() {
                             onClick={() => handleAcceptAssignment(issue.id)}
                             disabled={Boolean(pendingMaintenance)}
                             aria-busy={pendingMaintenance === issue.id}
-                            className="flex-1 py-3 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow-md transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                            className="flex-1 py-3 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow-md transition flex items-center justify-center gap-1.5 cursor-pointer"
                           >
                             <Check className="w-4 h-4" />
                             <span>{pendingMaintenance === issue.id ? 'Saving…' : 'Acknowledge & Set In Progress'}</span>
@@ -817,7 +817,7 @@ export default function PageStaffDashboard() {
                           <button
                             onClick={() => { setMaintenanceError(''); setDeclineReason(''); setShowDeclineModal(issue); }}
                             disabled={Boolean(pendingMaintenance)}
-                            className="py-3 px-4 bg-slate-100 hover:bg-rose-50 hover:text-rose-700 text-slate-700 font-bold text-xs rounded-xl transition-all cursor-pointer"
+                            className="py-3 px-4 bg-slate-100 hover:bg-rose-50 hover:text-rose-700 text-slate-700 font-bold text-xs rounded-xl transition cursor-pointer"
                           >
                             Decline Work Order
                           </button>
@@ -830,7 +830,7 @@ export default function PageStaffDashboard() {
                           <button
                             onClick={() => { setMaintenanceError(''); setCompletionNotes(''); setCompletionPhoto(''); setShowCompleteModal(issue); }}
                             disabled={Boolean(pendingMaintenance)}
-                            className="flex-1 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-md transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                            className="flex-1 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-md transition flex items-center justify-center gap-1.5 cursor-pointer"
                           >
                             <CheckCircle2 className="w-4.5 h-4.5" />
                             <span>{issue.requiresResidentSignoff ? 'Mark Resolved (Awaiting Sign-off)' : 'Mark repair complete'}</span>
@@ -839,7 +839,7 @@ export default function PageStaffDashboard() {
                             <button
                               onClick={() => { setMaintenanceError(''); setRescheduleReason(''); setShowRescheduleModal(issue); }}
                               disabled={Boolean(pendingMaintenance)}
-                              className="py-3 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl transition-all cursor-pointer"
+                              className="py-3 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl transition cursor-pointer"
                             >
                               Request SLA Extension
                             </button>
@@ -856,7 +856,7 @@ export default function PageStaffDashboard() {
                               <span>{issue.withdrawn ? 'Recorded repair submission · Withdrawn' : issue.closedByManager ? 'Work order closed' : issue.studentConfirmed ? 'Repair confirmed by resident' : (!issue.requiresResidentSignoff) ? 'Repair completed · Awaiting management closure' : 'Repair submitted · Awaiting resident sign-off'}</span>
                             </span>
                             {issue.staffCompletedAt && (
-                              <span className="text-[10px] text-emerald-700 font-semibold">
+                              <span className="text-[11px] text-emerald-700 font-semibold">
                                 {new Date(issue.staffCompletedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                               </span>
                             )}
@@ -868,7 +868,7 @@ export default function PageStaffDashboard() {
                           )}
                           {issue.staffCompletionPhoto && (
                             <div className="flex items-center gap-2 pt-1">
-                              <span className="text-[10px] font-bold text-slate-500">Submitted Proof:</span>
+                              <span className="text-[11px] font-bold text-slate-500">Submitted Proof:</span>
                               <img role="button" tabIndex={0} aria-label="View repair completion photograph" onKeyDown={activateOnKeyboard}
                                 src={issue.staffCompletionPhoto} 
                                 alt="Resolution Proof" 
@@ -894,7 +894,7 @@ export default function PageStaffDashboard() {
       {/* Decline Dialog Modal */}
       {showDeclineModal && (
         <DashboardOverlay aria-label="Decline Work Order Assignment" onClose={() => { if (!maintenanceRequest.current) setShowDeclineModal(null); }} className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 z-55 animate-fadeIn">
-          <div data-popup-card className="bg-blue-50/90 backdrop-blur-xl rounded-3xl p-6 md:p-8 max-w-md w-full shadow-2xl border border-slate-200/80 space-y-5">
+          <div data-popup-card className="bg-blue-50/90 rounded-3xl p-6 md:p-8 max-w-md w-full shadow-2xl border border-slate-200/80 space-y-5">
             <div className="flex justify-between items-center border-b pb-3 border-slate-100">
               <h3 className="text-sm font-black text-slate-900">Decline Work Order Assignment</h3>
               <button aria-label="Close dialog" disabled={Boolean(pendingMaintenance)} onClick={() => setShowDeclineModal(null)} className="text-slate-400 hover:text-slate-600">
@@ -906,7 +906,7 @@ export default function PageStaffDashboard() {
                 State why you cannot attend to this issue at this time. The manager will be instantly notified to reassign the repair.
               </p>
               <div>
-                <label className="block text-[10px] font-bold text-slate-600 mb-1">REASON FOR DECLINING <span className="text-rose-500">*</span></label>
+                <label className="block text-[11px] font-bold text-slate-600 mb-1">REASON FOR DECLINING <span className="text-rose-500">*</span></label>
                 <textarea aria-label="REASON FOR DECLINING"
                   value={declineReason}
                   onChange={(e) => { setDeclineReason(e.target.value); setMaintenanceError(''); }}
@@ -937,7 +937,7 @@ export default function PageStaffDashboard() {
       {/* Reschedule/SLA Extension Modal */}
       {showRescheduleModal && (
         <DashboardOverlay aria-label="Request SLA Timeframe Extension" onClose={() => { if (!maintenanceRequest.current) setShowRescheduleModal(null); }} className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 z-55 animate-fadeIn">
-          <div data-popup-card className="bg-blue-50/90 backdrop-blur-xl rounded-3xl p-6 md:p-8 max-w-md w-full shadow-2xl border border-slate-200/80 space-y-5">
+          <div data-popup-card className="bg-blue-50/90 rounded-3xl p-6 md:p-8 max-w-md w-full shadow-2xl border border-slate-200/80 space-y-5">
             <div className="flex justify-between items-center border-b pb-3 border-slate-100">
               <h3 className="text-sm font-black text-slate-900">Request SLA Timeframe Extension</h3>
               <button aria-label="Close dialog" disabled={Boolean(pendingMaintenance)} onClick={() => setShowRescheduleModal(null)} className="text-slate-400 hover:text-slate-600">
@@ -950,7 +950,7 @@ export default function PageStaffDashboard() {
               </p>
               <div className="grid grid-cols-1 gap-3">
                 <div>
-                  <label className="block text-[10px] font-bold text-slate-600 mb-1">REQUESTED TIME LIMIT</label>
+                  <label className="block text-[11px] font-bold text-slate-600 mb-1">REQUESTED TIME LIMIT</label>
                   <select aria-label="REQUESTED TIME LIMIT"
                     value={rescheduleTimeframe}
                     disabled={Boolean(pendingMaintenance)}
@@ -966,7 +966,7 @@ export default function PageStaffDashboard() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-[10px] font-bold text-slate-600 mb-1">REASON FOR EXTENSION <span className="text-rose-500">*</span></label>
+                  <label className="block text-[11px] font-bold text-slate-600 mb-1">REASON FOR EXTENSION <span className="text-rose-500">*</span></label>
                   <textarea aria-label="REASON FOR EXTENSION"
                     value={rescheduleReason}
                     onChange={(e) => { setRescheduleReason(e.target.value); setMaintenanceError(''); }}
@@ -998,7 +998,7 @@ export default function PageStaffDashboard() {
       {/* Completion Signoff Modal with Image attachment upload */}
       {showCompleteModal && (
         <DashboardOverlay aria-label="Submit Repair Resolution Details" onClose={() => { if (!maintenanceRequest.current) setShowCompleteModal(null); }} className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 z-55 animate-fadeIn">
-          <div data-popup-card className="bg-blue-50/90 backdrop-blur-xl rounded-3xl p-6 md:p-8 max-w-md w-full shadow-2xl border border-slate-200/80 space-y-5">
+          <div data-popup-card className="bg-blue-50/90 rounded-3xl p-6 md:p-8 max-w-md w-full shadow-2xl border border-slate-200/80 space-y-5">
             <div className="flex justify-between items-center border-b pb-3 border-slate-100">
               <h3 className="text-sm font-black text-slate-900">Submit Repair Resolution Details</h3>
               <button aria-label="Close dialog" disabled={isSubmittingComplete} onClick={() => setShowCompleteModal(null)} className="text-slate-400 hover:text-slate-600">
@@ -1013,7 +1013,7 @@ export default function PageStaffDashboard() {
               </p>
               
               <div>
-                <label className="block text-[10px] font-bold text-slate-600 mb-1">COMPLETION REMARKS <span className="text-rose-500">*</span></label>
+                <label className="block text-[11px] font-bold text-slate-600 mb-1">COMPLETION REMARKS <span className="text-rose-500">*</span></label>
                 <textarea aria-label="COMPLETION REMARKS"
                   value={completionNotes}
                   onChange={(e) => { setCompletionNotes(e.target.value); setMaintenanceError(''); }}
@@ -1030,11 +1030,11 @@ export default function PageStaffDashboard() {
               </div>
 
               <div>
-                <label className="block text-[10px] font-bold text-slate-600 mb-1">RESOLUTION PICTURE PROOF (OPTIONAL)</label>
+                <label className="block text-[11px] font-bold text-slate-600 mb-1">RESOLUTION PICTURE PROOF (OPTIONAL)</label>
                 <div className="flex items-center gap-3">
-                  <label className="flex-1 flex flex-col items-center justify-center px-4 py-4 bg-slate-50 border border-dashed border-slate-300 rounded-2xl cursor-pointer hover:bg-slate-100/70 transition-all">
+                  <label className="flex-1 flex flex-col items-center justify-center px-4 py-4 bg-slate-50 border border-dashed border-slate-300 rounded-2xl cursor-pointer hover:bg-slate-100/70 transition">
                     <Camera className="w-5 h-5 text-slate-400 mb-1" />
-                    <span className="text-[10px] font-bold text-slate-500">Upload Action Proof</span>
+                    <span className="text-[11px] font-bold text-slate-500">Upload Action Proof</span>
                     <input 
                       type="file" 
                       accept="image/*" 
@@ -1107,7 +1107,7 @@ export default function PageStaffDashboard() {
             />
             <button aria-label="Close dialog"
               onClick={() => setZoomedImage(null)}
-              className="absolute top-6 right-6 p-2 bg-white/10 hover:bg-white/20 text-white rounded-full transition-all"
+              className="absolute top-6 right-6 p-2 bg-white/10 hover:bg-white/20 text-white rounded-full transition"
             >
               <X className="w-6 h-6" />
             </button>

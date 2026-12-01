@@ -115,7 +115,7 @@ export default function FAQAccordion() {
         <div className="border-l-4 border-emerald-600 pl-4 py-1">
           <h4 className="text-lg font-black text-slate-900 tracking-tight flex items-center gap-2">
             Student Digital Marketplace
-            <span className="text-[10px] uppercase font-black px-2 py-0.5 bg-emerald-100 text-emerald-800 rounded-full border border-emerald-200">
+            <span className="text-[11px] uppercase font-black px-2 py-0.5 bg-emerald-100 text-emerald-800 rounded-full border border-emerald-200">
               Campus Trade
             </span>
           </h4>

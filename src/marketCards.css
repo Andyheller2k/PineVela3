@@ -63,6 +63,107 @@
   margin-block-start: 0;
 }
 
+/* Shopping cards give the photograph most of the space. Seller stock cards
+   keep their inventory controls and dimensions. */
+.market-plan-card.market-product-card[data-market-surface] {
+  height: auto;
+  min-height: 0;
+}
+
+.market-plan-card.market-product-card[data-market-surface] .market-card-thumbnail {
+  height: auto;
+  aspect-ratio: 1;
+  padding: 0;
+}
+
+.market-plan-card.market-product-card[data-market-surface] .market-card-price {
+  bottom: 6px;
+  left: 6px;
+  max-width: calc(100% - 54px);
+  padding: 2px 5px;
+  border-radius: 5px;
+  background-color: #047857;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.market-card-discount {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  aspect-ratio: 1;
+  border: 1px solid #ffe799;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #fff3ad, #ffcf39 58%, #ecaa1c);
+  color: #352100;
+  box-shadow: 0 2px 5px rgb(48 33 5 / .25);
+  font-size: 11px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  pointer-events: none;
+}
+
+.market-product-card[data-discounted] .pinevela-listing-star {
+  top: 6px;
+  right: 6px;
+  left: auto;
+}
+
+.market-plan-card.market-product-card[data-market-surface][data-discounted] .market-card-price {
+  display: grid;
+  gap: 1px;
+  border: 1px solid var(--market-sale-edge, #ccdcd8);
+  background: var(--market-sale-surface, #fff);
+  color: var(--market-sale-green, #047857);
+  line-height: 1.15;
+}
+
+.market-product-card[data-discounted] .market-card-price del {
+  color: var(--market-sale-red, #b42318);
+  font-size: .875em;
+  text-decoration: line-through;
+}
+
+html[data-theme="dark"] .market-product-card[data-discounted] {
+  --market-sale-edge: #436562;
+  --market-sale-surface: #122c29;
+  --market-sale-green: #85edbd;
+  --market-sale-red: #ffa29f;
+}
+
+.market-plan-card.market-product-card[data-market-surface] .market-card-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 8px;
+}
+
+.market-plan-card.market-product-card[data-market-surface] .market-card-copy > * { margin: 0; }
+.market-plan-card.market-product-card[data-market-surface] .market-card-title {
+  order: -1;
+  font-size: clamp(.8125rem, .79rem + .1vw, .9375rem);
+  line-height: 1.25;
+  -webkit-line-clamp: 2;
+}
+.market-plan-card.market-product-card[data-market-surface] .market-card-university {
+  color: var(--pv-muted);
+  font-size: 11px;
+  line-height: 1.25;
+}
+.market-plan-card.market-product-card[data-market-surface] .market-card-footer {
+  padding: 2px 8px 4px;
+}
+
 /* Services retain their existing two, three and four-column widths. */
 .market-catalog-grid > [data-market-kind="service"] {
   flex: 0 0 calc((100% - var(--market-card-gap)) / 2);
@@ -104,7 +205,7 @@
 }
 
 .market-inventory-card .market-inventory-stock > div:first-child {
-  font-size: 10px;
+  font-size: 11px;
 }
 
 .market-inventory-card .market-inventory-stock button {
@@ -119,7 +220,7 @@
 
 .market-inventory-card .market-inventory-stock > div:last-child > span {
   width: 20px;
-  font-size: 10px;
+  font-size: 11px;
 }
 
 .market-inventory-card .market-inventory-actions {
@@ -129,13 +230,13 @@
 
 .market-inventory-card .market-inventory-actions > span {
   padding-inline: 4px;
-  font-size: 8px;
+  font-size: 11px;
 }
 
 .market-inventory-card .market-inventory-actions button {
   gap: 2px;
   padding-inline: 0;
-  font-size: 10px;
+  font-size: 11px;
 }
 
 @media (min-width: 640px) {
@@ -207,7 +308,7 @@
     overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
     font-size: 12px; line-height: 1.4; padding: 2px 5px;
   }
-  :is(.market-catalog-grid, .seller-services-grid) [data-listing-id] .market-card-service-tag { top: 5px; left: 5px; max-width: calc(100% - 10px); font-size: 9px; gap: 3px; padding: 2px 4px; }
+  :is(.market-catalog-grid, .seller-services-grid) [data-listing-id] .market-card-service-tag { top: 5px; left: 5px; max-width: calc(100% - 10px); font-size: 11px; gap: 3px; padding: 2px 4px; }
   .market-card-service-tag > span:last-child { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   :is(.market-catalog-grid, .market-inventory-grid) [data-listing-id] .market-card-footer { padding: 5px 7px; margin: 0; }
   .market-catalog-grid .market-card-footer { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px; }
@@ -230,7 +331,7 @@
   .seller-service-mobile-detail { display: block; }
   .seller-service-mobile-reviews { display: flex; align-items: center; gap: 5px; min-height: 44px; }
   .seller-service-card .seller-service-availability { top: auto; bottom: 6px; left: auto; right: 5px; width: auto; }
-  .seller-service-availability > div { padding: 2px 4px; font-size: 10px; }
+  .seller-service-availability > div { padding: 2px 4px; font-size: 11px; }
   .seller-service-status-full { display: none; }
   .seller-service-status-compact { display: inline; }
   .seller-service-availability > span { display: none; }

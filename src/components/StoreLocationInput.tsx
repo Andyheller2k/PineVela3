@@ -57,7 +57,7 @@ export default function StoreLocationInput({value,onChange,error}:{value:string;
       <p id={`${id}-help`} role="status" className="text-[11px] text-slate-500">{busy?'Finding locations…':unavailable?'Suggestions are unavailable. You can type the address or select a map pin.':'Choose a suggestion, enter an address, or select a map pin.'}</p>
       <button type="button" onClick={()=>setOpenMap(true)} className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-blue-200 px-3 py-2 text-xs font-bold text-blue-800"><MapPin size={15} />Select on map</button>
     </div>
-    <p className="text-[10px] text-slate-500">Place suggestions: <a href="https://photon.komoot.io/" target="_blank" rel="noreferrer" className="underline">Photon</a> / <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" className="underline">© OpenStreetMap contributors</a></p>
+    <p className="text-[11px] text-slate-500">Place suggestions: <a href="https://photon.komoot.io/" target="_blank" rel="noreferrer" className="underline">Photon</a> / <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" className="underline">© OpenStreetMap contributors</a></p>
     {openMap&&<DashboardOverlay data-market-dialog data-pv-onboarding aria-label="Choose your store location" onClose={()=>setOpenMap(false)} className="fixed inset-0 flex items-center justify-center bg-slate-950/70 p-3 backdrop-blur-sm">
       <div className="max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-3xl">
         <CampusMeetupMapPicker latitude={point?.latitude} longitude={point?.longitude} initialLocationName={value}

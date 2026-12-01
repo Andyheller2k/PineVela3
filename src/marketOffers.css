@@ -71,8 +71,8 @@ html[data-theme="dark"] .market-offer-card {
 .market-offer-copy h3 { margin: 0; font-size: clamp(.875rem, 1.65vw, 1.2rem); font-weight: 850; line-height: 1.18; }
 .market-offer-copy p { margin: 0; color: var(--pv-muted); font-size: .74rem; line-height: 1.35; }
 .market-offer-kicker { display: flex; max-width: 100%; align-items: center; gap: 6px; }
-.market-offer-label { flex-shrink: 0; padding: 2px 7px; border-radius: 999px; background: var(--pv-action-gradient); color: var(--pv-on-action); font-size: .67rem; font-weight: 800; line-height: 1.4; }
-.market-offer-store { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--pv-muted); font-size: .67rem; font-weight: 600; }
+.market-offer-label { flex-shrink: 0; padding: 2px 7px; border-radius: 999px; background: var(--pv-action-gradient); color: var(--pv-on-action); font-size: .6875rem; font-weight: 800; line-height: 1.4; }
+.market-offer-store { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--pv-muted); font-size: .6875rem; font-weight: 600; }
 .market-offer-price { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 7px; color: var(--pv-selection); }
 .market-offer-price strong { font-size: clamp(.975rem, 2vw, 1.24rem); line-height: 1.2; }
 .market-offer-price del { color: var(--pv-muted); font-size: .72rem; }

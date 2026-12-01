@@ -375,7 +375,7 @@ function OfficerWorkspace() {
                   setActiveTab('inspections');
                   setActiveInspection(null);
                 }}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
                   activeTab === 'inspections'
                     ? 'bg-white text-blue-900 shadow-xs border border-slate-200/60'
                     : 'text-slate-600 hover:text-slate-900'
@@ -383,7 +383,7 @@ function OfficerWorkspace() {
               >
                 <ClipboardList className="w-3.5 h-3.5" />
                 <span className="hidden sm:inline">Inspections</span>
-                <span className="px-1.5 py-0.2 bg-blue-100 text-blue-900 rounded-full text-[10px] font-black">
+                <span className="px-1.5 py-0.2 bg-blue-100 text-blue-900 rounded-full text-xs font-black">
                   {inspections.length}
                 </span>
               </button>
@@ -391,7 +391,7 @@ function OfficerWorkspace() {
               <button
                 type="button"
                 data-page-tabs aria-current={activeTab === 'options' ? 'page' : undefined} onClick={() => setActiveTab('options')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
                   activeTab === 'options'
                     ? 'bg-white text-blue-900 shadow-xs border border-slate-200/60'
                     : 'text-slate-600 hover:text-slate-900'
@@ -411,14 +411,14 @@ function OfficerWorkspace() {
               {renderAvatarGraphic(officerSession.avatar, "w-8 h-8 text-xs")}
               <div className="hidden md:flex flex-col text-right">
                 <span className="text-xs font-bold text-slate-900 truncate max-w-[120px]">{officerSession.name}</span>
-                <span className="text-[10px] text-blue-700 font-mono font-bold">{officerSession.officerId || officerSession.id}</span>
+                <span className="text-[11px] text-blue-700 font-mono font-bold">{officerSession.officerId || officerSession.id}</span>
               </div>
             </div>
 
             <HelpLink compact className="!px-2" />
             <button
               onClick={() => setShowSignoutConfirm(true)}
-              className="flex items-center gap-1.5 text-xs font-bold text-rose-600 hover:text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 px-3 py-1.5 rounded-xl transition-all shadow-xs cursor-pointer"
+              className="flex items-center gap-1.5 text-xs font-bold text-rose-600 hover:text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 px-3 py-1.5 rounded-xl transition shadow-xs cursor-pointer"
               title="Sign Out"
             >
               <LogOut className="w-3.5 h-3.5" />
@@ -454,7 +454,7 @@ function OfficerWorkspace() {
                     <button
                       type="button"
                       onClick={() => setActiveTab('inspections')}
-                      className="px-4 py-2 bg-blue-900 hover:bg-blue-800 text-white rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 shadow-xs cursor-pointer"
+                      className="px-4 py-2 bg-blue-900 hover:bg-blue-800 text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-xs cursor-pointer"
                     >
                       <ClipboardList className="w-3.5 h-3.5" />
                       <span>Return to Inspections Queue</span>
@@ -469,7 +469,7 @@ function OfficerWorkspace() {
                     <div className="space-y-0.5">
                       <div className="flex items-center gap-2">
                         <h4 className="text-base font-black text-slate-900">{officerSession.name}</h4>
-                        <span className="px-2 py-0.5 bg-blue-100 text-blue-900 border border-blue-200 text-[10px] font-black rounded-full uppercase">
+                        <span className="px-2 py-0.5 bg-blue-100 text-blue-900 border border-blue-200 text-[11px] font-black rounded-full uppercase">
                           {officerSession.officerId || 'Field Officer'}
                         </span>
                       </div>
@@ -500,7 +500,7 @@ function OfficerWorkspace() {
                     <div>
                       <div className="flex items-center gap-2">
                         <h3 className="text-lg font-black text-slate-900">{officerSession.name}</h3>
-                        <span className="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 text-[10px] font-extrabold uppercase tracking-wider flex items-center gap-1">
+                        <span className="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 text-[11px] font-extrabold uppercase tracking-wider flex items-center gap-1">
                           <BadgeCheck className="w-3 h-3" />
                           Active Officer
                         </span>
@@ -523,7 +523,7 @@ function OfficerWorkspace() {
                   <div className="flex items-center gap-3 w-full md:w-auto justify-between md:justify-end border-t md:border-t-0 pt-3 md:pt-0 border-slate-100">
                     <button
                       onClick={() => setActiveTab('options')}
-                      className="flex items-center gap-1.5 text-xs font-bold text-slate-700 hover:text-blue-900 bg-slate-100 hover:bg-slate-200/80 px-3.5 py-2 rounded-xl transition-all shadow-xs cursor-pointer"
+                      className="flex items-center gap-1.5 text-xs font-bold text-slate-700 hover:text-blue-900 bg-slate-100 hover:bg-slate-200/80 px-3.5 py-2 rounded-xl transition shadow-xs cursor-pointer"
                     >
                       <Settings className="w-3.5 h-3.5" />
                       <span>Change Picture</span>
@@ -531,7 +531,7 @@ function OfficerWorkspace() {
                     <button
                       disabled={isLoadingInspections}
                       onClick={fetchMyInspections}
-                      className="flex items-center gap-2 text-xs font-bold text-slate-700 hover:text-blue-900 bg-slate-100 hover:bg-slate-200/80 px-3.5 py-2 rounded-xl transition-all shadow-xs cursor-pointer"
+                      className="flex items-center gap-2 text-xs font-bold text-slate-700 hover:text-blue-900 bg-slate-100 hover:bg-slate-200/80 px-3.5 py-2 rounded-xl transition shadow-xs cursor-pointer"
                     >
                       <RefreshCw className={`w-3.5 h-3.5 ${isLoadingInspections ? 'animate-spin' : ''}`} />
                       <span>Refresh Queue</span>
@@ -624,7 +624,7 @@ function OfficerWorkspace() {
                     </h4>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                      <label className="flex items-start gap-3 p-3.5 rounded-2xl bg-slate-50 border border-slate-200 hover:border-blue-300 cursor-pointer transition-all">
+                      <label className="flex items-start gap-3 p-3.5 rounded-2xl bg-slate-50 border border-slate-200 hover:border-blue-300 cursor-pointer transition">
                         <input
                           type="checkbox"
                           checked={checklist.residenceExists}
@@ -637,7 +637,7 @@ function OfficerWorkspace() {
                         </div>
                       </label>
 
-                      <label className="flex items-start gap-3 p-3.5 rounded-2xl bg-slate-50 border border-slate-200 hover:border-blue-300 cursor-pointer transition-all">
+                      <label className="flex items-start gap-3 p-3.5 rounded-2xl bg-slate-50 border border-slate-200 hover:border-blue-300 cursor-pointer transition">
                         <input
                           type="checkbox"
                           checked={checklist.managerConnected}
@@ -650,7 +650,7 @@ function OfficerWorkspace() {
                         </div>
                       </label>
 
-                      <label className="flex items-start gap-3 p-3.5 rounded-2xl bg-slate-50 border border-slate-200 hover:border-blue-300 cursor-pointer transition-all">
+                      <label className="flex items-start gap-3 p-3.5 rounded-2xl bg-slate-50 border border-slate-200 hover:border-blue-300 cursor-pointer transition">
                         <input
                           type="checkbox"
                           checked={checklist.basicPropertyInfoVerified}
@@ -663,7 +663,7 @@ function OfficerWorkspace() {
                         </div>
                       </label>
 
-                      <label className="flex items-start gap-3 p-3.5 rounded-2xl bg-slate-50 border border-slate-200 hover:border-blue-300 cursor-pointer transition-all">
+                      <label className="flex items-start gap-3 p-3.5 rounded-2xl bg-slate-50 border border-slate-200 hover:border-blue-300 cursor-pointer transition">
                         <input
                           type="checkbox"
                           checked={checklist.managerAuthorityConfirmed}
@@ -676,7 +676,7 @@ function OfficerWorkspace() {
                         </div>
                       </label>
 
-                      <label className="flex items-start gap-3 p-3.5 rounded-2xl bg-slate-50 border border-slate-200 hover:border-blue-300 cursor-pointer transition-all">
+                      <label className="flex items-start gap-3 p-3.5 rounded-2xl bg-slate-50 border border-slate-200 hover:border-blue-300 cursor-pointer transition">
                         <input
                           type="checkbox"
                           checked={checklist.generalLegitimacyConfirmed}
@@ -689,7 +689,7 @@ function OfficerWorkspace() {
                         </div>
                       </label>
 
-                      <label className="flex items-start gap-3 p-3.5 rounded-2xl bg-slate-50 border border-slate-200 hover:border-blue-300 cursor-pointer transition-all">
+                      <label className="flex items-start gap-3 p-3.5 rounded-2xl bg-slate-50 border border-slate-200 hover:border-blue-300 cursor-pointer transition">
                         <input
                           type="checkbox"
                           checked={checklist.safetyHabitableCompliance}
@@ -719,7 +719,7 @@ function OfficerWorkspace() {
                         </p>
                       </div>
                       {photos.length > 0 && (
-                        <span className="px-2.5 py-1 rounded-full text-[10px] font-black uppercase bg-emerald-100 text-emerald-800 border border-emerald-300 w-fit">
+                        <span className="px-2.5 py-1 rounded-full text-[11px] font-black uppercase bg-emerald-100 text-emerald-800 border border-emerald-300 w-fit">
                           {photos.length} Photo{photos.length === 1 ? '' : 's'} Ready
                         </span>
                       )}
@@ -747,7 +747,7 @@ function OfficerWorkspace() {
                     <div className="p-4 rounded-2xl bg-white border border-slate-200/90 shadow-sm space-y-3">
                       {/* Preset Tag Chips */}
                       <div>
-                        <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 block mb-1.5">
+                        <span className="text-[11px] font-black uppercase tracking-wider text-slate-400 block mb-1.5">
                           Quick Evidence Category Tag (Select or type below):
                         </span>
                         <div className="flex flex-wrap gap-1.5">
@@ -766,7 +766,7 @@ function OfficerWorkspace() {
                                 setSelectedPhotoTag(tag);
                                 setNewPhotoTitle(tag);
                               }}
-                              className={`px-2.5 py-1 rounded-lg text-[10.5px] font-bold transition-all cursor-pointer border ${
+                              className={`px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer border ${
                                 selectedPhotoTag === tag
                                   ? 'bg-blue-900 text-white border-blue-900 shadow-xs'
                                   : 'bg-slate-50 hover:bg-slate-100 text-slate-600 border-slate-200'
@@ -794,7 +794,7 @@ function OfficerWorkspace() {
                             type="button"
                             disabled={isCompressingPhoto}
                             onClick={() => cameraInputRef.current?.click()}
-                            className="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-blue-900 hover:bg-blue-950 text-white text-xs font-black flex items-center justify-center gap-2 shadow-sm transition-all cursor-pointer active:scale-95 disabled:opacity-50"
+                            className="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-blue-900 hover:bg-blue-950 text-white text-xs font-black flex items-center justify-center gap-2 shadow-sm transition cursor-pointer active:scale-95 disabled:opacity-50"
                           >
                             <Camera className="w-4 h-4 text-emerald-400" />
                             <span>Take Photo</span>
@@ -805,7 +805,7 @@ function OfficerWorkspace() {
                             type="button"
                             disabled={isCompressingPhoto}
                             onClick={() => fileInputRef.current?.click()}
-                            className="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 text-xs font-bold flex items-center justify-center gap-2 transition-all cursor-pointer active:scale-95 disabled:opacity-50"
+                            className="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 text-xs font-bold flex items-center justify-center gap-2 transition cursor-pointer active:scale-95 disabled:opacity-50"
                           >
                             <Upload className="w-4 h-4 text-blue-700" />
                             <span>Upload Files</span>
@@ -861,7 +861,7 @@ function OfficerWorkspace() {
                             </div>
                             <div className="flex items-center justify-between gap-1 text-[11px]">
                               <span className="font-bold text-slate-900 truncate" title={p.title}>{p.title}</span>
-                              <span className="text-[10px] text-slate-400 font-mono shrink-0">
+                              <span className="text-[11px] text-slate-400 font-mono shrink-0">
                                 {new Date(p.capturedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                               </span>
                             </div>
@@ -883,7 +883,7 @@ function OfficerWorkspace() {
                         value={observations}
                         onChange={(e) => { setObservations(e.target.value); setFieldErrors(prev => ({ ...prev, observations: "" })); }}
                         placeholder="Describe your in-person visit: Did you meet the manager? How does the building look? Are utilities functional? What did you physically inspect?"
-                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white transition-all resize-none font-medium"
+                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white transition resize-none font-medium"
                       />
                       {fieldErrors.observations && <p className="mt-1.5 text-[11px] font-semibold text-rose-600" role="alert">{fieldErrors.observations}</p>}
                     </div>
@@ -935,7 +935,7 @@ function OfficerWorkspace() {
                     <button
                       type="submit"
                       disabled={isSubmittingReport || isCompressingPhoto || isCapturingGps}
-                      className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-blue-900 to-indigo-900 hover:from-blue-850 hover:to-indigo-850 text-white font-black text-xs flex items-center gap-2 shadow-lg shadow-blue-900/20 disabled:opacity-50 transition-all cursor-pointer"
+                      className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-blue-900 to-indigo-900 hover:from-blue-850 hover:to-indigo-850 text-white font-black text-xs flex items-center gap-2 shadow-lg shadow-blue-900/20 disabled:opacity-50 transition cursor-pointer"
                     >
                       {isSubmittingReport ? (
                         <>
@@ -987,7 +987,7 @@ function OfficerWorkspace() {
                           <button
                             type="button"
                             onClick={() => setInspectionFilter('all')}
-                            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
                               inspectionFilter === 'all'
                                 ? 'bg-white text-blue-900 shadow-xs border border-slate-200/60'
                                 : 'text-slate-600 hover:text-slate-900'
@@ -998,28 +998,28 @@ function OfficerWorkspace() {
                           <button
                             type="button"
                             onClick={() => setInspectionFilter('pending')}
-                            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+                            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer flex items-center gap-1.5 ${
                               inspectionFilter === 'pending'
                                 ? 'bg-amber-600 text-white shadow-xs'
                                 : 'text-slate-600 hover:text-slate-900'
                             }`}
                           >
                             <span>Pending Visits</span>
-                            <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${inspectionFilter === 'pending' ? 'bg-white/25 text-white' : 'bg-amber-100 text-amber-800'}`}>
+                            <span className={`text-xs px-1.5 py-0.2 rounded-full ${inspectionFilter === 'pending' ? 'bg-white/25 text-white' : 'bg-amber-100 text-amber-800'}`}>
                               {pendingCount}
                             </span>
                           </button>
                           <button
                             type="button"
                             onClick={() => setInspectionFilter('submitted')}
-                            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+                            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer flex items-center gap-1.5 ${
                               inspectionFilter === 'submitted'
                                 ? 'bg-emerald-700 text-white shadow-xs'
                                 : 'text-slate-600 hover:text-slate-900'
                             }`}
                           >
                             <span>Submitted History</span>
-                            <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${inspectionFilter === 'submitted' ? 'bg-white/25 text-white' : 'bg-emerald-100 text-emerald-800 font-black'}`}>
+                            <span className={`text-xs px-1.5 py-0.2 rounded-full ${inspectionFilter === 'submitted' ? 'bg-white/25 text-white' : 'bg-emerald-100 text-emerald-800 font-black'}`}>
                               {submittedCount}
                             </span>
                           </button>
@@ -1059,23 +1059,23 @@ function OfficerWorkspace() {
                             return (
                               <div
                                 key={item.id}
-                                className={`bg-white/90 backdrop-blur-xl border rounded-3xl p-5 shadow-md space-y-3 transition-all flex flex-col justify-between ${
+                                className={`bg-white/90 backdrop-blur-xl border rounded-3xl p-5 shadow-md space-y-3 transition flex flex-col justify-between ${
                                   isCompleted ? 'border-emerald-200/90 hover:border-emerald-400 hover:shadow-lg' : 'border-slate-200/80 hover:border-blue-300 hover:shadow-lg'
                                 }`}
                               >
                                 <div className="space-y-2.5">
                                   <div className="flex items-center justify-between gap-2">
                                     <div className="flex items-center gap-1.5">
-                                      <span className="font-mono text-[10px] text-blue-900 bg-blue-50 px-2 py-0.5 rounded-md border border-blue-100 uppercase tracking-wider font-bold">
+                                      <span className="font-mono text-[11px] text-blue-900 bg-blue-50 px-2 py-0.5 rounded-md border border-blue-100 uppercase tracking-wider font-bold">
                                         {item.id}
                                       </span>
                                       {item.priority === 'urgent' && (
-                                        <span className="text-[9px] uppercase font-black px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 border border-rose-200">
+                                        <span className="text-[11px] uppercase font-black px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 border border-rose-200">
                                           Urgent
                                         </span>
                                       )}
                                     </div>
-                                    <span className={`text-[10px] uppercase font-extrabold px-2.5 py-0.5 rounded-full border ${
+                                    <span className={`text-[11px] uppercase font-extrabold px-2.5 py-0.5 rounded-full border ${
                                       isApproved
                                         ? 'bg-emerald-100 border-emerald-200 text-emerald-800 shadow-2xs'
                                         : isCompleted
@@ -1125,12 +1125,12 @@ function OfficerWorkspace() {
                                           <BadgeCheck className="w-3.5 h-3.5 text-emerald-700" />
                                           <span>Inspection Audit Archived</span>
                                         </span>
-                                        <span className="text-[10px] text-emerald-700 font-bold font-mono">
+                                        <span className="text-[11px] text-emerald-700 font-bold font-mono">
                                           {item.report.submittedAt ? new Date(item.report.submittedAt).toLocaleDateString() : 'Recorded'}
                                         </span>
                                       </div>
 
-                                      <div className="grid grid-cols-2 gap-2 text-[10px]">
+                                      <div className="grid grid-cols-2 gap-2 text-[11px]">
                                         <div className="bg-white/80 px-2 py-1 rounded-lg border border-emerald-200/60 flex items-center gap-1 font-bold text-slate-800">
                                           <CheckCircle2 className="w-3 h-3 text-emerald-600 shrink-0" />
                                           <span>{verifiedChecklistCount}/6 Checklist Passed</span>
@@ -1142,7 +1142,7 @@ function OfficerWorkspace() {
                                       </div>
 
                                       {item.report.recommendation && (
-                                        <div className="flex items-center justify-between text-[10px] pt-0.5">
+                                        <div className="flex items-center justify-between text-[11px] pt-0.5">
                                           <span className="font-bold text-slate-600">Decision:</span>
                                           <span className={`font-black uppercase px-2 py-0.5 rounded-md ${
                                             item.report.recommendation === 'recommend_approval'
@@ -1157,7 +1157,7 @@ function OfficerWorkspace() {
                                       )}
 
                                       {item.report.observations && (
-                                        <p className="text-[10.5px] text-slate-700 italic line-clamp-2 pt-0.5 bg-white/60 p-2 rounded-xl border border-emerald-200/40">
+                                        <p className="text-[11px] text-slate-700 italic line-clamp-2 pt-0.5 bg-white/60 p-2 rounded-xl border border-emerald-200/40">
                                           "{item.report.observations}"
                                         </p>
                                       )}
@@ -1172,7 +1172,7 @@ function OfficerWorkspace() {
                                 </div>
 
                                 <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
-                                  <span className="text-[10px] text-slate-400 font-medium">
+                                  <span className="text-[11px] text-slate-400 font-medium">
                                     Dispatched: {new Date(item.dispatchedAt).toLocaleDateString()}
                                   </span>
 
@@ -1181,7 +1181,7 @@ function OfficerWorkspace() {
                                       <button
                                         type="button"
                                         onClick={() => setViewingSubmittedReport(item)}
-                                        className="px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs flex items-center gap-1 transition-all shadow-xs cursor-pointer"
+                                        className="px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs flex items-center gap-1 transition shadow-xs cursor-pointer"
                                         title="View full filed audit history"
                                       >
                                         <FileText className="w-3.5 h-3.5" />
@@ -1190,7 +1190,7 @@ function OfficerWorkspace() {
                                       <button
                                         type="button"
                                         onClick={() => handleOpenInspection(item)}
-                                        className="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs flex items-center gap-1 transition-all cursor-pointer"
+                                        className="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs flex items-center gap-1 transition cursor-pointer"
                                         title="Update or amend report"
                                       >
                                         <Edit3 className="w-3 h-3" />
@@ -1201,7 +1201,7 @@ function OfficerWorkspace() {
                                     <button
                                       type="button"
                                       onClick={() => handleOpenInspection(item)}
-                                      className="px-4 py-2 rounded-xl bg-gradient-to-r from-blue-900 to-indigo-900 hover:from-blue-850 hover:to-indigo-850 text-white font-bold text-xs flex items-center gap-1.5 transition-all shadow-xs cursor-pointer"
+                                      className="px-4 py-2 rounded-xl bg-gradient-to-r from-blue-900 to-indigo-900 hover:from-blue-850 hover:to-indigo-850 text-white font-bold text-xs flex items-center gap-1.5 transition shadow-xs cursor-pointer"
                                     >
                                       <span>Perform On-Site Inspection</span>
                                       <ArrowRight className="w-3.5 h-3.5" />
@@ -1256,10 +1256,10 @@ function OfficerWorkspace() {
                   </div>
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-white/20 text-white font-bold">
+                      <span className="text-[11px] font-mono uppercase px-2 py-0.5 rounded bg-white/20 text-white font-bold">
                         {viewingSubmittedReport.id}
                       </span>
-                      <span className="text-[10px] uppercase px-2.5 py-0.5 rounded-full bg-emerald-500/90 text-white font-extrabold">
+                      <span className="text-[11px] uppercase px-2.5 py-0.5 rounded-full bg-emerald-500/90 text-white font-extrabold">
                         ✓ Filed Audit Record
                       </span>
                     </div>
@@ -1283,19 +1283,19 @@ function OfficerWorkspace() {
                 {/* Core Overview Strip */}
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                   <div className="p-3 bg-slate-50 rounded-2xl border border-slate-200/80">
-                    <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 block">Manager</span>
+                    <span className="text-[11px] font-black uppercase tracking-wider text-slate-400 block">Manager</span>
                     <span className="text-xs font-bold text-slate-900 truncate block mt-0.5">{viewingSubmittedReport.managerName}</span>
-                    <span className="text-[10px] text-slate-500 font-mono">{viewingSubmittedReport.managerPhone || 'N/A'}</span>
+                    <span className="text-[11px] text-slate-500 font-mono">{viewingSubmittedReport.managerPhone || 'N/A'}</span>
                   </div>
 
                   <div className="p-3 bg-slate-50 rounded-2xl border border-slate-200/80">
-                    <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 block">Submitted On</span>
+                    <span className="text-[11px] font-black uppercase tracking-wider text-slate-400 block">Submitted On</span>
                     <span className="text-xs font-bold text-slate-900 block mt-0.5">
                       {viewingSubmittedReport.report?.submittedAt
                         ? new Date(viewingSubmittedReport.report.submittedAt).toLocaleDateString()
                         : 'Not recorded'}
                     </span>
-                    <span className="text-[10px] text-slate-500">
+                    <span className="text-[11px] text-slate-500">
                       {viewingSubmittedReport.report?.submittedAt
                         ? new Date(viewingSubmittedReport.report.submittedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
                         : 'Submission time not recorded'}
@@ -1303,17 +1303,17 @@ function OfficerWorkspace() {
                   </div>
 
                   <div className="p-3 bg-slate-50 rounded-2xl border border-slate-200/80">
-                    <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 block">Field Officer</span>
+                    <span className="text-[11px] font-black uppercase tracking-wider text-slate-400 block">Field Officer</span>
                     <span className="text-xs font-bold text-slate-900 truncate block mt-0.5">
                       {viewingSubmittedReport.report?.officerName || viewingSubmittedReport.assignedOfficerName || 'Field Officer'}
                     </span>
-                    <span className="text-[10px] text-blue-700 font-bold font-mono">
+                    <span className="text-[11px] text-blue-700 font-bold font-mono">
                       {viewingSubmittedReport.report?.officerId || viewingSubmittedReport.assignedOfficerId || 'Not recorded'}
                     </span>
                   </div>
 
                   <div className="p-3 bg-slate-50 rounded-2xl border border-slate-200/80">
-                    <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 block">Recommendation</span>
+                    <span className="text-[11px] font-black uppercase tracking-wider text-slate-400 block">Recommendation</span>
                     <span className={`text-xs font-black uppercase block mt-0.5 ${
                       viewingSubmittedReport.report?.recommendation === 'recommend_approval'
                         ? 'text-emerald-700'
@@ -1330,7 +1330,7 @@ function OfficerWorkspace() {
                         : viewingSubmittedReport.report?.recommendation === 'requires_followup'
                         ? 'Follow-up requested' : 'Not recorded'}
                     </span>
-                    <span className="text-[10px] text-slate-500">Officer recommendation</span>
+                    <span className="text-[11px] text-slate-500">Officer recommendation</span>
                   </div>
                 </div>
 
@@ -1356,15 +1356,15 @@ function OfficerWorkspace() {
 
                   {submittedGps ? <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs font-mono text-slate-700">
                     <div className="bg-white/80 p-2 rounded-xl border border-blue-100">
-                      <span className="text-[10px] text-slate-400 font-sans block">Latitude</span>
+                      <span className="text-[11px] text-slate-400 font-sans block">Latitude</span>
                       <strong className="text-slate-900">{submittedGps.lat}°</strong>
                     </div>
                     <div className="bg-white/80 p-2 rounded-xl border border-blue-100">
-                      <span className="text-[10px] text-slate-400 font-sans block">Longitude</span>
+                      <span className="text-[11px] text-slate-400 font-sans block">Longitude</span>
                       <strong className="text-slate-900">{submittedGps.lng}°</strong>
                     </div>
                     <div className="bg-white/80 p-2 rounded-xl border border-blue-100">
-                      <span className="text-[10px] text-slate-400 font-sans block">Geo-Accuracy</span>
+                      <span className="text-[11px] text-slate-400 font-sans block">Geo-Accuracy</span>
                       <strong className="text-slate-900">{submittedGps.accuracyMeters !== undefined ? `± ${submittedGps.accuracyMeters}m` : 'Not recorded'}</strong>
                     </div>
                   </div> : <p className="text-xs text-slate-600">GPS coordinates were not recorded for this report.</p>}
@@ -1424,21 +1424,21 @@ function OfficerWorkspace() {
 
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
                       <div className="p-3 bg-slate-50 rounded-2xl border border-slate-200/80">
-                        <span className="text-[10px] text-slate-400 font-bold uppercase block">Estimated Rooms</span>
+                        <span className="text-[11px] text-slate-400 font-bold uppercase block">Estimated Rooms</span>
                         <span className="text-sm font-black text-slate-900 mt-0.5 block">{viewingSubmittedReport.report.propertyDetails.estimatedRooms != null ? `${viewingSubmittedReport.report.propertyDetails.estimatedRooms} Rooms` : 'Not recorded'}</span>
                       </div>
                       <div className="p-3 bg-slate-50 rounded-2xl border border-slate-200/80">
-                        <span className="text-[10px] text-slate-400 font-bold uppercase block">Estimated Beds</span>
+                        <span className="text-[11px] text-slate-400 font-bold uppercase block">Estimated Beds</span>
                         <span className="text-sm font-black text-slate-900 mt-0.5 block">{viewingSubmittedReport.report.propertyDetails.estimatedBeds != null ? `${viewingSubmittedReport.report.propertyDetails.estimatedBeds} Beds` : 'Not recorded'}</span>
                       </div>
                       <div className="p-3 bg-slate-50 rounded-2xl border border-slate-200/80">
-                        <span className="text-[10px] text-slate-400 font-bold uppercase block">Security Personnel</span>
+                        <span className="text-[11px] text-slate-400 font-bold uppercase block">Security Personnel</span>
                         <span className="text-sm font-black text-emerald-700 mt-0.5 block">
                           {viewingSubmittedReport.report.propertyDetails.securityPresent === true ? 'Confirmed present' : viewingSubmittedReport.report.propertyDetails.securityPresent === false ? 'Not confirmed' : 'Not recorded'}
                         </span>
                       </div>
                       <div className="p-3 bg-slate-50 rounded-2xl border border-slate-200/80">
-                        <span className="text-[10px] text-slate-400 font-bold uppercase block">Utilities (Water/Power)</span>
+                        <span className="text-[11px] text-slate-400 font-bold uppercase block">Utilities (Water/Power)</span>
                         <span className="text-sm font-black text-emerald-700 mt-0.5 block">
                           {viewingSubmittedReport.report.propertyDetails.utilitiesOperational === true ? 'Confirmed operational' : viewingSubmittedReport.report.propertyDetails.utilitiesOperational === false ? 'Not confirmed' : 'Not recorded'}
                         </span>
@@ -1460,7 +1460,7 @@ function OfficerWorkspace() {
                         <div role="button" tabIndex={0} aria-label="View inspection photograph" onKeyDown={activateOnKeyboard}
                           key={pIdx}
                           onClick={() => setEnlargedPhoto(photo)}
-                          className="relative group rounded-2xl overflow-hidden border border-slate-200 bg-slate-100 aspect-video cursor-pointer hover:shadow-md transition-all"
+                          className="relative group rounded-2xl overflow-hidden border border-slate-200 bg-slate-100 aspect-video cursor-pointer hover:shadow-md transition"
                         >
                           <img
                             src={photo.url}
@@ -1471,7 +1471,7 @@ function OfficerWorkspace() {
                             <ZoomIn className="w-4 h-4" />
                             <span>Enlarge</span>
                           </div>
-                          <div className="absolute bottom-0 inset-x-0 bg-slate-950/80 backdrop-blur-xs p-1.5 text-[9px] text-white font-bold truncate">
+                          <div className="absolute bottom-0 inset-x-0 bg-slate-950/80 backdrop-blur-xs p-1.5 text-[11px] text-white font-bold truncate">
                             {photo.title}
                           </div>
                         </div>
@@ -1494,11 +1494,11 @@ function OfficerWorkspace() {
                 {/* Inspector Signature Stamp */}
                 <div className="p-4 rounded-2xl bg-gradient-to-r from-slate-900 to-indigo-950 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-md">
                   <div>
-                    <span className="text-[10px] uppercase font-bold tracking-wider text-slate-400 block">Digital Verification Sign-off</span>
+                    <span className="text-[11px] uppercase font-bold tracking-wider text-slate-400 block">Digital Verification Sign-off</span>
                     <strong className="text-sm font-black text-emerald-400 block mt-0.5">
                       {viewingSubmittedReport.report?.inspectorSignature || 'Signature not recorded'}
                     </strong>
-                    <span className="text-[10px] text-slate-300">PineVela Ground Audit & Verification Division</span>
+                    <span className="text-[11px] text-slate-300">PineVela Ground Audit & Verification Division</span>
                   </div>
 
                   <div className="flex items-center gap-2 self-start sm:self-auto">
@@ -1515,7 +1515,7 @@ function OfficerWorkspace() {
                 <button
                   type="button"
                   onClick={() => setViewingSubmittedReport(null)}
-                  className="px-5 py-2.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold transition-all cursor-pointer"
+                  className="px-5 py-2.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold transition cursor-pointer"
                 >
                   Close Report Viewer
                 </button>
@@ -1527,7 +1527,7 @@ function OfficerWorkspace() {
                     setViewingSubmittedReport(null);
                     handleOpenInspection(item);
                   }}
-                  className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-blue-900 to-indigo-900 hover:from-blue-850 hover:to-indigo-850 text-white text-xs font-black flex items-center gap-2 shadow-md transition-all cursor-pointer"
+                  className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-blue-900 to-indigo-900 hover:from-blue-850 hover:to-indigo-850 text-white text-xs font-black flex items-center gap-2 shadow-md transition cursor-pointer"
                 >
                   <Edit3 className="w-3.5 h-3.5" />
                   <span>Update / Amend Filed Report</span>
@@ -1581,7 +1581,7 @@ function OfficerWorkspace() {
               initial={{ opacity: 0, scale: 0.95, y: 10 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 10 }}
-              className="bg-white/95 backdrop-blur-xl border border-slate-200/90 rounded-3xl p-6 sm:p-7 shadow-2xl max-w-sm w-full text-center space-y-4 relative overflow-hidden"
+              className="bg-white/95 border border-slate-200/90 rounded-3xl p-6 sm:p-7 shadow-2xl max-w-sm w-full text-center space-y-4 relative overflow-hidden"
             >
               {/* Subtle background glow */}
               <div className="absolute -top-16 -right-16 w-36 h-36 bg-blue-500/10 rounded-full blur-2xl pointer-events-none" />
@@ -1604,7 +1604,7 @@ function OfficerWorkspace() {
                   type="button"
                   onClick={() => setShowSignoutConfirm(false)}
                   data-signout-action="cancel"
-                  className="flex-1 py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200/80 text-slate-700 text-xs font-bold transition-all cursor-pointer"
+                  className="flex-1 py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200/80 text-slate-700 text-xs font-bold transition cursor-pointer"
                 >
                   Stay Signed In
                 </button>
@@ -1615,7 +1615,7 @@ function OfficerWorkspace() {
                     handleLogout();
                   }}
                   data-signout-action="confirm"
-                  className="flex-1 py-2.5 px-4 rounded-xl bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-700 hover:to-red-700 text-white text-xs font-black transition-all shadow-md shadow-rose-600/20 flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="flex-1 py-2.5 px-4 rounded-xl bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-700 hover:to-red-700 text-white text-xs font-black transition shadow-md shadow-rose-600/20 flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   <LogOut className="w-3.5 h-3.5" />
                   <span>Sign Out</span>

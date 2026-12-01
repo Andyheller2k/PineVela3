@@ -406,7 +406,7 @@ export default function PageManagerOnboarding() {
 
       {/* Floating Toast Notification */}
       {toastMessage && (
-        <div role="status" className={`ux-dashboard-toast fixed top-5 right-5 font-bold text-xs sm:text-sm px-5 py-3.5 rounded-2xl shadow-2xl z-50 flex items-center gap-2.5 border animate-bounce ${
+        <div role="status" className={`ux-dashboard-toast fixed top-5 right-5 font-bold text-xs sm:text-sm px-5 py-3.5 rounded-2xl shadow-2xl z-50 flex items-center gap-2.5 border animate-bounce-attention ${
           toastType === 'success' ? 'bg-blue-900 text-white border-blue-800' :
           toastType === 'error' ? 'bg-rose-600 text-white border-rose-500' :
           'bg-slate-900 text-white border-slate-700'
@@ -432,7 +432,7 @@ export default function PageManagerOnboarding() {
 
           <button
             onClick={handleCloseOrReturn}
-            className="w-9 h-9 flex items-center justify-center rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 hover:text-slate-900 transition-all cursor-pointer border border-slate-200"
+            className="w-9 h-9 flex items-center justify-center rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 hover:text-slate-900 transition cursor-pointer border border-slate-200"
             title="Close and return to account"
           >
             <X size={18} />
@@ -462,7 +462,7 @@ export default function PageManagerOnboarding() {
         ) : restrictionOwner === restrictionActorKey && activeRestriction ? (
           <div className="bg-white rounded-3xl border border-slate-100 shadow-2xl p-10 text-center space-y-6">
             <div className="w-16 h-16 rounded-2xl bg-amber-50 border border-amber-200 text-amber-600 flex items-center justify-center mx-auto">
-              <Clock className="w-8 h-8 animate-pulse" />
+              <Clock className="w-8 h-8 animate-pulse-attention" />
             </div>
             <h2 className="text-2xl font-black text-slate-900">Account Creation Cooldown Active</h2>
             <p className="text-slate-500 text-sm max-w-md mx-auto leading-relaxed font-medium">
@@ -475,7 +475,7 @@ export default function PageManagerOnboarding() {
             <div>
               <button
                 onClick={handleCloseOrReturn}
-                className="px-6 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-extrabold transition-all cursor-pointer"
+                className="px-6 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-extrabold transition cursor-pointer"
               >
                 Return to Dashboard
               </button>
@@ -506,7 +506,7 @@ export default function PageManagerOnboarding() {
                   <div>
                     <div className="flex items-center gap-2">
                       <span className="text-xs font-black uppercase text-emerald-700 tracking-wider">Recorded Registered Residence</span>
-                      <span className="text-[10px] bg-slate-100 text-slate-700 font-bold px-2 py-0.5 rounded-full border border-slate-200">
+                      <span className="text-[11px] bg-slate-100 text-slate-700 font-bold px-2 py-0.5 rounded-full border border-slate-200">
                         Manager Gateway
                       </span>
                     </div>
@@ -533,7 +533,7 @@ export default function PageManagerOnboarding() {
                     </div>
                   ) : (
                     <div className="flex items-center gap-2 px-4 py-2 rounded-2xl bg-amber-50 text-amber-900 border border-amber-200 font-extrabold text-xs">
-                      <Clock className="w-4 h-4 text-amber-600 animate-pulse" />
+                      <Clock className="w-4 h-4 text-amber-600 animate-pulse-attention" />
                       <span>Status: {existingManagerRecord.status==='more_info_required'?'More Information Required':'Pending Admin Verification'}</span>
                     </div>
                   )}
@@ -543,19 +543,19 @@ export default function PageManagerOnboarding() {
               {/* Account Details Summary Grid */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-1">
-                  <span className="text-[10px] uppercase tracking-wider font-extrabold text-slate-400">Manager Full Name</span>
+                  <span className="text-[11px] uppercase tracking-wider font-extrabold text-slate-400">Manager Full Name</span>
                   <p className="text-sm font-black text-slate-800">{existingManagerRecord.name || existingManagerRecord.managerName}</p>
                 </div>
                 <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-1">
-                  <span className="text-[10px] uppercase tracking-wider font-extrabold text-slate-400">Property / Residence</span>
+                  <span className="text-[11px] uppercase tracking-wider font-extrabold text-slate-400">Property / Residence</span>
                   <p className="text-sm font-black text-slate-800">{existingManagerRecord.hostelName || existingManagerRecord.organizationName}</p>
                 </div>
                 <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-1">
-                  <span className="text-[10px] uppercase tracking-wider font-extrabold text-slate-400">Official Manager Work Email</span>
+                  <span className="text-[11px] uppercase tracking-wider font-extrabold text-slate-400">Official Manager Work Email</span>
                   <p className="text-sm font-black text-slate-800 font-mono">{existingManagerRecord.email || existingManagerRecord.managerEmail}</p>
                 </div>
                 <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-1">
-                  <span className="text-[10px] uppercase tracking-wider font-extrabold text-slate-400">Contact Phone</span>
+                  <span className="text-[11px] uppercase tracking-wider font-extrabold text-slate-400">Contact Phone</span>
                   <p className="text-sm font-black text-slate-800">{existingManagerRecord.phone || existingManagerRecord.managerPhone || 'Provided'}</p>
                 </div>
               </div>
@@ -591,7 +591,7 @@ export default function PageManagerOnboarding() {
                     setDelPassword('');
                     setShowDeleteModal(true);
                   }}
-                  className="w-full sm:w-auto px-5 py-3 rounded-2xl bg-rose-50 hover:bg-rose-100 text-rose-700 font-black text-xs border border-rose-200 flex items-center justify-center gap-2 cursor-pointer transition-all shadow-xs"
+                  className="w-full sm:w-auto px-5 py-3 rounded-2xl bg-rose-50 hover:bg-rose-100 text-rose-700 font-black text-xs border border-rose-200 flex items-center justify-center gap-2 cursor-pointer transition shadow-xs"
                 >
                   <Trash2 className="w-4 h-4" />
                   <span>{('Request account closure')}</span>
@@ -602,7 +602,7 @@ export default function PageManagerOnboarding() {
                   <button
                     type="button"
                     onClick={handleCloseOrReturn}
-                    className="w-full sm:w-auto px-6 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-extrabold text-xs flex items-center justify-center gap-2 cursor-pointer transition-all"
+                    className="w-full sm:w-auto px-6 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-extrabold text-xs flex items-center justify-center gap-2 cursor-pointer transition"
                   >
                     <span>Return to User Dashboard</span>
                   </button>
@@ -611,7 +611,7 @@ export default function PageManagerOnboarding() {
                     <button
                       type="button"
                       onClick={() => navigate('/login')}
-                      className="pv-onboarding-action w-full sm:w-auto px-6 py-3 rounded-2xl bg-emerald-700 hover:bg-emerald-800 text-white font-black text-xs shadow-md flex items-center justify-center gap-2 cursor-pointer transition-all"
+                      className="pv-onboarding-action w-full sm:w-auto px-6 py-3 rounded-2xl bg-emerald-700 hover:bg-emerald-800 text-white font-black text-xs shadow-md flex items-center justify-center gap-2 cursor-pointer transition"
                     >
                       <span>Log In to Manager Console</span>
                       <ArrowRight className="w-4 h-4" />
@@ -694,7 +694,7 @@ export default function PageManagerOnboarding() {
                     navigate('/login');
                   }
                 }}
-                className="w-full sm:w-auto px-8 py-3 rounded-2xl bg-blue-900 hover:bg-blue-800 text-white font-black text-xs transition-all shadow-md cursor-pointer"
+                className="w-full sm:w-auto px-8 py-3 rounded-2xl bg-blue-900 hover:bg-blue-800 text-white font-black text-xs transition shadow-md cursor-pointer"
               >
                 {user ? "Return to Dashboard" : "Go to Manager Login"}
               </button>
@@ -830,7 +830,7 @@ export default function PageManagerOnboarding() {
                           placeholder="e.g. Plot 24 Block B, Ayeduase, Kumasi"
                           className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 placeholder-slate-400 focus:bg-white focus:border-blue-800 focus:ring-1 focus:ring-blue-800 focus:outline-none transition-colors"
                         />
-                        <p className="text-[10.5px] text-slate-500 font-semibold mt-1.5">
+                        <p className="text-[11px] text-slate-500 font-semibold mt-1.5">
                           Specify your physical plot number or house street address in Kumasi.
                         </p>
                       </div>
@@ -870,7 +870,7 @@ export default function PageManagerOnboarding() {
                         )}
                       </div>
 
-                      <p className="text-[10.5px] text-slate-500 font-semibold mt-2 italic">
+                      <p className="text-[11px] text-slate-500 font-semibold mt-2 italic">
                         Drag the marker to pinpoint the exact location of your residence in Kumasi. Coordinates: {latitude.toFixed(6)}, {longitude.toFixed(6)}
                       </p>
                     </div>
@@ -1000,7 +1000,7 @@ export default function PageManagerOnboarding() {
                   <button
                     type="button"
                     onClick={handleCloseOrReturn}
-                    className="px-5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold text-xs rounded-xl transition-all cursor-pointer"
+                    className="px-5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold text-xs rounded-xl transition cursor-pointer"
                   >
                     Cancel
                   </button>
@@ -1008,7 +1008,7 @@ export default function PageManagerOnboarding() {
                   <button
                     type="button"
                     onClick={handlePrevPhase}
-                    className="px-5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold text-xs rounded-xl transition-all cursor-pointer flex items-center gap-1.5"
+                    className="px-5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold text-xs rounded-xl transition cursor-pointer flex items-center gap-1.5"
                   >
                     <ArrowLeft className="w-4 h-4" />
                     <span>Back</span>
@@ -1019,7 +1019,7 @@ export default function PageManagerOnboarding() {
                   <button
                     type="button"
                     onClick={handleNextPhase}
-                    className="px-6 py-2.5 bg-blue-900 hover:bg-blue-800 text-white font-extrabold text-xs rounded-xl shadow-md transition-all cursor-pointer flex items-center gap-2"
+                    className="px-6 py-2.5 bg-blue-900 hover:bg-blue-800 text-white font-extrabold text-xs rounded-xl shadow-md transition cursor-pointer flex items-center gap-2"
                   >
                     <span>Next Step</span>
                     <ArrowRight className="w-4 h-4" />
@@ -1028,7 +1028,7 @@ export default function PageManagerOnboarding() {
                   <button
                     type="submit"
                     disabled={isSubmitting}
-                    className="px-8 py-2.5 bg-blue-900 hover:bg-blue-800 text-white font-black text-xs rounded-xl shadow-md transition-all cursor-pointer flex items-center gap-2 disabled:opacity-50"
+                    className="px-8 py-2.5 bg-blue-900 hover:bg-blue-800 text-white font-black text-xs rounded-xl shadow-md transition cursor-pointer flex items-center gap-2 disabled:opacity-50"
                   >
                     {isSubmitting ? (
                       <>

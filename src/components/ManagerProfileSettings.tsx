@@ -137,7 +137,7 @@ export default function ManagerProfileSettings({
                       aria-label={`Choose profile photograph ${idx + 1}`}
                       aria-pressed={photo === av}
                       onClick={() => setPhoto(av)}
-                      className={`w-8 h-8 rounded-xl overflow-hidden border-2 transition-all cursor-pointer ${
+                      className={`w-8 h-8 rounded-xl overflow-hidden border-2 transition cursor-pointer ${
                         photo === av ? 'border-blue-600 ring-2 ring-blue-400/40 scale-105' : 'border-slate-200 opacity-70 hover:opacity-100'
                       }`}
                     >
@@ -232,7 +232,7 @@ export default function ManagerProfileSettings({
               type="submit"
               disabled={isSaving}
               aria-busy={isSaving}
-              className="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl shadow-lg shadow-blue-600/30 transition-all cursor-pointer flex items-center gap-2"
+              className="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl shadow-lg shadow-blue-600/30 transition cursor-pointer flex items-center gap-2"
             >
               <Check className="w-4 h-4" />
               <span>{isSaving ? 'Updating...' : 'Save Profile Changes'}</span>

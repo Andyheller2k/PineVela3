@@ -9,7 +9,8 @@ import MarketOfferFields, { emptyMarketOffer, marketOfferPayload, offerFieldErro
 import type { MarketPriceOption } from './MarketPriceOptions';
 import '../marketOffers.css';
 
-type OfferListing = { id: string; title: string; price: number; currency?: string; isAvailable?: boolean; priceCategories?: MarketPriceOption[] };
+type OfferListing = { id: string; title: string; price: number; currency?: string; isAvailable?: boolean; isService?: boolean;
+  imageUrl?: string; priceCategories?: MarketPriceOption[] };
 const sellerOffers = '/api/digital-market/my-offers';
 const adminOffers = '/api/admin/digital-market/offers';
 const emptyTarget = { listingId: '', optionId: '' };
@@ -57,6 +58,10 @@ export function MerchantOffers({ account, listings, checking, onCheckCapacity, o
   const [newPrice, setNewPrice] = useState('');
   const available = listings.filter(listing => listing.isAvailable && !capacity?.activeOfferListings.includes(listing.id));
   const listing = available.find(entry => entry.id === target.listingId);
+  const imageUrl = listing?.imageUrl;
+  const listingPhoto = draft.kind === 'discount' && listing && !listing.isService && imageUrl &&
+    /^\/api\/media\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(imageUrl) ? imageUrl : undefined;
+  const offerDraft = { ...draft, photoUrl: listingPhoto ?? draft.photoUrl };
   const options = listing?.priceCategories ?? [];
   const option = options.find(entry => entry.id === target.optionId);
   const price = option?.price ?? (options.length ? undefined : listing?.price);
@@ -71,7 +76,7 @@ export function MerchantOffers({ account, listings, checking, onCheckCapacity, o
   };
   const submit = useMutation({
     mutationFn: () => apiFetch(sellerOffers, { method: 'POST', headers: { 'X-PineVela-Profile-Context': account },
-      body: JSON.stringify({ ...marketOfferPayload(draft), listingId: target.listingId, optionId: target.optionId || null }) }),
+      body: JSON.stringify({ ...marketOfferPayload(offerDraft), listingId: target.listingId, optionId: target.optionId || null }) }),
     onError: (error: Error) => { onLimitError(error); },
     onSuccess: () => {
       setNotice('Offer submitted for review.');
@@ -105,7 +110,7 @@ export function MerchantOffers({ account, listings, checking, onCheckCapacity, o
     clearFormFeedback(form.current);
     if (!listing) { reportFormFieldError(form.current, 'Published listing', 'Choose an available item or service.'); return; }
     if (options.length && !option) { reportFormFieldError(form.current, 'Service price option', 'Choose the option this offer covers.'); return; }
-    const invalid = offerFieldError(draft, price);
+    const invalid = offerFieldError(offerDraft, price);
     if (invalid) { reportFormFieldError(form.current, invalid.label, invalid.message); return; }
     submit.mutate();
   };
@@ -170,7 +175,7 @@ export function MerchantOffers({ account, listings, checking, onCheckCapacity, o
             {savePrice.isPending ? 'Saving price…' : 'Save listing price'}</button>
         </details>}
         <MarketOfferFields draft={draft} onChange={changes => setDraft(current => ({ ...current, ...changes }))} price={price}
-          premium={capacity?.plan !== 'default'} onUpgrade={onUpgrade} onBusy={setUploading} />
+          premium={capacity?.plan !== 'default'} onUpgrade={onUpgrade} onBusy={setUploading} listingPhoto={listingPhoto} />
       </fieldset>
       {submit.error && <p role="alert">{submit.error.message}</p>}
       <div className="market-offer-action-row">

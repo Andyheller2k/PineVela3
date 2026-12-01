@@ -94,6 +94,7 @@ import MarketInsightsPanel from './MarketInsightsPanel';
 import { MerchantOffers } from './MarketOfferManagement';
 import MarketOfferFields, { emptyMarketOffer, marketOfferPayload, offerFieldError, type MarketOfferDraft } from './MarketOfferFields';
 import { queryClient } from '../lib/queryClient';
+import { preferredScrollBehavior } from '../lib/motionPreference';
 
 export const DIGITAL_MARKET_CATEGORIES = [
   "Services",
@@ -199,7 +200,7 @@ const SellerInventoryCard: React.FC<SellerInventoryCardProps> = memo(
     return (
       <div
         data-market-plan={plan} data-listing-id={product.id} data-market-kind={isService ? 'service' : 'item'}
-        className={`market-plan-card ${isService ? '' : 'market-product-card market-inventory-card'} bg-slate-100/55 border border-slate-300/60 rounded-3xl overflow-hidden shadow-none hover:bg-slate-100/80 hover:border-blue-300 transition-all duration-150 flex flex-col justify-between`}
+        className={`market-plan-card ${isService ? '' : 'market-product-card market-inventory-card'} bg-slate-100/55 border border-slate-300/60 rounded-3xl overflow-hidden shadow-none hover:bg-slate-100/80 hover:border-blue-300 transition duration-150 flex flex-col justify-between`}
       >
         <div>
           <div className="market-card-thumbnail relative h-48 bg-slate-900/5 overflow-hidden flex items-center justify-center p-1 border-b border-slate-100">
@@ -213,16 +214,16 @@ const SellerInventoryCard: React.FC<SellerInventoryCardProps> = memo(
             />
             <ListingPlanBadge plan={plan} />
             {isService ? (
-              <div className="absolute top-3 left-3 px-2.5 py-1 bg-gradient-to-r from-blue-700 via-blue-600 to-indigo-700 text-white text-[9px] font-black rounded-lg uppercase flex items-center gap-1 shadow-xs">
+              <div className="absolute top-3 left-3 px-2.5 py-1 bg-gradient-to-r from-blue-700 via-blue-600 to-indigo-700 text-white text-[11px] font-black rounded-lg uppercase flex items-center gap-1 shadow-xs">
                 <PineWordmark surface="inverse" />
                 <span>(Service)</span>
               </div>
             ) : (
-              <div className="market-card-category absolute top-1.5 left-1.5 max-w-[90px] truncate px-1.5 py-0.5 bg-slate-900/80 backdrop-blur-md text-white text-[8px] font-black rounded-md uppercase">
+              <div className="market-card-category absolute top-1.5 left-1.5 max-w-[90px] truncate px-1.5 py-0.5 bg-slate-900/80 backdrop-blur-md text-white text-[11px] font-black rounded-md uppercase">
                 {product.category}
               </div>
             )}
-            <div className={`market-card-price absolute ${isService ? 'top-3 right-3 px-2.5 py-1 text-xs rounded-lg' : 'top-1.5 right-1.5 px-1.5 py-0.5 text-[9px] rounded-md'} bg-blue-600 text-white font-black shadow-xs`}>
+            <div className={`market-card-price absolute ${isService ? 'top-3 right-3 px-2.5 py-1 text-xs rounded-lg' : 'top-1.5 right-1.5 px-1.5 py-0.5 text-[11px] rounded-md'} bg-blue-600 text-white font-black shadow-xs`}>
               GH₵ {product.price}
             </div>
           </div>
@@ -273,7 +274,7 @@ const SellerInventoryCard: React.FC<SellerInventoryCardProps> = memo(
           )}
 
           <div className="market-inventory-actions flex items-center justify-between gap-2 pt-2 border-t border-slate-200/50">
-            <span className={`px-2 py-0.5 rounded-md text-[9px] font-black uppercase ${
+            <span className={`px-2 py-0.5 rounded-md text-[11px] font-black uppercase ${
               !isService
                 ? (Number(product.stockQuantity) > 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800')
                 : 'bg-blue-100 text-blue-800'
@@ -284,7 +285,7 @@ const SellerInventoryCard: React.FC<SellerInventoryCardProps> = memo(
             <button
               type="button"
               onClick={() => onDeleteProduct(product)}
-              className="px-2.5 py-1 text-rose-600 hover:text-rose-800 hover:bg-rose-50 rounded-lg text-xs font-bold flex items-center gap-1 transition-all cursor-pointer"
+              className="px-2.5 py-1 text-rose-600 hover:text-rose-800 hover:bg-rose-50 rounded-lg text-xs font-bold flex items-center gap-1 transition cursor-pointer"
             >
               <Trash2 className="w-3.5 h-3.5" />
               <span>Remove</span>
@@ -1417,7 +1418,7 @@ export default function PageDigitalMarket() {
 
       {/* Toast */}
       {toastMessage && (
-        <div role={toastMessage.type === 'error' ? 'alert' : 'status'} className={`ux-dashboard-toast fixed bottom-6 right-6 z-50 px-5 py-3 rounded-2xl shadow-2xl text-xs font-bold flex items-center gap-2.5 transition-all animate-bounce ${
+        <div role={toastMessage.type === 'error' ? 'alert' : 'status'} className={`ux-dashboard-toast fixed bottom-6 right-6 z-50 px-5 py-3 rounded-2xl shadow-2xl text-xs font-bold flex items-center gap-2.5 transition animate-bounce-attention ${
           toastMessage.type === 'success' ? 'bg-emerald-600 text-white' : 'bg-rose-600 text-white'
         }`}>
           {toastMessage.type === 'success' ? <CheckCircle2 className="w-4 h-4" /> : <X className="w-4 h-4" />}
@@ -1438,7 +1439,7 @@ export default function PageDigitalMarket() {
             <div className="min-w-0">
               <div className="flex flex-col items-start gap-0.5 sm:flex-row sm:items-center sm:gap-2">
                 <span className="max-w-full min-w-0 truncate text-sm sm:text-base font-black tracking-tight leading-tight" title={storeData?.storeName || storeName}>{storeData?.storeName || storeName}</span>
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300 text-[9px] font-black uppercase shrink-0">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300 text-[11px] font-black uppercase shrink-0">
                   <BadgeCheck className="w-2.5 h-2.5 text-emerald-600" />
                   <span>Verified</span>
                 </span>
@@ -1471,22 +1472,22 @@ export default function PageDigitalMarket() {
               >
                 <Bell size={19} aria-hidden="true" />
                 {(unreadNotifCount > 0 || pendingCount > 0) && (
-                  <span className="absolute -top-1.5 -right-1.5 min-w-5 h-5 px-1.5 rounded-full bg-red-500 text-white font-extrabold text-[9px] flex items-center justify-center border-2 border-white shadow-sm animate-pulse">
+                  <span className="absolute -top-1.5 -right-1.5 min-w-5 h-5 px-1.5 rounded-full bg-red-500 text-white font-extrabold text-xs flex items-center justify-center border-2 border-white shadow-sm animate-pulse-attention">
                     {unreadNotifCount > 0 ? unreadNotifCount : pendingCount}
                   </span>
                 )}
               </button>
 
               {/* Hover Tooltip card with frosty design */}
-              <div className="absolute right-0 top-11 scale-0 group-hover:scale-100 transition-all duration-150 origin-top-right z-50 bg-white/95 backdrop-blur-md border border-blue-200 rounded-xl p-2.5 shadow-lg w-52 text-left pointer-events-none">
-                <p className="text-[10px] font-black text-slate-800">
+              <div className="absolute right-0 top-11 scale-0 group-hover:scale-100 transition duration-150 origin-top-right z-50 bg-white/95 backdrop-blur-md border border-blue-200 rounded-xl p-2.5 shadow-lg w-52 text-left pointer-events-none">
+                <p className="text-[11px] font-black text-slate-800">
                   {unreadNotifCount > 0 
                     ? `🔔 ${unreadNotifCount} Unread Notifications!`
                     : pendingCount > 0
                     ? `🛒 ${pendingCount} Active Handovers!`
                     : "✅ Zero pending notifications"}
                 </p>
-                <p className="text-[9px] text-slate-500 font-bold mt-0.5">
+                <p className="text-[11px] text-slate-500 font-bold mt-0.5">
                   Click to view buy requests & seller activity notifications.
                 </p>
               </div>
@@ -1542,7 +1543,7 @@ export default function PageDigitalMarket() {
                   type="button"
                   onClick={() => loadData(false)}
                   disabled={refreshing}
-                  className="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-black shadow-md shadow-blue-600/20 transition-all flex items-center gap-1.5 cursor-pointer shrink-0"
+                  className="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-black shadow-md shadow-blue-600/20 transition flex items-center gap-1.5 cursor-pointer shrink-0"
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} />
                   <span>Sync Status</span>
@@ -1554,46 +1555,46 @@ export default function PageDigitalMarket() {
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
               <div className="bg-slate-100/45 border border-slate-300/50 backdrop-blur-sm rounded-2xl p-5 shadow-none">
                 <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-black uppercase text-slate-400">Total Products</span>
+                  <span className="text-[11px] font-black uppercase text-slate-400">Total Products</span>
                   <div className="w-8 h-8 rounded-lg bg-blue-50 flex items-center justify-center text-blue-600">
                     <Package className="w-4 h-4" />
                   </div>
                 </div>
                 <div className="text-2xl font-black text-slate-900 mt-2">{products.length}</div>
-                <div className="text-[10px] text-slate-500 mt-0.5">Active catalog listings</div>
+                <div className="text-[11px] text-slate-500 mt-0.5">Active catalog listings</div>
               </div>
 
               <div className="bg-slate-100/45 border border-slate-300/50 backdrop-blur-sm rounded-2xl p-5 shadow-none">
                 <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-black uppercase text-slate-400">Total Stock</span>
+                  <span className="text-[11px] font-black uppercase text-slate-400">Total Stock</span>
                   <div className="w-8 h-8 rounded-lg bg-indigo-50 flex items-center justify-center text-indigo-600">
                     <TrendingUp className="w-4 h-4" />
                   </div>
                 </div>
                 <div className="text-2xl font-black text-slate-900 mt-2">{totalStockUnits}</div>
-                <div className="text-[10px] text-slate-500 mt-0.5">Physical items on hand</div>
+                <div className="text-[11px] text-slate-500 mt-0.5">Physical items on hand</div>
               </div>
 
               <div className="bg-slate-100/45 border border-slate-300/50 backdrop-blur-sm rounded-2xl p-5 shadow-none">
                 <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-black uppercase text-slate-400">Paid Sales</span>
+                  <span className="text-[11px] font-black uppercase text-slate-400">Paid Sales</span>
                   <div className="w-8 h-8 rounded-lg bg-emerald-50 flex items-center justify-center text-emerald-600">
                     <CheckCircle2 className="w-4 h-4" />
                   </div>
                 </div>
                 <div className="text-2xl font-black text-emerald-700 mt-2">{completedCount}</div>
-                <div className="text-[10px] text-slate-500 mt-0.5">Completed peer handovers</div>
+                <div className="text-[11px] text-slate-500 mt-0.5">Completed peer handovers</div>
               </div>
 
               <div className="bg-slate-100/45 border border-slate-300/50 backdrop-blur-sm rounded-2xl p-5 shadow-none">
                 <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-black uppercase text-slate-400">Total Revenue</span>
+                  <span className="text-[11px] font-black uppercase text-slate-400">Total Revenue</span>
                   <div className="w-8 h-8 rounded-lg bg-amber-50 flex items-center justify-center text-amber-600">
                     <DollarSign className="w-4 h-4" />
                   </div>
                 </div>
                 <div className="text-2xl font-black text-slate-900 mt-2">GH₵ {totalRevenue.toLocaleString()}</div>
-                <div className="text-[10px] text-emerald-600 mt-0.5">PIN-verified handovers · paid directly to seller</div>
+                <div className="text-[11px] text-emerald-600 mt-0.5">PIN-verified handovers · paid directly to seller</div>
               </div>
             </div>
 
@@ -1609,7 +1610,7 @@ export default function PageDigitalMarket() {
                       </h3>
                       <p className="text-[11px] text-slate-400">When student buyers order, verify their transaction with their six-digit pickup token.</p>
                     </div>
-                    <span className="px-2 py-0.5 rounded-full bg-blue-50 text-blue-800 text-[10px] font-black">
+                    <span className="px-2 py-0.5 rounded-full bg-blue-50 text-blue-800 text-[11px] font-black">
                       {pendingCount} Pending
                     </span>
                   </div>
@@ -1625,8 +1626,8 @@ export default function PageDigitalMarket() {
                             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
                               <div className="space-y-1">
                                 <div className="flex items-center gap-2">
-                                  <span className="text-[9px] font-mono text-slate-400 bg-slate-100 px-1.5 py-0.5 rounded-md uppercase">ID: {order.id.slice(-6)}</span>
-                                  <span className={`text-[9px] font-extrabold px-2 py-0.5 rounded-full ${
+                                  <span className="text-[11px] font-mono text-slate-400 bg-slate-100 px-1.5 py-0.5 rounded-md uppercase">ID: {order.id.slice(-6)}</span>
+                                  <span className={`text-[11px] font-extrabold px-2 py-0.5 rounded-full ${
                                     needsAgreement ? 'bg-amber-100 text-amber-800 border border-amber-300' : 'bg-emerald-100 text-emerald-800'
                                   }`}>
                                     {order.status}
@@ -1645,7 +1646,7 @@ export default function PageDigitalMarket() {
                                     <button
                                       type="button"
                                       onClick={() => setViewingOrderMap(order)}
-                                      className="inline-flex items-center gap-1 px-2 py-0.5 bg-blue-100 hover:bg-blue-200 text-blue-800 rounded-md text-[10px] font-extrabold cursor-pointer transition-colors"
+                                      className="inline-flex items-center gap-1 px-2 py-0.5 bg-blue-100 hover:bg-blue-200 text-blue-800 rounded-md text-xs font-extrabold cursor-pointer transition-colors"
                                     >
                                       <Compass className="w-3 h-3 text-blue-700" />
                                       <span>Map Pin ({order.meetingLatitude.toFixed(3)}, {order.meetingLongitude?.toFixed(3)})</span>
@@ -1662,7 +1663,7 @@ export default function PageDigitalMarket() {
                                       type="button"
                                       disabled={confirmingOrderId === order.id}
                                       onClick={() => handleAgreeLocation(order.id)}
-                                      className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-extrabold text-[10px] rounded-lg transition-all shadow-xs cursor-pointer flex items-center gap-1"
+                                      className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-extrabold text-xs rounded-lg transition shadow-xs cursor-pointer flex items-center gap-1"
                                     >
                                       <CheckCircle2 className="w-3.5 h-3.5" />
                                       <span>{confirmingOrderId === order.id ? 'Confirming...' : 'Agree & Confirm'}</span>
@@ -1671,7 +1672,7 @@ export default function PageDigitalMarket() {
                                       type="button"
                                       disabled={confirmingOrderId === order.id}
                                       onClick={() => setDecliningOrder(order)}
-                                      className="px-2.5 py-1.5 bg-rose-100 hover:bg-rose-200 disabled:opacity-50 text-rose-800 font-bold text-[10px] rounded-lg transition-all cursor-pointer"
+                                      className="px-2.5 py-1.5 bg-rose-100 hover:bg-rose-200 disabled:opacity-50 text-rose-800 font-bold text-xs rounded-lg transition cursor-pointer"
                                     >
                                       Decline
                                     </button>
@@ -1683,7 +1684,7 @@ export default function PageDigitalMarket() {
                                       setVerifyingOrder(order);
                                       setPinInput('');
                                     }}
-                                    className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-black text-[10px] rounded-lg transition-all shadow-xs cursor-pointer"
+                                    className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs rounded-lg transition shadow-xs cursor-pointer"
                                   >
                                     Verify PIN
                                   </button>
@@ -1698,7 +1699,7 @@ export default function PageDigitalMarket() {
                                   <button
                                     type="button"
                                     onClick={() => setViewingOrderMap(order)}
-                                    className="text-[10px] text-amber-800 underline font-black hover:text-amber-950 cursor-pointer shrink-0"
+                                    className="text-xs text-amber-800 underline font-black hover:text-amber-950 cursor-pointer shrink-0"
                                   >
                                     Inspect on Map
                                   </button>
@@ -1713,7 +1714,7 @@ export default function PageDigitalMarket() {
                     <div className="py-10 text-center text-slate-400 space-y-2">
                       <Clock className="w-8 h-8 mx-auto text-slate-300" />
                       <p className="text-xs font-bold text-slate-600">{pendingCount?'Load older orders to view earlier pending handovers.':'No pending pickups right now.'}</p>
-                      <p className="text-[10px] text-slate-400">When students order items, verify them here.</p>
+                      <p className="text-[11px] text-slate-400">When students order items, verify them here.</p>
                     </div>
                   )}
                 </div>
@@ -1736,11 +1737,11 @@ export default function PageDigitalMarket() {
                         <div key={idx} className="py-3 flex items-center justify-between gap-3">
                           <div>
                             <div className="text-xs font-black text-slate-900">{cust.name}</div>
-                            <div className="text-[9px] text-slate-400 font-mono">{cust.email}</div>
+                            <div className="text-[11px] text-slate-400 font-mono">{cust.email}</div>
                           </div>
                           <div className="text-right">
-                            <span className="text-[10px] font-black text-slate-700 block">GH₵ {cust.totalSpent.toLocaleString()}</span>
-                            <span className="text-[9px] text-slate-400">{cust.orderCount} orders placed</span>
+                            <span className="text-[11px] font-black text-slate-700 block">GH₵ {cust.totalSpent.toLocaleString()}</span>
+                            <span className="text-[11px] text-slate-400">{cust.orderCount} orders placed</span>
                           </div>
                         </div>
                       ))}
@@ -1791,7 +1792,7 @@ export default function PageDigitalMarket() {
                     aria-controls={showPriceFilterPanel ? inventoryPricePanelId : undefined}
                     data-filtered={isPriceFiltered}
                     onClick={() => setShowPriceFilterPanel(!showPriceFilterPanel)}
-                    className={`market-price-toggle px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer border ${
+                    className={`market-price-toggle px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer border ${
                       showPriceFilterPanel || isPriceFiltered
                         ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
                         : 'bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200'
@@ -1800,7 +1801,7 @@ export default function PageDigitalMarket() {
                     <SlidersHorizontal className="w-3.5 h-3.5" />
                     <span>Price Range Filter</span>
                     {isPriceFiltered && (
-                      <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                      <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse-attention"></span>
                     )}
                   </button>
 
@@ -1824,7 +1825,7 @@ export default function PageDigitalMarket() {
                     </div>
                     <div>
                       <span className="text-xs font-black text-slate-800 block">Product Category</span>
-                      <span className="text-[10px] text-slate-400 font-medium">Filter inventory items by registered category</span>
+                      <span className="text-[11px] text-slate-400 font-medium">Filter inventory items by registered category</span>
                     </div>
                   </div>
 
@@ -1833,7 +1834,7 @@ export default function PageDigitalMarket() {
                       id="inventory-category-select"
                       value={selectedCategory}
                       onChange={(e) => setSelectedCategory(e.target.value)}
-                      className="w-full pl-3.5 pr-10 py-2.5 bg-slate-50 hover:bg-slate-100/80 border border-slate-200 text-slate-800 text-xs font-bold rounded-xl focus:outline-hidden focus:ring-2 focus:ring-blue-600 focus:bg-white transition-all cursor-pointer shadow-2xs appearance-none"
+                      className="w-full pl-3.5 pr-10 py-2.5 bg-slate-50 hover:bg-slate-100/80 border border-slate-200 text-slate-800 text-xs font-bold rounded-xl focus:outline-hidden focus:ring-2 focus:ring-blue-600 focus:bg-white transition cursor-pointer shadow-2xs appearance-none"
                     >
                       <option value="All">All Categories (Entire Inventory)</option>
                       {DIGITAL_MARKET_CATEGORIES.map(cat => (
@@ -1893,10 +1894,10 @@ export default function PageDigitalMarket() {
                     <button
                       type="button"
                       onClick={() => setMarketVisibleCount(prev => prev + 32)}
-                      className="px-6 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-black rounded-xl border border-slate-200 transition-all shadow-xs cursor-pointer flex items-center gap-1.5"
+                      className="px-6 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-black rounded-xl border border-slate-200 transition shadow-xs cursor-pointer flex items-center gap-1.5"
                     >
                       <span>Load More Items</span>
-                      <span className="text-[10px] text-slate-400 font-bold">
+                      <span className="text-xs text-slate-400 font-bold">
                         (Showing {Math.min(marketVisibleCount, filteredProducts.length)} of {filteredProducts.length})
                       </span>
                     </button>
@@ -1916,7 +1917,7 @@ export default function PageDigitalMarket() {
                   <button
                     type="button"
                     onClick={() => void beginPublishing('item')}
-                    className="px-5 py-2.5 bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold rounded-xl transition-all inline-flex items-center gap-1.5 cursor-pointer shadow-md"
+                    className="px-5 py-2.5 bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold rounded-xl transition inline-flex items-center gap-1.5 cursor-pointer shadow-md"
                   >
                     <Plus className="w-4 h-4" />
                     <span>Publish First Product</span>
@@ -1946,7 +1947,7 @@ export default function PageDigitalMarket() {
                 <button
                   type="button"
                   onClick={() => void beginPublishing('service')}
-                  className="px-5 py-3 bg-blue-900 hover:bg-blue-800 text-white font-black text-xs rounded-2xl shadow-lg shadow-blue-900/20 transition-all flex items-center gap-2 cursor-pointer shrink-0 active:scale-95"
+                  className="px-5 py-3 bg-blue-900 hover:bg-blue-800 text-white font-black text-xs rounded-2xl shadow-lg shadow-blue-900/20 transition flex items-center gap-2 cursor-pointer shrink-0 active:scale-95"
                 >
                   <Plus className="w-4 h-4" />
                   <span>Offer New Service</span>
@@ -1961,7 +1962,7 @@ export default function PageDigitalMarket() {
                   <div
                     key={service.id}
                     data-market-plan={subscriptionPlan} data-listing-id={service.id} data-market-kind="service"
-                    className="seller-service-card market-plan-card bg-slate-100/55 border border-slate-300/60 rounded-3xl overflow-hidden shadow-none hover:bg-slate-100/80 hover:border-blue-300 transition-all duration-150 flex flex-col justify-between group"
+                    className="seller-service-card market-plan-card bg-slate-100/55 border border-slate-300/60 rounded-3xl overflow-hidden shadow-none hover:bg-slate-100/80 hover:border-blue-300 transition duration-150 flex flex-col justify-between group"
                   >
                     <div>
                       {/* Photo container with written PineVela (Service) text */}
@@ -1979,26 +1980,26 @@ export default function PageDigitalMarket() {
 
                         <ListingPlanBadge plan={subscriptionPlan} />
                         {/* Written PineVela like text written as (Service) */}
-                        <div className="market-card-service-tag absolute top-2 left-2 px-2 py-0.5 bg-gradient-to-r from-blue-700 via-blue-600 to-indigo-700 text-white text-[9.5px] font-black rounded-md shadow-xs flex items-center gap-1 border border-blue-400/30 tracking-wide pointer-events-none">
+                        <div className="market-card-service-tag absolute top-2 left-2 px-2 py-0.5 bg-gradient-to-r from-blue-700 via-blue-600 to-indigo-700 text-white text-[11px] font-black rounded-md shadow-xs flex items-center gap-1 border border-blue-400/30 tracking-wide pointer-events-none">
                           <PineWordmark surface="inverse" />
                           <span className="text-white font-black">(Service)</span>
                         </div>
 
                         {/* Starting Price Badge */}
-                        <div className="market-card-price absolute top-2 right-2 px-2 py-0.5 bg-emerald-600 text-white text-[10px] font-black rounded-md shadow-xs pointer-events-none">
+                        <div className="market-card-price absolute top-2 right-2 px-2 py-0.5 bg-emerald-600 text-white text-[11px] font-black rounded-md shadow-xs pointer-events-none">
                           GHS {service.price}
                         </div>
 
                         {/* Availability Pill & Map Tap Cue */}
                         <div className="seller-service-availability absolute bottom-2 left-2 right-2 flex items-center justify-between pointer-events-none">
-                          <div className={`px-2 py-0.5 rounded-md text-[9px] font-black shadow-xs ${
+                          <div className={`px-2 py-0.5 rounded-md text-[11px] font-black shadow-xs ${
                             service.isAvailable !== false ? 'bg-emerald-500 text-white' : 'bg-slate-700 text-slate-200'
                           }`}>
                             <span className="seller-service-status-full">{service.isAvailable !== false ? '● Active & Open' : '○ Paused'}</span>
                             <span className="seller-service-status-compact">{service.isAvailable !== false ? 'Open' : 'Paused'}</span>
                           </div>
 
-                          <span className="px-2 py-0.5 bg-slate-900/80 backdrop-blur-md text-white text-[9px] font-black rounded-md shadow-xs flex items-center gap-1">
+                          <span className="px-2 py-0.5 bg-slate-900/80 backdrop-blur-md text-white text-[11px] font-black rounded-md shadow-xs flex items-center gap-1">
                             <MapPin className="w-2.5 h-2.5 text-amber-300" />
                             <span>View Map Pin</span>
                           </span>
@@ -2007,7 +2008,7 @@ export default function PageDigitalMarket() {
 
                       {/* Content Section */}
                       <div className="market-card-copy p-4 space-y-2.5">
-                        <div className="seller-service-meta flex items-center justify-between gap-1 text-[10px] font-bold text-blue-700">
+                        <div className="seller-service-meta flex items-center justify-between gap-1 text-[11px] font-bold text-blue-700">
                           <span className="bg-blue-50 text-blue-800 px-2 py-0.5 rounded-md border border-blue-100 truncate max-w-[150px]">
                             {(service as any).serviceCategory || 'Campus Service'}
                           </span>
@@ -2021,7 +2022,7 @@ export default function PageDigitalMarket() {
                           >
                             <Star className="w-3 h-3 text-amber-500 fill-amber-400" />
                             <span>{service.reviewCount ? Number(service.rating).toFixed(1) : 'Unrated'}</span>
-                            <span className="text-slate-500 font-semibold text-[9px]">({(service as any).reviewCount || 0})</span>
+                            <span className="text-slate-500 font-semibold text-xs">({(service as any).reviewCount || 0})</span>
                           </button>
                         </div>
 
@@ -2059,7 +2060,7 @@ export default function PageDigitalMarket() {
                                 {(service as any).location || service.meetingLocation || 'Campus-wide / Delivery'}
                               </span>
                             </div>
-                            <span className="text-[10px] text-blue-600 font-black underline shrink-0">Map</span>
+                            <span className="text-xs text-blue-600 font-black underline shrink-0">Map</span>
                           </button>
 
                           {/* Call Line */}
@@ -2073,7 +2074,7 @@ export default function PageDigitalMarket() {
                             {(service as any).callLine && (
                               <a
                                 href={`tel:${(service as any).callLine}`}
-                                className="text-[10px] text-emerald-700 underline font-black hover:text-emerald-900"
+                                className="text-xs text-emerald-700 underline font-black hover:text-emerald-900"
                               >
                                 Call Line
                               </a>
@@ -2083,14 +2084,14 @@ export default function PageDigitalMarket() {
                           {/* Price Categories Badges */}
                           {Array.isArray((service as any).priceCategories) && (service as any).priceCategories.length > 0 && (
                             <div className="pt-1.5 border-t border-slate-100">
-                              <span className="text-[9px] font-extrabold uppercase text-slate-400 tracking-wider block mb-1">
+                              <span className="text-[11px] font-extrabold uppercase text-slate-400 tracking-wider block mb-1">
                                 Price Categories ({service.priceCategories!.length})
                               </span>
                               <div className="flex flex-wrap gap-1">
                                 {(service as any).priceCategories.map((pc: any, idx: number) => (
                                   <span
                                     key={idx}
-                                    className="inline-flex items-center gap-1 px-2 py-0.5 bg-blue-50 text-blue-950 border border-blue-200/80 rounded-md text-[9.5px] font-bold shadow-2xs"
+                                    className="inline-flex items-center gap-1 px-2 py-0.5 bg-blue-50 text-blue-950 border border-blue-200/80 rounded-md text-[11px] font-bold shadow-2xs"
                                   >
                                     <span>{pc.name}</span>
                                     <span className="font-extrabold text-blue-700">GH₵ {pc.price}</span>
@@ -2110,7 +2111,7 @@ export default function PageDigitalMarket() {
                         <button
                           type="button"
                           onClick={() => handleOpenEditService(service)}
-                          className="px-3 py-1.5 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-bold rounded-xl transition-all flex items-center gap-1 cursor-pointer shadow-2xs"
+                          className="px-3 py-1.5 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-bold rounded-xl transition flex items-center gap-1 cursor-pointer shadow-2xs"
                         >
                           <Edit3 className="w-3 h-3 text-slate-500" />
                           <span>Edit</span>
@@ -2119,7 +2120,7 @@ export default function PageDigitalMarket() {
                         <button
                           type="button"
                           onClick={() => handleToggleServiceStatus(service)}
-                          className={`px-2.5 py-1.5 text-xs font-bold rounded-xl transition-all cursor-pointer ${
+                          className={`px-2.5 py-1.5 text-xs font-bold rounded-xl transition cursor-pointer ${
                             service.isAvailable !== false
                               ? 'bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200'
                               : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200'
@@ -2154,7 +2155,7 @@ export default function PageDigitalMarket() {
                 <button
                   type="button"
                   onClick={() => void beginPublishing('service')}
-                  className="px-5 py-2.5 bg-blue-900 hover:bg-blue-800 text-white text-xs font-black rounded-xl transition-all inline-flex items-center gap-1.5 cursor-pointer shadow-md"
+                  className="px-5 py-2.5 bg-blue-900 hover:bg-blue-800 text-white text-xs font-black rounded-xl transition inline-flex items-center gap-1.5 cursor-pointer shadow-md"
                 >
                   <Plus className="w-4 h-4" />
                   <span>Offer Your First Service</span>
@@ -2186,17 +2187,17 @@ export default function PageDigitalMarket() {
                     >
                       <div className="space-y-1.5">
                         <div className="flex items-center gap-2">
-                          <span className="text-[10px] font-mono text-slate-400 bg-slate-200/60 px-1.5 py-0.5 rounded-md uppercase">Order ID: {order.id.slice(-6)}</span>
-                          <span className="px-2 py-0.5 bg-emerald-100 text-emerald-800 text-[9px] font-black rounded-full uppercase">PIN-verified handover</span>
+                          <span className="text-[11px] font-mono text-slate-400 bg-slate-200/60 px-1.5 py-0.5 rounded-md uppercase">Order ID: {order.id.slice(-6)}</span>
+                          <span className="px-2 py-0.5 bg-emerald-100 text-emerald-800 text-[11px] font-black rounded-full uppercase">PIN-verified handover</span>
                         </div>
                         <h4 className="text-xs font-black text-slate-950">{order.productTitle}</h4><details><summary className="cursor-pointer text-xs font-bold text-blue-800">View order timeline</summary><OrderTimeline order={order}/></details>
                         <div className="text-xs text-slate-600">
                           Buyer Name: <strong className="text-slate-900">{order.buyerName}</strong> • Phone: <strong className="text-slate-800">{order.buyerPhone || 'N/A'}</strong>
                         </div>
-                        <div className="text-[10px] text-slate-400">
+                        <div className="text-[11px] text-slate-400">
                           Institutional Email: <span className="font-mono text-slate-500">{order.buyerEmail}</span>
                         </div>
-                        <div className="text-[10px] text-blue-600 flex items-center gap-1">
+                        <div className="text-[11px] text-blue-600 flex items-center gap-1">
                           <MapPin className="w-3.5 h-3.5" />
                           <span>Delivery: {order.meetingLocation || 'KNUST Campus'}</span>
                         </div>
@@ -2204,7 +2205,7 @@ export default function PageDigitalMarket() {
 
                       <div className="text-left sm:text-right space-y-1">
                         <div className="text-sm font-black text-emerald-700">GH₵ {(order.totalAmount || (order.productPrice * order.quantity)).toLocaleString()}</div>
-                        <div className="text-[10px] text-slate-400 flex items-center sm:justify-end gap-1 font-medium">
+                        <div className="text-[11px] text-slate-400 flex items-center sm:justify-end gap-1 font-medium">
                           <Clock className="w-3 h-3 text-slate-400" />
                           <span>{new Date(order.createdAt).toLocaleString('en-GH', { dateStyle: 'medium', timeStyle: 'short' })}</span>
                         </div>
@@ -2216,7 +2217,7 @@ export default function PageDigitalMarket() {
                 <div className="py-12 text-center text-slate-400 space-y-2">
                   <CheckCircle2 className="w-10 h-10 mx-auto text-slate-300" />
                   <p className="text-xs font-bold text-slate-600">{completedCount?'Load older orders to view earlier completed sales.':'No completed sales logged yet.'}</p>
-                  <p className="text-[10px] text-slate-400">When handovers are authenticated with OTP PINs, completed logs appear here.</p>
+                  <p className="text-[11px] text-slate-400">When handovers are authenticated with OTP PINs, completed logs appear here.</p>
                 </div>
               )}
             </div>
@@ -2248,7 +2249,7 @@ export default function PageDigitalMarket() {
                   <button
                     type="button"
                     onClick={() => loadData()}
-                    className="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-black transition-all flex items-center gap-1.5 cursor-pointer"
+                    className="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-black transition flex items-center gap-1.5 cursor-pointer"
                   >
                     <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} />
                     <span>Refresh Feed</span>
@@ -2258,7 +2259,7 @@ export default function PageDigitalMarket() {
                     <button
                       type="button"
                       onClick={handleMarkAllNotificationsRead}
-                      className="px-3 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-700 text-xs font-black transition-all flex items-center gap-1.5 cursor-pointer"
+                      className="px-3 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-700 text-xs font-black transition flex items-center gap-1.5 cursor-pointer"
                     >
                       <CheckCheck className="w-4 h-4 text-blue-600" />
                       <span>Mark All Read</span>
@@ -2280,7 +2281,7 @@ export default function PageDigitalMarket() {
                     type="button"
                     aria-pressed={notifFilter === filterTab.id}
                     onClick={() => setNotifFilter(filterTab.id as any)}
-                    className={`px-3.5 py-1.5 rounded-xl text-xs font-extrabold whitespace-nowrap transition-all cursor-pointer ${
+                    className={`px-3.5 py-1.5 rounded-xl text-xs font-extrabold whitespace-nowrap transition cursor-pointer ${
                       notifFilter === filterTab.id
                         ? 'bg-blue-600 text-white shadow-xs'
                         : 'bg-slate-100/80 text-slate-600 hover:bg-slate-200/80'
@@ -2301,7 +2302,7 @@ export default function PageDigitalMarket() {
                       <div
                         key={notif.id}
                         data-notification-id={notif.id}
-                        className={`p-4 rounded-2xl border transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
+                        className={`p-4 rounded-2xl border transition flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
                           !notif.read
                             ? 'bg-blue-50/60 border-blue-200 shadow-2xs'
                             : 'bg-slate-50/50 border-slate-200/80 text-slate-700'
@@ -2326,9 +2327,9 @@ export default function PageDigitalMarket() {
                             <div className="flex items-center gap-2 flex-wrap">
                               <h4 className="text-sm font-black text-slate-900">{notif.title}</h4>
                               {!notif.read && (
-                                <span className="w-2.5 h-2.5 rounded-full bg-blue-600 animate-pulse" />
+                                <span className="w-2.5 h-2.5 rounded-full bg-blue-600 animate-pulse-attention" />
                               )}
-                              <span className="text-[10px] font-bold text-slate-400 bg-white border border-slate-200 px-2 py-0.5 rounded-full">
+                              <span className="text-[11px] font-bold text-slate-400 bg-white border border-slate-200 px-2 py-0.5 rounded-full">
                                 {notif.date || 'Recent'}
                               </span>
                             </div>
@@ -2372,10 +2373,10 @@ export default function PageDigitalMarket() {
                                     if (!notif.read) handleMarkNotificationRead(notif.id);
                                     setActiveTab('sales');
                                     setTimeout(() => {
-                                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                                      window.scrollTo({ top: 0, behavior: preferredScrollBehavior() });
                                     }, 100);
                                   }}
-                                  className="px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 text-xs font-black rounded-xl shadow-2xs transition-all flex items-center gap-1.5 cursor-pointer"
+                                  className="px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 text-xs font-black rounded-xl shadow-2xs transition flex items-center gap-1.5 cursor-pointer"
                                   title="Sale completed successfully - View Sales History"
                                 >
                                   <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
@@ -2397,10 +2398,10 @@ export default function PageDigitalMarket() {
                                     const el = document.getElementById(targetOrder ? `market-order-${targetOrder.id}` : 'active-handover-orders');
                                     const headerHeight = sellerHeader.current?.offsetHeight ?? 0;
                                     const top = el ? window.scrollY + el.getBoundingClientRect().top - headerHeight - 16 : 0;
-                                    window.scrollTo({ top, behavior: 'smooth' });
+                                    window.scrollTo({ top, behavior: preferredScrollBehavior() });
                                   }, 100);
                                 }}
-                                className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black rounded-xl shadow-xs transition-all flex items-center gap-1 cursor-pointer"
+                                className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black rounded-xl shadow-xs transition flex items-center gap-1 cursor-pointer"
                               >
                                 <span>View Order</span>
                                 <ArrowRight className="w-3.5 h-3.5" />
@@ -2412,13 +2413,13 @@ export default function PageDigitalMarket() {
                             <button
                               type="button"
                               onClick={() => handleMarkNotificationRead(notif.id)}
-                              className="px-3 py-1.5 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-bold rounded-xl transition-all cursor-pointer"
+                              className="px-3 py-1.5 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-bold rounded-xl transition cursor-pointer"
                               title="Mark as read"
                             >
                               Mark Read
                             </button>
                           ) : (
-                            <span className="text-[10px] font-bold text-slate-400 px-2.5 py-1 bg-slate-100 rounded-xl flex items-center gap-1">
+                            <span className="text-[11px] font-bold text-slate-400 px-2.5 py-1 bg-slate-100 rounded-xl flex items-center gap-1">
                               <CheckCircle2 className="w-3 h-3 text-emerald-500" />
                               Read
                             </span>
@@ -2568,7 +2569,7 @@ export default function PageDigitalMarket() {
                     <button
                       type="submit"
                       disabled={isUpdatingProfile || profileMediaUploads > 0}
-                      className="px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-505 text-white text-xs font-black shadow-lg shadow-blue-600/20 transition-all cursor-pointer disabled:opacity-50 flex items-center gap-1.5"
+                      className="px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-505 text-white text-xs font-black shadow-lg shadow-blue-600/20 transition cursor-pointer disabled:opacity-50 flex items-center gap-1.5"
                     >
                       <CheckCircle2 className="w-4 h-4" />
                       <span>{isUpdatingProfile ? "Saving Details..." : "Save Store Changes"}</span>
@@ -2581,7 +2582,7 @@ export default function PageDigitalMarket() {
               {storeData && <StoreProfileSummary store={storeData} />}
               <div className="bg-white/70 border border-blue-100/50 backdrop-blur-md rounded-3xl p-6 shadow-xs space-y-6 text-center">
                 <div className="w-16 h-16 rounded-full bg-blue-100/80 flex items-center justify-center mx-auto border border-blue-200">
-                  <ShieldCheck className="w-8 h-8 text-blue-600 animate-pulse" />
+                  <ShieldCheck className="w-8 h-8 text-blue-600 animate-pulse-attention" />
                 </div>
                 <div>
                   <h3 className="text-sm font-black text-slate-950">Official Merchant Accreditation</h3>
@@ -2610,12 +2611,12 @@ export default function PageDigitalMarket() {
                     <span className="font-black text-amber-600 flex items-center gap-1">
                       <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-500" />
                       <span>{(storeData as any)?.ratingCount ? Number((storeData as any).storeRating).toFixed(1) : 'Unrated'}</span>
-                      <span className="text-[9px] text-slate-400 font-normal">({(storeData as any)?.ratingCount || 0} reviews)</span>
+                      <span className="text-[11px] text-slate-400 font-normal">({(storeData as any)?.ratingCount || 0} reviews)</span>
                     </span>
                   </div>
                 </div>
 
-                <div className="p-3 rounded-xl bg-blue-50 text-[10px] text-blue-900 leading-relaxed text-left">
+                <div className="p-3 rounded-xl bg-blue-50 text-[11px] text-blue-900 leading-relaxed text-left">
                   <strong>P2P Commerce Code:</strong> All merchants must verify transactions physically inside KNUST/Accra college enclaves. Never handover goods without customer's six-digit pickup PIN.
                 </div>
               </div>
@@ -2647,7 +2648,7 @@ export default function PageDigitalMarket() {
               <button aria-label="Close dialog"
                 type="button"
                 onClick={() => setShowAddModal(false)}
-                className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center cursor-pointer transition-all"
+                className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center cursor-pointer transition"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -2733,7 +2734,7 @@ export default function PageDigitalMarket() {
               {/* MANDATORY IMAGE INPUT (FROM SELLERS DEVICE ONLY WITH CROPPER) */}
               <div id="add-group-image" data-feedback-field="Product photograph">
                 <label className="block text-xs font-black text-slate-800 mb-1">Product Photo * (Mandatory - Upload & crop directly from your device to ensure listing fit)</label>
-                <div className="mt-1 flex justify-center px-6 pt-5 pb-6 border-2 border-slate-300 border-dashed rounded-2xl hover:border-blue-500 transition-all bg-slate-50 relative">
+                <div className="mt-1 flex justify-center px-6 pt-5 pb-6 border-2 border-slate-300 border-dashed rounded-2xl hover:border-blue-500 transition bg-slate-50 relative">
                   <div className="space-y-1 text-center w-full">
                     {prodImageUrl ? (
                       <div className="flex flex-col items-center gap-2">
@@ -2757,13 +2758,13 @@ export default function PageDigitalMarket() {
                               setCropRawImage(prodImageUrl);
                               setIsCropModalOpen(true);
                             }}
-                            className="px-3.5 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded-xl text-xs font-black transition-all flex items-center gap-1.5 cursor-pointer shadow-xs"
+                            className="px-3.5 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded-xl text-xs font-black transition flex items-center gap-1.5 cursor-pointer shadow-xs"
                           >
                             <Crop className="w-3.5 h-3.5 text-blue-600" />
                             <span>Adjust & Crop Photo</span>
                           </button>
 
-                          <label htmlFor="file-upload-replace" className="cursor-pointer px-3 py-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-xl text-xs font-bold transition-all shadow-xs">
+                          <label htmlFor="file-upload-replace" className="cursor-pointer px-3 py-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-xl text-xs font-bold transition shadow-xs">
                             <span>Change</span>
                             <input aria-label="Replace item photograph"
                               id="file-upload-replace"
@@ -2795,7 +2796,7 @@ export default function PageDigitalMarket() {
                       <>
                         <ImageIcon className="mx-auto h-10 w-10 text-slate-400" />
                         <div className="flex flex-col items-center justify-center text-xs text-slate-600 mt-2">
-                          <label htmlFor="file-upload" className="relative cursor-pointer bg-white px-3.5 py-2 border border-blue-200 rounded-xl font-extrabold text-blue-600 hover:text-blue-500 hover:border-blue-400 transition-all shadow-xs focus-within:outline-none flex items-center gap-2">
+                          <label htmlFor="file-upload" className="relative cursor-pointer bg-white px-3.5 py-2 border border-blue-200 rounded-xl font-extrabold text-blue-600 hover:text-blue-500 hover:border-blue-400 transition shadow-xs focus-within:outline-none flex items-center gap-2">
                             <Crop className="w-4 h-4 text-blue-600" />
                             <span>Select Photo & Crop for Card</span>
                             <input aria-label="Upload item photograph"
@@ -2825,7 +2826,7 @@ export default function PageDigitalMarket() {
                             />
                           </label>
                         </div>
-                        <p className="text-[10px] text-slate-400 font-bold uppercase mt-1">PNG, JPG, JPEG, WEBP files only</p>
+                        <p className="text-[11px] text-slate-400 font-bold uppercase mt-1">PNG, JPG, JPEG, WEBP files only</p>
                       </>
                     )}
                   </div>
@@ -2871,7 +2872,7 @@ export default function PageDigitalMarket() {
                 <button
                   type="submit"
                   disabled={isSubmittingProduct || mediaUploads > 0}
-                  className="px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-black shadow-lg shadow-blue-600/20 transition-all cursor-pointer disabled:opacity-50 flex items-center gap-1.5"
+                  className="px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-black shadow-lg shadow-blue-600/20 transition cursor-pointer disabled:opacity-50 flex items-center gap-1.5"
                 >
                   {isSubmittingProduct ? 'Publishing…' : listingOffer ? 'Publish & submit offer' : 'Publish to Campus Market'}
                 </button>
@@ -2976,11 +2977,11 @@ export default function PageDigitalMarket() {
                     <div className="flex items-center gap-1.5 text-xs font-black text-slate-800">
                       <Tag className="w-3.5 h-3.5 text-blue-600" />
                       <span>Price Categories / Options</span>
-                      <span className="text-[9.5px] font-bold text-slate-500 bg-slate-200/80 px-2 py-0.5 rounded-full">
+                      <span className="text-[11px] font-bold text-slate-500 bg-slate-200/80 px-2 py-0.5 rounded-full">
                         Optional
                       </span>
                     </div>
-                    <p className="text-[10.5px] text-slate-500 font-medium mt-0.5">
+                    <p className="text-[11px] text-slate-500 font-medium mt-0.5">
                       Add price categories so buyers can select specific options (e.g. Category Name: <strong>Indomie Assorted</strong>, Price: <strong>50 Cedis</strong>).
                     </p>
                   </div>
@@ -2994,7 +2995,7 @@ export default function PageDigitalMarket() {
                         { id: `pcat-${Date.now()}-${Math.random().toString(36).substr(2, 4)}`, name: '', price: '' }
                       ]);
                     }}
-                    className="self-start sm:self-auto px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-black transition-all flex items-center gap-1.5 cursor-pointer shadow-xs active:scale-95 shrink-0"
+                    className="self-start sm:self-auto px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-black transition flex items-center gap-1.5 cursor-pointer shadow-xs active:scale-95 shrink-0"
                   >
                     <Plus className="w-3.5 h-3.5" />
 <span>{servPriceCategories.length >= 4 ? '4 price options maximum' : 'Add Price'}</span>
@@ -3009,7 +3010,7 @@ export default function PageDigitalMarket() {
                         className="flex flex-wrap items-center gap-2 bg-white p-2.5 rounded-xl border border-slate-200 shadow-2xs animate-fadeIn"
                       >
                         <div className="min-w-0 flex-1 space-y-1">
-                          <label className="text-[10px] font-extrabold text-slate-700 block">
+                          <label className="text-[11px] font-extrabold text-slate-700 block">
                             Category Name <span className="text-red-500">*</span>
                           </label>
                           <input aria-label="Category Name" data-feedback-field={`Option ${idx+1} name`}
@@ -3025,11 +3026,11 @@ export default function PageDigitalMarket() {
                         </div>
 
                         <div className="w-32 sm:w-36 space-y-1">
-                          <label className="text-[10px] font-extrabold text-slate-700 block">
+                          <label className="text-[11px] font-extrabold text-slate-700 block">
                             Price (Cedis) <span className="text-red-500">*</span>
                           </label>
                           <div className="relative">
-                            <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[10px] font-bold text-slate-400">GH₵</span>
+                            <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[11px] font-bold text-slate-400">GH₵</span>
                             <input aria-label="Price (Cedis)" data-feedback-field={`Option ${idx+1} price`}
                               type="number"
                               min="0"
@@ -3071,17 +3072,17 @@ export default function PageDigitalMarket() {
               {/* Mandatory service fulfilment location policy */}
               <fieldset className="space-y-2 rounded-2xl border border-blue-200 bg-blue-50/70 p-3.5">
                 <legend className="px-1 text-xs font-black text-slate-800">Service location policy <span className="text-red-500">*</span></legend>
-                <p className="text-[10px] font-medium text-slate-600">Choose how students book this service. This setting is required and is shown during booking.</p>
+                <p className="text-[11px] font-medium text-slate-600">Choose how students book this service. This setting is required and is shown during booking.</p>
                 <div className="grid gap-2 sm:grid-cols-3">
                   {[
                     { value: 'flexible', title: 'Flexible', text: 'Buyer chooses a meetup or delivery location.' },
                     { value: 'fixed', title: 'Fixed', text: 'Buyer can only view and use your pinned location.' },
                     { value: 'hybrid', title: 'Hybrid', text: 'Buyer chooses your base or requests delivery.' }
                   ].map(option => (
-                    <label key={option.value} className={`cursor-pointer rounded-xl border p-2.5 transition-all ${servLocationMode === option.value ? 'border-blue-600 bg-white ring-2 ring-blue-200' : 'border-blue-100 bg-white/60 hover:border-blue-300'}`}>
+                    <label key={option.value} className={`cursor-pointer rounded-xl border p-2.5 transition ${servLocationMode === option.value ? 'border-blue-600 bg-white ring-2 ring-blue-200' : 'border-blue-100 bg-white/60 hover:border-blue-300'}`}>
                       <input type="radio" name="service-location-mode" value={option.value} checked={servLocationMode === option.value} onChange={() => setServLocationMode(option.value as 'flexible' | 'fixed' | 'hybrid')} className="sr-only" />
                       <span className="block text-[11px] font-black text-slate-900">{option.title}</span>
-                      <span className="mt-0.5 block text-[10px] leading-snug text-slate-600">{option.text}</span>
+                      <span className="mt-0.5 block text-[11px] leading-snug text-slate-600">{option.text}</span>
                     </label>
                   ))}
                 </div>
@@ -3131,7 +3132,7 @@ export default function PageDigitalMarket() {
                 {!servIsOpen247 && (
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                     <div className="space-y-1">
-                      <label className="text-[10px] font-bold text-slate-600">Working Days</label>
+                      <label className="text-[11px] font-bold text-slate-600">Working Days</label>
                       <select aria-label="Working Days"
                         value={servWorkingDays}
                         onChange={(e) => setServWorkingDays(e.target.value)}
@@ -3146,7 +3147,7 @@ export default function PageDigitalMarket() {
                     </div>
 
                     <div className="space-y-1">
-                      <label className="text-[10px] font-bold text-slate-600">Starting Hour</label>
+                      <label className="text-[11px] font-bold text-slate-600">Starting Hour</label>
                       <input aria-label="Starting Hour"
                         type="text"
                         placeholder="e.g. 08:00 AM"
@@ -3157,7 +3158,7 @@ export default function PageDigitalMarket() {
                     </div>
 
                     <div className="space-y-1">
-                      <label className="text-[10px] font-bold text-slate-600">Closing Hour</label>
+                      <label className="text-[11px] font-bold text-slate-600">Closing Hour</label>
                       <input aria-label="Closing Hour"
                         type="text"
                         placeholder="e.g. 06:00 PM"
@@ -3191,16 +3192,16 @@ export default function PageDigitalMarket() {
                   <label className="text-xs font-black text-slate-800">
                     Service Cover Photograph <span className="text-red-500">*</span>
                   </label>
-                  <span className="text-[10px] text-slate-500 font-bold">Upload & Crop to fit</span>
+                  <span className="text-[11px] text-slate-500 font-bold">Upload & Crop to fit</span>
                 </div>
 
                 {/* Image Preview / Upload Box */}
-                <div data-feedback-field="Service photograph" className="relative border-2 border-dashed border-slate-200 hover:border-blue-400 rounded-2xl p-4 flex flex-col items-center justify-center bg-slate-50/70 transition-all">
+                <div data-feedback-field="Service photograph" className="relative border-2 border-dashed border-slate-200 hover:border-blue-400 rounded-2xl p-4 flex flex-col items-center justify-center bg-slate-50/70 transition">
                   {servImageUrl ? (
                     <div className="relative w-full flex flex-col items-center">
                       <div className="relative w-full h-40 rounded-xl overflow-hidden bg-slate-900 border border-slate-200 flex items-center justify-center shadow-xs">
                         <img src={servImageUrl} alt="Service cover" className="w-full h-full object-cover" />
-                        <div className="absolute top-2 left-2 px-2 py-0.5 bg-gradient-to-r from-blue-700 via-blue-600 to-indigo-700 text-white text-[9.5px] font-black rounded-md shadow-xs flex items-center gap-1 border border-blue-400/30">
+                        <div className="absolute top-2 left-2 px-2 py-0.5 bg-gradient-to-r from-blue-700 via-blue-600 to-indigo-700 text-white text-[11px] font-black rounded-md shadow-xs flex items-center gap-1 border border-blue-400/30">
                           <PineWordmark surface="inverse" />
                           <span className="text-white font-black">(Service)</span>
                         </div>
@@ -3214,13 +3215,13 @@ export default function PageDigitalMarket() {
                             setCropRawImage(servImageUrl);
                             setIsCropModalOpen(true);
                           }}
-                          className="px-3.5 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded-xl text-xs font-black transition-all flex items-center gap-1.5 cursor-pointer shadow-2xs"
+                          className="px-3.5 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded-xl text-xs font-black transition flex items-center gap-1.5 cursor-pointer shadow-2xs"
                         >
                           <Crop className="w-3.5 h-3.5 text-blue-600" />
                           <span>Crop & Fit Cover Photo</span>
                         </button>
 
-                        <label htmlFor="serv-file-replace" className="cursor-pointer px-3.5 py-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-xl text-xs font-black transition-all shadow-2xs">
+                        <label htmlFor="serv-file-replace" className="cursor-pointer px-3.5 py-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-xl text-xs font-black transition shadow-2xs">
                           <span>Upload Different Photo</span>
                           <input aria-label="Replace service photograph"
                             id="serv-file-replace"
@@ -3255,9 +3256,9 @@ export default function PageDigitalMarket() {
                       </div>
                       <div className="space-y-1">
                         <p className="text-xs font-black text-slate-800">Upload Your Service Cover Photograph</p>
-                        <p className="text-[10px] text-slate-500 font-medium">Sellers should upload an authentic photo of their work and crop it to fit.</p>
+                        <p className="text-[11px] text-slate-500 font-medium">Sellers should upload an authentic photo of their work and crop it to fit.</p>
                       </div>
-                      <label htmlFor="serv-file-upload" className="inline-flex items-center gap-1.5 px-4 py-2 bg-blue-900 hover:bg-blue-800 text-white rounded-xl text-xs font-black cursor-pointer shadow-md transition-all">
+                      <label htmlFor="serv-file-upload" className="inline-flex items-center gap-1.5 px-4 py-2 bg-blue-900 hover:bg-blue-800 text-white rounded-xl text-xs font-black cursor-pointer shadow-md transition">
                         <Crop className="w-3.5 h-3.5 text-blue-200" />
                         <span>Select Photo & Crop</span>
                         <input aria-label="Upload service photograph"
@@ -3293,7 +3294,7 @@ export default function PageDigitalMarket() {
               {!listingOffer && <label className="flex items-center justify-between gap-3 cursor-pointer p-3 bg-slate-50 border border-slate-200 rounded-xl">
                 <div>
                   <div className="text-xs font-black text-slate-800">Currently Open & Accepting Bookings</div>
-                  <div className="text-[10px] text-slate-500">When enabled, students can see your service and call or book.</div>
+                  <div className="text-[11px] text-slate-500">When enabled, students can see your service and call or book.</div>
                 </div>
                 <input aria-label="Service available for bookings"
                   type="checkbox"
@@ -3326,14 +3327,14 @@ export default function PageDigitalMarket() {
                 <button
                   type="button"
                   onClick={() => setShowServiceModal(false)}
-                  className="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl transition-all cursor-pointer"
+                  className="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl transition cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isSubmittingService || mediaUploads > 0}
-                  className="px-5 py-2.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white text-xs font-black rounded-xl shadow-md transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                  className="px-5 py-2.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white text-xs font-black rounded-xl shadow-md transition flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                 >
                   {isSubmittingService && <RefreshCw className="w-3.5 h-3.5 animate-spin" />}
                   <span>{editingServiceId ? 'Save Service Changes' : listingOffer ? 'Publish & submit offer' : 'Publish Service to Digital Market'}</span>
@@ -3425,7 +3426,7 @@ export default function PageDigitalMarket() {
                 <button
                   type="submit"
                   disabled={pinSubmitting || pinInput.length !== 6}
-                  className="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-505 text-white text-xs font-black shadow-lg shadow-emerald-600/20 transition-all cursor-pointer disabled:opacity-50"
+                  className="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-505 text-white text-xs font-black shadow-lg shadow-emerald-600/20 transition cursor-pointer disabled:opacity-50"
                 >
                   {pinSubmitting ? "Verifying..." : "Verify & Complete"}
                 </button>
@@ -3476,7 +3477,7 @@ export default function PageDigitalMarket() {
       </DashboardOverlay>}
 
       {/* MOBILE BOTTOM NAVIGATION */}
-      <MobileNavigation dialogTheme="market" label="Seller navigation" visibility="sm:hidden" activeTab={activeTab} onSelect={id => { selectSellerTab(id as SellerTab); window.scrollTo({ top: 0, behavior: 'smooth' }); }} primaryIds={['dashboard','inventory','sales']} centralAction={{ label: 'Publish', icon: Plus, onClick: () => setShowPublishActions(true) }} items={[
+      <MobileNavigation dialogTheme="market" label="Seller navigation" visibility="sm:hidden" activeTab={activeTab} onSelect={id => { selectSellerTab(id as SellerTab); window.scrollTo({ top: 0, behavior: preferredScrollBehavior() }); }} primaryIds={['dashboard','inventory','sales']} centralAction={{ label: 'Publish', icon: Plus, onClick: () => setShowPublishActions(true) }} items={[
         { id: 'dashboard', label: 'Home', icon: TrendingUp },
         { id: 'inventory', label: 'Stock', icon: Package },
         { id: 'services', label: 'Services', icon: Wrench },
@@ -3509,7 +3510,7 @@ export default function PageDigitalMarket() {
       {/* SERVICE RATINGS & STUDENT REVIEWS MODAL */}
       {viewingServiceReviews && (
         <DashboardOverlay data-market-dialog aria-label="Service reviews" onClose={() => setViewingServiceReviews(null)} className="fixed inset-0 z-[200] bg-slate-950/75 backdrop-blur-xl flex items-center justify-center p-4 animate-fadeIn">
-          <div data-popup-card className="bg-white rounded-3xl max-w-lg w-full max-h-[85vh] flex flex-col p-6 shadow-2xl border border-slate-100 animate-scaleUp">
+          <div data-popup-card className="bg-white rounded-3xl max-w-lg w-full max-h-[85vh] flex flex-col p-6 shadow-2xl border border-slate-100 animate-scaleIn">
             {/* Header */}
             <div className="flex items-center justify-between pb-4 border-b border-slate-100 shrink-0">
               <div className="flex items-center gap-3">
@@ -3564,7 +3565,7 @@ export default function PageDigitalMarket() {
                           </div>
                           <div>
                             <div className="text-xs font-black text-slate-900">{rev.buyerName || rev.buyerEmail || 'Student Buyer'}</div>
-                            <div className="text-[10px] text-slate-400">
+                            <div className="text-[11px] text-slate-400">
                               {rev.createdAt ? new Date(rev.createdAt).toLocaleDateString() : 'Verified Resident'}
                             </div>
                           </div>
@@ -3611,7 +3612,7 @@ export default function PageDigitalMarket() {
           />
           
           {/* Modal Container */}
-          <div className="relative bg-white/95 backdrop-blur-xl border-2 border-blue-200 rounded-3xl p-6 max-w-sm w-full shadow-[0_20px_50px_rgba(59,130,246,0.15)] text-center space-y-5 animate-scaleUp">
+          <div className="relative bg-white/95 border-2 border-blue-200 rounded-3xl p-6 max-w-sm w-full shadow-[0_20px_50px_rgba(59,130,246,0.15)] text-center space-y-5 animate-scaleIn">
             <div className="flex justify-center">
               <div className="w-16 h-16 rounded-2xl bg-sky-100/80 flex items-center justify-center border border-blue-200 shadow-inner">
                 <PineLogo size={40} hideText={true} />
@@ -3630,7 +3631,7 @@ export default function PageDigitalMarket() {
                 type="button"
                 onClick={() => setShowLogoutConfirm(false)}
                 data-signout-action="cancel"
-                className="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-black rounded-xl border border-slate-200 transition-all cursor-pointer"
+                className="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-black rounded-xl border border-slate-200 transition cursor-pointer"
               >
                 Keep Open
               </button>
@@ -3642,7 +3643,7 @@ export default function PageDigitalMarket() {
                   navigate('/login');
                 }}
                 data-signout-action="confirm"
-                className="px-4 py-2.5 bg-rose-600 hover:bg-rose-500 text-white text-xs font-black rounded-xl shadow-md shadow-rose-600/20 transition-all cursor-pointer"
+                className="px-4 py-2.5 bg-rose-600 hover:bg-rose-500 text-white text-xs font-black rounded-xl shadow-md shadow-rose-600/20 transition cursor-pointer"
               >
                 Sign Out
               </button>

@@ -1,12 +1,16 @@
 import { useEffect, useId, useRef } from 'react';
-import { ArrowLeft, ChevronRight, Search } from 'lucide-react';
+import { ArrowLeft, ChevronRight, Heart, Search } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { CATALOG_PREVIEW_SIZE, CATALOG_SEARCH_LENGTH } from '../../catalogFilters';
+import { formatMarketOfferPrice } from '../../marketOffers';
 import { usePublicMarket } from '../hooks/usePublicCatalog';
+import { optimizeImageDisplayUrl } from '../lib/imageOptimizer';
 import { isMarketService } from '../lib/marketCatalog';
 import CatalogLoadMore from './CatalogLoadMore';
+import ListingPlanBadge from './ListingPlanBadge';
 import MarketItemCard, { type MarketProductItem } from './MarketItemCard';
 import { MarketRailDots, useMarketRailPagination } from './MarketRailPagination';
+import { useCardActivation } from './useCardActivation';
 
 const directoryPath = '/user/dashboard/services';
 
@@ -23,6 +27,35 @@ type Actions = {
 };
 type Props = Actions & ({ mode: 'shelf'; enabled: boolean; sort: string; min: number; max: number } |
   { mode: 'directory'; onSearch: (value: string) => void; onBack: () => void });
+
+function ServiceShelfCard({ product, isFavorite, onToggleFavorite, onInspect }: Pick<Actions, 'onToggleFavorite' | 'onInspect'> & {
+  product: MarketProductItem;
+  isFavorite: boolean;
+}) {
+  const activation = useCardActivation(() => onInspect(product));
+  const titleId = useId();
+  const details = [product.storeName, product.location || product.meetingLocation].filter(Boolean).join(' · ');
+  const favoriteAction = isFavorite ? 'Remove from wishlist' : 'Add to wishlist';
+
+  return <article className="user-service-card market-plan-card" aria-labelledby={titleId} data-listing-id={product.id}
+    data-market-kind="service" data-market-plan={product.subscriptionPlan || 'default'}>
+    <img src={optimizeImageDisplayUrl(product.imageUrl)} alt="" loading="lazy" decoding="async" fetchPriority="low" referrerPolicy="no-referrer" />
+    <div className="user-service-card-badges">
+      <span className="user-service-card-price">{formatMarketOfferPrice(product.price, product.currency || 'GHS')}</span>
+      <ListingPlanBadge plan={product.subscriptionPlan} />
+    </div>
+    <div className="user-service-card-copy">
+      <h3 id={titleId}>{product.title}</h3>
+      {details && <p>{details}</p>}
+    </div>
+    <button type="button" className="user-service-card-open" aria-label={`View details for ${product.title}`} {...activation} />
+    <button type="button" className="user-service-card-favorite market-card-favorite" title={favoriteAction}
+      aria-label={isFavorite ? `Remove ${product.title} from wishlist` : `Add ${product.title} to wishlist`}
+      aria-pressed={isFavorite} onClick={() => onToggleFavorite(product.id)}>
+      <Heart size={18} fill={isFavorite ? 'currentColor' : 'none'} aria-hidden="true" />
+    </button>
+  </article>;
+}
 
 export default function UserMarketServices(props: Props) {
   const { search, wishlist, onToggleFavorite, onInspect } = props;
@@ -44,10 +77,12 @@ export default function UserMarketServices(props: Props) {
     if (isShelf) rail.track.current?.scrollTo({ left: 0, behavior: 'instant' });
   }, [isShelf, feed.searchText, rail.track]);
 
-  const cards = visible.map(item => (
-    <MarketItemCard key={item.id} product={item} unratedLabel="No reviews" isFavorite={wishlist.includes(item.id)}
-      onToggleFavorite={onToggleFavorite} onInspect={onInspect} />
-  ));
+  const cards = visible.map(item => {
+    const card = { product: item, isFavorite: wishlist.includes(item.id), onToggleFavorite, onInspect };
+    return isShelf
+      ? <div key={item.id} className="user-service-slide"><ServiceShelfCard {...card} /></div>
+      : <MarketItemCard key={item.id} {...card} unratedLabel="No reviews" />;
+  });
   const status = feed.query.isPending ? <p role="status">Loading services…</p>
     : feed.query.isError && !feed.query.data ? <p role="alert">Services could not load.{' '}
       <button type="button" className="market-text-button" onClick={() => void feed.query.refetch()}>Try again</button>
@@ -74,7 +109,7 @@ export default function UserMarketServices(props: Props) {
       </Link>
     </h2>
     {status && <div className="user-service-status">{status}</div>}
-    {cards.length > 0 && <div className="market-catalog-grid user-service-track" ref={rail.track} onScroll={rail.onScroll}>{cards}</div>}
+    {cards.length > 0 && <div className="user-service-track" ref={rail.track} onScroll={rail.onScroll}>{cards}</div>}
     <MarketRailDots label="Service" count={rail.count} current={rail.current} goToPage={rail.goToPage} />
   </section>;
 }

@@ -53,18 +53,18 @@ export default function ProtectedRoute({ children, allowedRoles }: ProtectedRout
           <div className="space-y-2">
             <h1 className="text-xl font-black text-slate-900 tracking-tight">Access Denied</h1>
             <p className="text-xs text-slate-500 leading-relaxed">
-              You are signed in as <span className="font-bold text-blue-900">{user.name}</span> with the role of <span className="font-mono bg-slate-100 px-1.5 py-0.5 rounded font-bold text-[10px] uppercase text-slate-600">{user.role}</span>. This workspace is restricted.
+              You are signed in as <span className="font-bold text-blue-900">{user.name}</span> with the role of <span className="font-mono bg-slate-100 px-1.5 py-0.5 rounded font-bold text-[11px] uppercase text-slate-600">{user.role}</span>. This workspace is restricted.
             </p>
           </div>
 
           <div className="p-4 bg-slate-50 border border-slate-100 rounded-2xl text-xs space-y-1">
             <div className="flex justify-between font-medium">
               <span className="text-slate-400">Required Clearances:</span>
-              <span className="font-bold text-slate-700 font-mono uppercase text-[10px]">{allowedRoles.join(' | ')}</span>
+              <span className="font-bold text-slate-700 font-mono uppercase text-[11px]">{allowedRoles.join(' | ')}</span>
             </div>
             <div className="flex justify-between font-medium">
               <span className="text-slate-400">Your Clearance:</span>
-              <span className="font-bold text-rose-600 font-mono uppercase text-[10px]">{user.role}</span>
+              <span className="font-bold text-rose-600 font-mono uppercase text-[11px]">{user.role}</span>
             </div>
           </div>
 
@@ -72,7 +72,7 @@ export default function ProtectedRoute({ children, allowedRoles }: ProtectedRout
             <NavigateToRoleDashboard role={user.role} />
             <button
               onClick={() => setShowLogoutConfirm(true)}
-              className="w-full py-2.5 border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold rounded-xl text-xs transition-all cursor-pointer"
+              className="w-full py-2.5 border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold rounded-xl text-xs transition cursor-pointer"
             >
               Sign out and change account
             </button>
@@ -122,7 +122,7 @@ function NavigateToRoleDashboard({ role }: { role: string }) {
   return (
     <Link
       to={path}
-      className="block w-full py-2.5 bg-blue-900 hover:bg-blue-800 text-white font-extrabold rounded-xl text-xs text-center shadow-lg transition-all"
+      className="block w-full py-2.5 bg-blue-900 hover:bg-blue-800 text-white font-extrabold rounded-xl text-xs text-center shadow-lg transition"
     >
       {label}
     </Link>

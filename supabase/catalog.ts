@@ -26,6 +26,12 @@ function store(row: any) {
 }
 const marketColumns = 'l.*, s.name as store_name, s.campus, s.primary_phone, s.logo_path, s.plan';
 const marketTables = 'from private.listing_catalog l join private.store_catalog s on s.id = l.store_id';
+const marketDiscount = `case when l.kind = 'product' and l.is_available then (
+  select jsonb_build_object('regularPrice', o.regular_price, 'expiresAt', o.expires_at)
+  from private.active_market_offers o
+  where o.listing_id = l.id and o.kind = 'discount' and o.option_id is null
+  order by o.reviewed_at desc, o.id desc limit 1
+) end as item_discount`;
 const marketDecorations = `(select coalesce(round(avg(r.rating),1),0) from private.market_reviews_public r where r.listing_id = l.id) as rating,
       (select count(*) from private.market_reviews_public r where r.listing_id = l.id) as review_count,
       (select coalesce(round(avg(r.rating),1),0) from private.market_reviews_public r where r.store_id = l.store_id) as store_rating,
@@ -34,8 +40,10 @@ const marketDecorations = `(select coalesce(round(avg(r.rating),1),0) from priva
       coalesce((select jsonb_agg(jsonb_build_object('id',o.id,'name',o.label,'price',o.price,'imageUrl',o.image_path) order by o.sort_order) from private.listing_price_options_public o where o.listing_id = l.id),'[]'::jsonb) as price_options`;
 
 function product(row: any) {
+  const discount = row.item_discount;
   return { ...marketPlanBenefits(row.plan === 'pine_pro' ? 'pro' : row.plan === 'pine_star' ? 'star' : 'default'), id: row.id, storeId: row.store_id, title: row.title, description: row.description,
     category: row.category, price: Number(row.price), currency: row.currency,
+    ...(discount ? { discount: { regularPrice: discount.regularPrice, expiresAt: new Date(discount.expiresAt).toISOString() } } : {}),
     isService: row.kind === 'service', serviceCategory:row.service_category, serviceLocationMode: row.service_location_mode,
     lat: row.latitude === null ? null : Number(row.latitude), lng: row.longitude === null ? null : Number(row.longitude),
     isAvailable: row.is_available, imageUrl: row.images[0] || '', additionalImages: row.images.slice(1),
@@ -48,7 +56,7 @@ function product(row: any) {
 }
 
 export async function publicProducts(db: SupabaseDatabase, storeId?: string) {
-  return (await db.publicRows(`select ${marketColumns}, ${marketDecorations} ${marketTables}
+  return (await db.publicRows(`select ${marketColumns}, ${marketDiscount}, ${marketDecorations} ${marketTables}
     where ($1::uuid is null or l.store_id = $1) order by l.created_at desc`, [storeId || null])).map(product);
 }
 
@@ -193,7 +201,7 @@ async function readMarketPage(db: SupabaseDatabase, page: MarketPage) {
   // Select a bounded page before reading its details. Keeping both parts in
   // one statement also makes selection and decoration see the same snapshot.
   const rows = await db.publicRows(`with listing_page as materialized (${sql})
-    select l.*, (select row_to_json(details) from (select ${marketDecorations}) details) as decorations
+    select l.*, ${marketDiscount}, (select row_to_json(details) from (select ${marketDecorations}) details) as decorations
     from listing_page l order by l.cursor_rank::numeric desc, l.created_at desc, l.id desc`, values);
   const selected = rows.map(({decorations, ...row}) => row);
   const items = rows.slice(0,page.size).map(({decorations, ...row}) => product({...row,...decorations}));
@@ -227,8 +235,9 @@ export function installCatalog(app: Express, db: SupabaseDatabase) {
     const popular = !page.search && !page.after && !page.ids && !page.related && !page.map && page.category === 'All' &&
       page.sort === 'featured' && page.min === null && page.max === null && popularSize(page.size);
     const key = popular ? JSON.stringify([page.size,page.storeId,page.available]) : undefined;
+    // Approval, withdrawal and expiration change the same signature as a listing price update.
     const data = await cachedMarket(key, () => readMarketPage(db,page), ids => db.publicRows(
-      `select ${marketColumns} ${marketTables} where l.id=any($1::uuid[])`,[ids]));
+      `select ${marketColumns}, ${marketDiscount} ${marketTables} where l.id=any($1::uuid[])`,[ids]));
     return sendCatalog(req,res,data,!page.ids || page.ids.length === 1);
   }));
   app.get('/api/digital-market/stores/:id', route(async (req, res) => {

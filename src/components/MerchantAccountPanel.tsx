@@ -31,7 +31,7 @@ export default function MerchantAccountPanel({ digitalMarketApp, digitalMarketSt
                         </div>
                         <div>
                           <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-emerald-100 text-emerald-900 text-xs font-black rounded-full mb-1">
-                            <span className="w-2 h-2 rounded-full bg-emerald-600 animate-pulse" />
+                            <span className="w-2 h-2 rounded-full bg-emerald-600 animate-pulse-attention" />
                             <span>Approved by Campus Admin</span>
                           </div>
                           <h2 className="text-xl sm:text-2xl font-black text-slate-900">Your Student Merchant Store is Approved! 🎉</h2>
@@ -44,7 +44,7 @@ export default function MerchantAccountPanel({ digitalMarketApp, digitalMarketSt
                       <button
                         type="button"
                         onClick={() => handleQuickMerchantLogin()}
-                        className="px-8 py-4 bg-gradient-to-r from-blue-900 via-indigo-900 to-blue-800 hover:from-blue-800 hover:to-indigo-800 text-white font-black text-xs rounded-xl shadow-lg shadow-blue-900/20 transition-all flex items-center gap-2 cursor-pointer shrink-0"
+                        className="px-8 py-4 bg-gradient-to-r from-blue-900 via-indigo-900 to-blue-800 hover:from-blue-800 hover:to-indigo-800 text-white font-black text-xs rounded-xl shadow-lg shadow-blue-900/20 transition flex items-center gap-2 cursor-pointer shrink-0"
                       >
                         <LogIn className="w-4 h-4" />
                         <span>Login to your Digital Market Account</span>
@@ -98,11 +98,11 @@ export default function MerchantAccountPanel({ digitalMarketApp, digitalMarketSt
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-blue-100">
                       <div className="flex items-center gap-3.5">
                         <div className="w-12 h-12 rounded-2xl bg-blue-100 border border-blue-300 text-blue-800 flex items-center justify-center shrink-0">
-                          <Clock className="w-6 h-6 animate-pulse" />
+                          <Clock className="w-6 h-6 animate-pulse-attention" />
                         </div>
                         <div>
-                          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-blue-100 border border-blue-300 text-blue-900 text-[10px] font-black tracking-wide uppercase mb-1">
-                            <span className="w-2 h-2 rounded-full bg-blue-600 animate-ping" />
+                          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-blue-100 border border-blue-300 text-blue-900 text-[11px] font-black tracking-wide uppercase mb-1">
+                            <span className="w-2 h-2 rounded-full bg-blue-600 animate-ping-attention" />
                             <span>Application Pending Admin Review</span>
                           </div>
                           <h3 className="text-lg font-black text-slate-900">Submitted Market Application Card</h3>
@@ -110,7 +110,7 @@ export default function MerchantAccountPanel({ digitalMarketApp, digitalMarketSt
                       </div>
 
                       <div className="text-right shrink-0">
-                        <div className="text-[10px] uppercase font-bold text-slate-400">Application Ref</div>
+                        <div className="text-[11px] uppercase font-bold text-slate-400">Application Ref</div>
                         <div className="text-xs font-mono font-bold text-blue-900 bg-blue-50 px-2.5 py-1 rounded-lg border border-blue-200">
                           {digitalMarketApp.id}
                         </div>
@@ -120,7 +120,7 @@ export default function MerchantAccountPanel({ digitalMarketApp, digitalMarketSt
                     {/* Pending Application Details Grid */}
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div className="p-4 bg-slate-50/90 rounded-2xl border border-slate-200/80 space-y-1">
-                        <div className="text-[10px] uppercase font-extrabold text-slate-400 flex items-center gap-1.5">
+                        <div className="text-[11px] uppercase font-extrabold text-slate-400 flex items-center gap-1.5">
                           <User className="w-3.5 h-3.5 text-blue-600" />
                           <span>Applicant Full Legal Name</span>
                         </div>
@@ -128,7 +128,7 @@ export default function MerchantAccountPanel({ digitalMarketApp, digitalMarketSt
                       </div>
 
                       <div className="p-4 bg-slate-50/90 rounded-2xl border border-slate-200/80 space-y-1">
-                        <div className="text-[10px] uppercase font-extrabold text-slate-400 flex items-center gap-1.5">
+                        <div className="text-[11px] uppercase font-extrabold text-slate-400 flex items-center gap-1.5">
                           <School className="w-3.5 h-3.5 text-blue-600" />
                           <span>Accredited Ghanaian University</span>
                         </div>
@@ -136,7 +136,7 @@ export default function MerchantAccountPanel({ digitalMarketApp, digitalMarketSt
                       </div>
 
                       <div className="p-4 bg-slate-50/90 rounded-2xl border border-slate-200/80 space-y-1">
-                        <div className="text-[10px] uppercase font-extrabold text-slate-400 flex items-center gap-1.5">
+                        <div className="text-[11px] uppercase font-extrabold text-slate-400 flex items-center gap-1.5">
                           <Mail className="w-3.5 h-3.5 text-blue-600" />
                           <span>Ghanaian Student Email Address</span>
                         </div>
@@ -144,7 +144,7 @@ export default function MerchantAccountPanel({ digitalMarketApp, digitalMarketSt
                       </div>
 
                       <div className="p-4 bg-slate-50/90 rounded-2xl border border-slate-200/80 space-y-1">
-                        <div className="text-[10px] uppercase font-extrabold text-slate-400 flex items-center gap-1.5">
+                        <div className="text-[11px] uppercase font-extrabold text-slate-400 flex items-center gap-1.5">
                           <BadgeCheck className="w-3.5 h-3.5 text-indigo-600" />
                           <span>Verifiable Ghana Card / Student ID</span>
                         </div>
@@ -152,7 +152,7 @@ export default function MerchantAccountPanel({ digitalMarketApp, digitalMarketSt
                       </div>
 
                       <div className="p-4 bg-slate-50/90 rounded-2xl border border-slate-200/80 space-y-1">
-                        <div className="text-[10px] uppercase font-extrabold text-slate-400 flex items-center gap-1.5">
+                        <div className="text-[11px] uppercase font-extrabold text-slate-400 flex items-center gap-1.5">
                           <ShoppingBag className="w-3.5 h-3.5 text-blue-700" />
                           <span>Proposed Selling Category</span>
                         </div>
@@ -160,7 +160,7 @@ export default function MerchantAccountPanel({ digitalMarketApp, digitalMarketSt
                       </div>
 
                       <div className="p-4 bg-slate-50/90 rounded-2xl border border-slate-200/80 space-y-1">
-                        <div className="text-[10px] uppercase font-extrabold text-slate-400 flex items-center gap-1.5">
+                        <div className="text-[11px] uppercase font-extrabold text-slate-400 flex items-center gap-1.5">
                           <Calendar className="w-3.5 h-3.5 text-slate-600" />
                           <span>Submission Timestamp</span>
                         </div>
@@ -181,15 +181,15 @@ export default function MerchantAccountPanel({ digitalMarketApp, digitalMarketSt
                           <div className="w-6 h-6 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold text-xs shrink-0">✓</div>
                           <div>
                             <div className="font-bold text-slate-900 text-[11px]">1. Form Submitted</div>
-                            <div className="text-[10px] text-emerald-700 font-semibold">Completed</div>
+                            <div className="text-[11px] text-emerald-700 font-semibold">Completed</div>
                           </div>
                         </div>
 
                         <div className="p-3 bg-white rounded-xl border-2 border-blue-500 shadow-xs flex items-center gap-2.5">
-                          <div className="w-6 h-6 rounded-full bg-blue-100 text-blue-900 flex items-center justify-center font-bold text-xs shrink-0 animate-pulse">2</div>
+                          <div className="w-6 h-6 rounded-full bg-blue-100 text-blue-900 flex items-center justify-center font-bold text-xs shrink-0 animate-pulse-attention">2</div>
                           <div>
                             <div className="font-bold text-slate-900 text-[11px]">2. Admin Review</div>
-                            <div className="text-[10px] text-blue-900 font-bold">In Progress</div>
+                            <div className="text-[11px] text-blue-900 font-bold">In Progress</div>
                           </div>
                         </div>
 
@@ -197,7 +197,7 @@ export default function MerchantAccountPanel({ digitalMarketApp, digitalMarketSt
                           <div className="w-6 h-6 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center font-bold text-xs shrink-0">3</div>
                           <div>
                             <div className="font-bold text-slate-900 text-[11px]">3. Verification Approval</div>
-                            <div className="text-[10px] text-slate-500">Upcoming</div>
+                            <div className="text-[11px] text-slate-500">Upcoming</div>
                           </div>
                         </div>
 
@@ -205,7 +205,7 @@ export default function MerchantAccountPanel({ digitalMarketApp, digitalMarketSt
                           <div className="w-6 h-6 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center font-bold text-xs shrink-0">4</div>
                           <div>
                             <div className="font-bold text-slate-900 text-[11px]">4. Live Campus Store</div>
-                            <div className="text-[10px] text-slate-500">Upcoming</div>
+                            <div className="text-[11px] text-slate-500">Upcoming</div>
                           </div>
                         </div>
                       </div>
@@ -237,7 +237,7 @@ export default function MerchantAccountPanel({ digitalMarketApp, digitalMarketSt
                               <ShoppingBag className="w-5 h-5 text-blue-600" />
                             </div>
                             <div>
-                              <div className="text-[10px] tracking-widest uppercase font-extrabold text-blue-600">PineVela Digital Student Market</div>
+                              <div className="text-[11px] tracking-widest uppercase font-extrabold text-blue-600">PineVela Digital Student Market</div>
                               <div className="text-sm font-black text-slate-900">Official Merchant Accreditation Card</div>
                             </div>
                           </div>
@@ -275,7 +275,7 @@ export default function MerchantAccountPanel({ digitalMarketApp, digitalMarketSt
                               type="button"
                               disabled={quickLoggingInMerchant}
                               onClick={handleQuickMerchantLogin}
-                              className="w-full md:w-auto px-6 py-3 bg-blue-600 hover:bg-blue-500 text-white font-black text-xs rounded-xl shadow-lg shadow-blue-600/30 hover:shadow-blue-500/40 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                              className="w-full md:w-auto px-6 py-3 bg-blue-600 hover:bg-blue-500 text-white font-black text-xs rounded-xl shadow-lg shadow-blue-600/30 hover:shadow-blue-500/40 transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
                               title="Secure isolated login into your merchant store management platform"
                             >
                               {quickLoggingInMerchant ? (
@@ -307,7 +307,7 @@ export default function MerchantAccountPanel({ digitalMarketApp, digitalMarketSt
                             <span className="text-emerald-600 font-bold">● Activation Fee: {(effectiveMarketStore.registrationFeeAmount ?? digitalMarketApp?.registrationFeeAmount) != null ? `${Number(effectiveMarketStore.registrationFeeAmount ?? digitalMarketApp?.registrationFeeAmount).toFixed(2)} GHS — ` : ''}Paid & Verified</span>
                             <span className="text-blue-700">● Two-month access: {effectiveMarketStore.semesterExpiresAt ? (new Date(effectiveMarketStore.semesterExpiresAt).getTime() > Date.now() ? 'Active' : 'Renewal required') : 'Expiry not recorded'}</span>
                           </div>
-                          <div className="font-mono text-slate-500 text-[10px]">
+                          <div className="font-mono text-slate-500 text-[11px]">
                             Ref: {effectiveMarketStore.paymentTransactionRef || digitalMarketApp?.paymentTransactionRef || 'Not recorded'}
                           </div>
                         </div>

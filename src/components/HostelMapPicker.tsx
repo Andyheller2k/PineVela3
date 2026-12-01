@@ -306,7 +306,7 @@ export default function HostelMapPicker({
         {/* Helper overlay instruction badge */}
         <div className="absolute top-3 left-3 bg-white/90 backdrop-blur-md px-3 py-1.5 rounded-xl border border-slate-200/80 shadow-sm pointer-events-none z-[400] text-left">
           <p className="text-[11px] font-bold text-slate-800 flex items-center gap-1.5">
-            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse-attention" />
             Click anywhere or drag marker to set exact hostel entrance
           </p>
         </div>

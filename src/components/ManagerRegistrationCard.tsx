@@ -76,7 +76,7 @@ export default function ManagerRegistrationCard({ managerAccount, onRegister, on
                       <span>{status === 'suspended' ? 'Manager Account Suspended' : 'Manager Account Restricted'}</span>
                     </div>
                     <div className="p-3.5 bg-white/90 border border-rose-200 rounded-xl space-y-1">
-                      <span className="block text-[10px] font-black text-rose-600 uppercase tracking-wider">Reason Provided by Administrator:</span>
+                      <span className="block text-[11px] font-black text-rose-600 uppercase tracking-wider">Reason Provided by Administrator:</span>
                       <p className="text-xs font-bold text-rose-950 leading-relaxed">
                         "{managerAccount.blockReason || managerAccount.adminNotes || 'Account access has been restricted by administration.'}"
                       </p>
@@ -131,7 +131,7 @@ export default function ManagerRegistrationCard({ managerAccount, onRegister, on
                 <div className="pt-4 border-t border-slate-100 flex items-center justify-end">
                   <button
                     onClick={onRegister}
-                    className="pv-onboarding-action px-8 py-3 bg-emerald-700 hover:bg-emerald-800 text-white font-black text-sm rounded-xl shadow-md transition-all flex items-center gap-2 cursor-pointer"
+                    className="pv-onboarding-action px-8 py-3 bg-emerald-700 hover:bg-emerald-800 text-white font-black text-sm rounded-xl shadow-md transition flex items-center gap-2 cursor-pointer"
                   >
                     <span>Start Registration Process</span>
                     <ArrowRight className="w-4 h-4" />

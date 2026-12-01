@@ -1,0 +1,28 @@
+{
+  "applicationId": "app.pinevela.mobile",
+  "versionCode": 11,
+  "versionName": "1.0",
+  "artifact": "pinevela-1.0-build-11-20261201.apk",
+  "bytes": 10101805,
+  "sha256": "24334d67823d9485476a3d375e3d091215957673d29a529b89a521e9fc7ea505",
+  "sameReleaseCertificate": true,
+  "minSdk": 24,
+  "targetSdk": 36,
+  "alignment16KiB": true,
+  "zipIntegrity": true,
+  "matchedBundledWebFiles": 199,
+  "verifiedBundledFeatures": [
+    "larger item photos and approved discount pricing",
+    "wide photo-backed service carousel",
+    "published item discount cover reuse",
+    "marketplace publishing and plan limits",
+    "compact landing cards",
+    "pinned mobile catalogue controls",
+    "map and weak-connection handling"
+  ],
+  "demoDataBundled": false,
+  "deviceInstalled": false,
+  "storeSubmitted": false,
+  "mobileTestsPassed": 47,
+  "androidUnitTestsPassed": 11
+}

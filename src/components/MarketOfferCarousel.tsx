@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight } from 'lucide-react';
-import { formatMarketOfferPrice, marketOfferLabels, type MarketOffer } from '../../marketOffers';
+import { formatMarketOfferPrice, marketDiscountPercent, marketOfferLabels, type MarketOffer } from '../../marketOffers';
 import { optimizeImageDisplayUrl } from '../lib/imageOptimizer';
 import { listingPage } from '../lib/marketPages';
 import { MarketRailDots, useMarketRailPagination } from './MarketRailPagination';
@@ -29,13 +29,12 @@ export default function MarketOfferCarousel({ enabled }: { enabled: boolean }) {
     <ul className="market-offer-track" ref={pagination.track} onScroll={pagination.onScroll}>
       {offers.map((offer, index) => {
         const destination = listingPage(offer.listingId, true) + (offer.optionId ? `?price=${encodeURIComponent(offer.optionId)}` : '');
-        const regularCents = Math.round((offer.regularPrice ?? 0) * 100);
-        const saving = regularCents ? Math.floor(100 * (regularCents - Math.round(offer.price * 100)) / regularCents) : 0;
+        const saving = marketDiscountPercent(offer.price, offer.regularPrice);
         return <li key={offer.id}>
           <Link to={destination} className="market-offer-card">
             <div className="market-offer-copy">
               <div className="market-offer-kicker">
-                <span className="market-offer-label">{saving > 0 ? `${saving}% off` : marketOfferLabels[offer.kind]}</span>
+                <span className="market-offer-label">{saving !== null && saving > 0 ? `${saving}% off` : marketOfferLabels[offer.kind]}</span>
                 <span className="market-offer-store">{offer.storeName}</span>
               </div>
               <h3>{offer.title}</h3>

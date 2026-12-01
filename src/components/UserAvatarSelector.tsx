@@ -200,7 +200,7 @@ export default function UserAvatarSelector({ onAvatarSave }: UserAvatarSelectorP
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
               <h4 className="min-w-0 break-words text-base font-black text-slate-900">{user?.name || 'PineVela User'}</h4>
-              <span className="shrink-0 px-2 py-0.5 bg-blue-50 text-blue-800 border border-blue-200 rounded-full text-[10px] font-extrabold uppercase">
+              <span className="shrink-0 px-2 py-0.5 bg-blue-50 text-blue-800 border border-blue-200 rounded-full text-[11px] font-extrabold uppercase">
                 {user?.role || 'Resident'}
               </span>
             </div>
@@ -211,7 +211,7 @@ export default function UserAvatarSelector({ onAvatarSave }: UserAvatarSelectorP
         </div>
 
         {saveSuccess && (
-          <div className="px-4 py-2 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-2xl text-xs font-bold flex items-center gap-2 animate-in fade-in slide-in-from-top-2">
+          <div className="px-4 py-2 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-2xl text-xs font-bold flex items-center gap-2 animate-fadeIn">
             <Check className="w-4 h-4 shrink-0 text-emerald-600" />
             <span>Profile Avatar Saved!</span>
           </div>
@@ -228,7 +228,7 @@ export default function UserAvatarSelector({ onAvatarSave }: UserAvatarSelectorP
 
             setActiveTab('presets');
           }}
-          className={`pv-secondary-action min-w-0 min-h-11 flex-1 basis-0 px-1 py-2.5 rounded-xl transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+          className={`pv-secondary-action min-w-0 min-h-11 flex-1 basis-0 px-1 py-2.5 rounded-xl transition flex items-center justify-center gap-1.5 cursor-pointer ${
             activeTab === 'presets' ? 'bg-white text-blue-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
           }`}
         >
@@ -244,7 +244,7 @@ export default function UserAvatarSelector({ onAvatarSave }: UserAvatarSelectorP
 
             setActiveTab('upload');
           }}
-          className={`pv-secondary-action min-w-0 min-h-11 flex-1 basis-0 px-1 py-2.5 rounded-xl transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+          className={`pv-secondary-action min-w-0 min-h-11 flex-1 basis-0 px-1 py-2.5 rounded-xl transition flex items-center justify-center gap-1.5 cursor-pointer ${
             activeTab === 'upload' ? 'bg-white text-blue-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
           }`}
         >
@@ -255,7 +255,7 @@ export default function UserAvatarSelector({ onAvatarSave }: UserAvatarSelectorP
 
       {/* TAB CONTENT 1: SYSTEM PRESETS GRID */}
       {activeTab === 'presets' && (
-        <div className="space-y-4 animate-in fade-in duration-150">
+        <div className="space-y-4 animate-fadeIn">
           <div className="text-xs font-bold text-slate-500 uppercase tracking-wider">
             Choose a System Icon Avatar
           </div>
@@ -272,7 +272,7 @@ export default function UserAvatarSelector({ onAvatarSave }: UserAvatarSelectorP
                   onClick={() => {
                     applyAvatar(`preset:${preset.id}`);
                   }}
-                  className={`min-w-0 p-3 rounded-2xl border-2 transition-all cursor-pointer flex flex-col items-center text-center space-y-2 relative ${
+                  className={`min-w-0 p-3 rounded-2xl border-2 transition cursor-pointer flex flex-col items-center text-center space-y-2 relative ${
                     isSelected
                       ? 'border-blue-600 bg-blue-50/50 shadow-md ring-2 ring-blue-500/20'
                       : 'border-slate-150 hover:border-slate-300 bg-slate-50/50 hover:bg-slate-100/50'
@@ -299,14 +299,14 @@ export default function UserAvatarSelector({ onAvatarSave }: UserAvatarSelectorP
 
       {/* TAB CONTENT 3: FILE UPLOAD */}
       {activeTab === 'upload' && (
-        <div className="space-y-4 animate-in fade-in duration-150">
+        <div className="space-y-4 animate-fadeIn">
           <div className="text-xs font-bold text-slate-500 uppercase tracking-wider">
             Upload Image File from Device
           </div>
 
           <div role="button" tabIndex={0} aria-label="Upload profile photograph" onKeyDown={activateOnKeyboard}
             onClick={() => fileInputRef.current?.click()}
-            className="border-2 border-dashed border-sky-300 hover:border-blue-600 bg-sky-50/30 hover:bg-sky-50/70 transition-all rounded-3xl p-4 sm:p-8 text-center cursor-pointer space-y-3"
+            className="border-2 border-dashed border-sky-300 hover:border-blue-600 bg-sky-50/30 hover:bg-sky-50/70 transition rounded-3xl p-4 sm:p-8 text-center cursor-pointer space-y-3"
           >
             {uploadPreview ? (
               <div className="space-y-3">

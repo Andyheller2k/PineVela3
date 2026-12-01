@@ -42,7 +42,7 @@
 .pv-install-close { position: absolute; top: 12px; right: 12px; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 12px; background: transparent; color: var(--pv-link); cursor: pointer; }
 .pv-install-close:hover { background: var(--pv-secondary); }
 .pv-install-app-icon img { border-radius: 16px; }
-.pv-install-eyebrow { margin: 1.1rem 0 .5rem; color: var(--pv-link); font-size: .65rem; letter-spacing: .13em; font-weight: 800; }
+.pv-install-eyebrow { margin: 1.1rem 0 .5rem; color: var(--pv-link); font-size: .6875rem; letter-spacing: .13em; font-weight: 800; }
 .pv-install-card h2 { margin: 0 0 .65rem; color: var(--pv-link); font-size: 1.7rem; font-weight: 850; letter-spacing: -.04em; }
 .pv-install-intro, .pv-install-note { color: var(--pv-muted); font-size: .9rem; line-height: 1.6; }
 .pv-install-steps { list-style: none; display: grid; gap: 1rem; margin: 1.5rem 0; padding: 0; }
